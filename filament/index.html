@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>filament cam</title>
+<style>
+:root{--ink:#111;--paper:#f3ead7;--y:#f2cf1d;--p:#f08fb4;--b:#6fb7e8;--o:#f4823c}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.3 ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:3px solid var(--ink);background:var(--y);flex-wrap:wrap}
+header h1{margin:0 8px 0 4px;font-size:20px}
+.eyes{display:inline-flex;gap:4px}.eyes i{width:8px;height:16px;border-radius:8px;background:var(--ink);display:block}
+.sp{flex:1}
+button,select{font:inherit;color:var(--ink);border:3px solid var(--ink);border-radius:999px;background:#fff;padding:4px 11px;cursor:pointer;font-weight:700}
+button.hot{background:var(--p)}button.on{background:var(--b)}button.rec{background:#e8453c;color:#fff}
+#wrap{flex:1;display:flex;min-height:0}
+main{flex:1;display:flex;align-items:center;justify-content:center;padding:14px;min-width:0;background:#e8dfcb}
+canvas{display:block;max-width:100%;max-height:calc(100vh - 90px);width:auto;height:auto;border:3px solid var(--ink);border-radius:6px;background:#ece3cc}
+aside{width:310px;border-left:3px solid var(--ink);background:#fff;overflow-y:auto;padding:10px 12px 40px}
+aside h3{margin:12px 0 4px;font-size:14px}
+aside label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
+aside input[type=range]{width:130px;accent-color:var(--o)}
+aside select{max-width:170px;padding:2px 8px;border-width:2px}
+.v{width:34px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
+.muted{opacity:.6;font-size:12px}
+body.hide aside{display:none}body.hide header>*:not(#hide){display:none}body.hide header{background:transparent;border:0;position:fixed;right:0;top:0;z-index:5}body.hide #hide{opacity:.15}body.hide #hide:hover{opacity:1}
+#msg{position:absolute;font-weight:700;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:14px 18px;text-align:center}
+#err{position:fixed;left:0;right:0;bottom:0;background:#b3261e;color:#fff;padding:8px 14px;font-weight:700;display:none;z-index:9}
+.cm h4{margin:8px 0 3px;font-size:12px}
+#pig,.bar{display:flex;height:14px;border:2px solid var(--ink);border-radius:999px;overflow:hidden;margin:3px 0 6px}
+#pig i,.bar i{display:block;height:100%}#pig i{cursor:pointer}#pig i.dim{opacity:.25}
+#stats{font-size:12px;line-height:1.5}
+.cr{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;border:2px solid var(--ink);border-radius:12px;padding:4px 6px;font-size:12px;margin:4px 0}
+.cr.hl{background:var(--y)}.cr input[type=color]{width:26px;height:24px;border:2px solid var(--ink);border-radius:6px;padding:0;cursor:pointer}
+.cr .nm{flex:1 1 calc(100% - 36px);cursor:pointer}.cr input[type=range]{flex:1;min-width:0;width:auto}.cr button{padding:0 6px;font-size:11px;border-width:2px}
+.btns{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}.btns button{padding:2px 8px;font-size:12px;border-width:2px}
+@media(max-width:820px){#wrap{flex-direction:column}aside{width:auto;border-left:0;border-top:3px solid var(--ink)}}
+</style>
+</head>
+<body>
+<header>
+  <span class="eyes"><i></i><i></i></span><h1 data-t="title">filament cam</h1>
+  <button id="start" class="hot" data-t="start">▶ start camera</button>
+  <button id="screen" data-t="screen">🖥 screen / tab</button>
+  <button id="clear" data-t="clear">clear</button>
+  <span class="sp"></span>
+  <button id="rec" data-t="rec">⏺ video</button>
+  <button id="png" data-t="png">⬇ png</button>
+  <button id="lang">ES</button>
+  <button id="hide" title="H" data-t="hide">☰ hide</button>
+</header>
+<div id="wrap">
+<main><canvas id="c"></canvas><div id="msg" data-t="msg">press ▶ start camera</div></main>
+<aside>
+  <h3 data-t="hFil">filaments</h3>
+  <label><span data-t="len">length</span><input id="len" type="range" min="0.3" max="6" step="0.05" value="2"><span class="v" id="lenV"></span></label>
+  <label><span data-t="thk">thickness</span><input id="thk" type="range" min="0.2" max="3" step="0.05" value="0.7"><span class="v" id="thkV"></span></label>
+  <label><span data-t="curv">curvature</span><input id="curv" type="range" min="0" max="2" step="0.05" value="0.3"><span class="v" id="curvV"></span></label>
+  <label><span data-t="wave">S-curves</span><input id="wave" type="range" min="0" max="1" step="0.05" value="0"><span class="v" id="waveV"></span></label>
+  <label><span data-t="same">all bend the same way</span><input id="same" type="checkbox"></label>
+  <label><span data-t="size">size</span><input id="size" type="range" min="2" max="18" step="0.5" value="6"><span class="v" id="sizeV"></span></label>
+  <label><span data-t="follow">follow the edges</span><input id="follow" type="range" min="0" max="1" step="0.05" value="0.8"><span class="v" id="followV"></span></label>
+  <h3 data-t="hCol">colour</h3>
+  <label><span data-t="box">paint box</span><select id="box"></select></label>
+  <label><span data-t="div">colour division</span><input id="div" type="range" min="0" max="1" step="0.05" value="0.45"><span class="v" id="divV"></span></label>
+  <label><span data-t="spark">sparks</span><input id="spark" type="range" min="0" max="0.4" step="0.01" value="0.06"><span class="v" id="sparkV"></span></label>
+  <div class="cm">
+  <h3 data-t="hMap">colour mapping</h3>
+  <div id="pig"></div>
+  <div style="display:flex;gap:8px;align-items:flex-start"><canvas id="wheel" width="120" height="120" style="border:0;border-radius:0;background:none;max-height:none"></canvas><div id="stats"></div></div>
+  <span class="muted" data-t="aTemp">warm · neutral · cool</span><div class="bar" id="bTemp"></div>
+  <span class="muted" data-t="aVal">light → dark</span><div class="bar" id="bVal"></div>
+  <span class="muted" data-t="aSat">grey → pure</span><div class="bar" id="bSat"></div>
+  <h4 data-t="xHead">change the colours</h4>
+  <label><span data-t="xHue">hue turn</span><input id="xHue" type="range" min="-180" max="180" step="1" value="0"><span class="v" id="xHueV"></span></label>
+  <label><span data-t="xSat">saturation</span><input id="xSat" type="range" min="-1" max="1" step="0.05" value="0"><span class="v" id="xSatV"></span></label>
+  <label><span data-t="xLight">light</span><input id="xLight" type="range" min="-1" max="1" step="0.05" value="0"><span class="v" id="xLightV"></span></label>
+  <label><span data-t="xCon">contrast</span><input id="xCon" type="range" min="-1" max="1" step="0.05" value="0"><span class="v" id="xConV"></span></label>
+  <label><span data-t="xWarm">cool ↔ warm</span><input id="xWarm" type="range" min="-1" max="1" step="0.05" value="0"><span class="v" id="xWarmV"></span></label>
+  <label><span data-t="xHarm">pull to main colour</span><input id="xHarm" type="range" min="0" max="1" step="0.05" value="0"><span class="v" id="xHarmV"></span></label>
+  <div class="btns"><button id="xComp" data-t="xComp">◐ complementary</button><button id="xInv" data-t="xInv">☯ swap light/dark</button><button id="xRand" data-t="xRand">🎲 new colours</button>
+    <button id="xFromCam" data-t="xFromCam">📷 colours from the camera</button><button id="xAdd" data-t="xAdd">+ add</button><input id="xAddC" type="color" value="#e2452f" style="width:30px;height:24px;border:2px solid #111;border-radius:6px;padding:0">
+    <button id="xCopy" data-t="xCopy">copy colours</button><button id="xReset" data-t="xReset">reset colours</button></div>
+  <h4 data-t="aAmt">how much of each colour</h4>
+  <div class="muted" data-t="aAmtHint">swatch = replace the colour · slider 0 = leave it out, 1 = normal, 6 = everywhere</div>
+  <div class="btns"><button id="wReset" data-t="wReset">reset amounts</button><button id="wRand" data-t="wRand">🎲 mix amounts</button></div>
+  <div id="rows"></div>
+  </div>
+  <h3 data-t="hLive">live</h3>
+  <label><span data-t="speed">paint speed</span><input id="speed" type="range" min="1" max="20" step="1" value="6"><span class="v" id="speedV"></span></label>
+  <label><span data-t="persist">persistence</span><input id="persist" type="range" min="0" max="1" step="0.02" value="0.4"><span class="v" id="persistV"></span></label>
+  <div class="muted" data-t="persHint">0 = paint follows you at once · 1 = what moved stays painted, ghosts and trails</div>
+  <label><span data-t="mirror">mirror</span><input id="mirror" type="checkbox" checked></label>
+  <label><span data-t="format">shape</span><select id="format"><option value="1x1" data-t="fSq">square</option><option value="16x9">16:9</option><option value="9x16">9:16</option><option value="4x3">4:3</option></select></label>
+  <div class="muted" data-t="hint">H hides the controls · everything changes live while it paints</div>
+</aside>
+</div>
+<video id="cam" playsinline muted style="display:none"></video>
+<div id="err"></div>
+<script>
+const $=id=>document.getElementById(id);
+const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x;
+const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const showErr=m=>{const e=$('err');e.textContent='⚠ '+m;e.style.display='block';clearTimeout(showErr.t);showErr.t=setTimeout(()=>e.style.display='none',8000)};
+window.onerror=m=>showErr(m);window.onunhandledrejection=e=>showErr(e.reason&&e.reason.message||e.reason);
+let seed=(Math.random()*1e9)|0;const R=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+function noiser(s){const h=(x,y)=>{let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(s,1442695041);n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296};
+  const n=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),a=h(i,j),b=h(i+1,j),c=h(i,j+1),d=h(i+1,j+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
+  return(x,y=0)=>n(x,y)*.6+n(x*2.1,y*2.1)*.4}
+const N=noiser(7),PN=noiser(4242);
+
+/* paint boxes */
+const BOXES={
+ r3c4:{n:'grid r3c4',c:'#1433a7 #77c60f #e282a6 #ce0f1b #a43148 #4d8280 #a7ce3a'},
+ spectral:{n:'spectral (Seurat)',c:'#f7e13a #f5b61f #ee7a1c #dc3d27 #b01e4f #5d2f86 #2337a8 #1f66c2 #2a9bc8 #0f7d68 #2f9e48 #9cbc2e'},
+ braque:{n:"Braque 1906",c:'#e2452f #f08a2c #f5d33c #e9a3c4 #4fb7a5 #2a3fa8 #6b3d9a #5fae5a #6aa7dc #c83a6e #f4e9c8'},
+ r1c1:{n:'grid r1c1',c:'#23aaca #922171 #0bdc21 #dc8521 #a6b874 #2c7f9c'},
+ r1c3:{n:'grid r1c3',c:'#b7d805 #223049 #29577c #c2b654 #926f43 #c41648 #8eb33c'},
+ r1c5:{n:'grid r1c5',c:'#1e3b5e #dd781f #a84f34 #dab55d #891c2b #a5c046 #7b705d'},
+ r2c3:{n:'grid r2c3',c:'#272626 #f4c61f #a07537 #525dbc #cca95e #653629'},
+ r2c6:{n:'grid r2c6',c:'#aaa627 #013bf2 #502849 #97d02a #0f123a #677e61 #bc162c'},
+ r3c3:{n:'grid r3c3',c:'#fb1100 #a4b28b #dabf3a #a08246 #a82e3f #fd0b45'},
+ r3c5:{n:'grid r3c5',c:'#e7a200 #0117a6 #e314c0 #c58429 #382588'},
+ r4c5:{n:'grid r4c5',c:'#00a19c #7bc321 #983321 #648a3d'},
+ r5c6:{n:'grid r5c6',c:'#1ada02 #d00a83 #33c216 #bb2676'},
+ r6c6:{n:'grid r6c6',c:'#4b4050 #5f8066 #e0376c #d3c063 #bc8c41 #9dc836 #db4965'},
+ acid:{n:'acid',c:'#ff2fa0 #c6ff1a #2b0a5e #00e5ff #ff7a00 #7a00ff'},
+ blue:{n:'only blues',c:'#0b1a5c #1d3fbf #4f7cff #a8c4ff #1b9ab5'}};
+const PAPER=hex('#f7f3e6'),INK=hex('#141018');
+for(const k in BOXES){const o=document.createElement('option');o.value=k;o.textContent=BOXES[k].n;$('box').appendChild(o)}
+let PAL=[],USED=[],OVR={},EXTRA=[],WT={},HL=null,XF={hue:0,sat:0,light:0,con:0,warm:0,harm:0,invL:false,mainH:0};
+const rgbHex=c=>'#'+c.map(v=>Math.round(clamp(v)*255).toString(16).padStart(2,'0')).join('');
+function hsl(c){const[r,g,b]=c,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}return[h,s,l]}
+function hsl2rgb(h,s,l){h=((h%360)+360)%360/360;const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q,f=t=>{t=(t+1)%1;return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p};return[f(h+1/3),f(h),f(h-1/3)]}
+function xfCol(c){let[h,s,l]=hsl(c);h+=XF.hue;if(XF.harm){const d=((XF.mainH-h)%360+540)%360-180;h+=d*XF.harm}
+  s=XF.sat>=0?s+(1-s)*XF.sat:s*(1+XF.sat);if(XF.invL)l=1-l;l=.5+(l-.5)*(1+XF.con);l=XF.light>=0?l+(1-l)*XF.light:l*(1+XF.light);
+  let o=hsl2rgb(h,clamp(s),clamp(l));if(XF.warm)o=[clamp(o[0]+XF.warm*.12),clamp(o[1]+XF.warm*.02),clamp(o[2]-XF.warm*.12)];return o}
+function buildPal(){const P=[],add=(n,b,t)=>P.push({n,b,t});BOXES[$('box').value].c.split(' ').forEach(h=>[0,.4,.7,-.55].forEach(t=>add(h,hex(h),t)));
+  EXTRA.forEach((h,i)=>[0,.4,.7,-.55].forEach(t=>add(`+${i+1} ${h}`,hex(h),t)));add('white',PAPER,0);add('ink',INK,0);
+  XF.mainH=hsl(OVR[P[0].n]?hex(OVR[P[0].n]):P[0].b)[0];
+  P.forEach(p=>{let b=OVR[p.n]?hex(OVR[p.n]):p.b;p.base=rgbHex(b);if(p.n!=='white'&&p.n!=='ink')b=xfCol(b);p.c=p.t>=0?mix(b,PAPER,p.t):mix(b,INK,-p.t);p.css=`rgb(${p.c.map(v=>v*255|0)})`;p.chroma=Math.max(...p.c)-Math.min(...p.c);p.w=WT[p.n]??1});
+  PAL=P;USED=new Float64Array(P.length);rowsKey=null;ana()}
+const groups=()=>{const G=new Map();PAL.forEach((p,i)=>{if(!G.has(p.n))G.set(p.n,{n:p.n,base:p.base,css:p.css,idx:[]});G.get(p.n).idx.push(i)});return[...G.values()]};
+$('box').onchange=()=>{OVR={};EXTRA=[];WT={};buildPal()};
+
+/* canvas */
+const FORMATS={"1x1":[1600,1600],"16x9":[1600,900],"9x16":[900,1600],"4x3":[1600,1200]};
+const cv=$('c'),ctx=cv.getContext('2d');
+function sizeCanvas(){const[W,H]=FORMATS[$('format').value];cv.width=W;cv.height=H;ctx.fillStyle='#ece3cc';ctx.fillRect(0,0,W,H)}
+sizeCanvas();$('format').onchange=sizeCanvas;$('clear').onclick=sizeCanvas;
+
+/* camera */
+let stream=null,SRC=null,ACC=null,camC=null,camX=null;
+let KIND='cam';
+async function start(kind='cam'){if(stream)stop();KIND=kind;const scr=kind==='screen';
+  try{stream=scr?await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:false}):await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720}},audio:false})}catch(e){showErr((scr?T[LG].noScreen:T[LG].noCam)+' ('+e.name+')');return}
+  stream.getVideoTracks()[0].addEventListener('ended',()=>{if(stream&&KIND==='screen')stop()});
+  const v=$('cam');v.srcObject=stream;await v.play();for(let i=0;i<50&&!v.videoWidth;i++)await new Promise(r=>setTimeout(r,50));
+  const w=scr?480:360,h=Math.round(w*v.videoHeight/v.videoWidth)||270;camC=document.createElement('canvas');camC.width=w;camC.height=h;camX=camC.getContext('2d',{willReadFrequently:true});
+  SRC={w,h,d:new Uint8ClampedArray(w*h*4)};ACC=null;$('msg').style.display='none';btns()}
+function stop(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;btns()}
+function btns(){const on=!!stream;$('start').textContent=on&&KIND==='cam'?T[LG].stop:T[LG].start;$('screen').textContent=on&&KIND==='screen'?T[LG].stopScreen:T[LG].screen;$('start').classList.toggle('hot',!on);$('screen').classList.toggle('on',on&&KIND==='screen')}
+$('start').onclick=()=>stream&&KIND==='cam'?stop():start('cam');
+$('screen').onclick=()=>stream&&KIND==='screen'?stop():start('screen');
+function grab(){const v=$('cam'),w=SRC.w,h=SRC.h;camX.save();if(KIND==='cam'&&$('mirror').checked){camX.translate(w,0);camX.scale(-1,1)}
+  // cover-fit the camera into the canvas shape
+  const ar=cv.width/cv.height,var_=v.videoWidth/v.videoHeight;let sx=0,sy=0,sw=v.videoWidth,sh=v.videoHeight;if(var_>ar){sw=sh*ar;sx=(v.videoWidth-sw)/2}else{sh=sw/ar;sy=(v.videoHeight-sh)/2}
+  if(camC.height!==Math.round(w/ar)){camC.height=Math.round(w/ar);SRC.h=camC.height;SRC.d=new Uint8ClampedArray(w*camC.height*4);ACC=null}
+  camX.drawImage(v,sx,sy,sw,sh,0,0,w,camC.height);camX.restore();
+  const nw=camX.getImageData(0,0,w,camC.height).data,pv=+$('persist').value,k=pv>0?1-Math.pow(pv,.35)*.985:1;
+  if(!ACC){ACC=Float32Array.from(nw);SRC.d.set(nw);return}for(let i=0;i<ACC.length;i++){ACC[i]+=(nw[i]-ACC[i])*k;SRC.d[i]=ACC[i]}}
+const px=(x,y)=>{const ix=clamp(Math.floor(x/cv.width*SRC.w),0,SRC.w-1),iy=clamp(Math.floor(y/cv.height*SRC.h),0,SRC.h-1),i=(iy*SRC.w+ix)*4;return[SRC.d[i]/255,SRC.d[i+1]/255,SRC.d[i+2]/255]};
+const lum=c=>c[0]*.3+c[1]*.59+c[2]*.11;
+
+/* one filament */
+function dab(t){const W=cv.width,H=cv.height,x=R()*W,y=R()*H,s=+$('size').value*1.6,e=s*1.2;
+  const c=px(x,y),gx=lum(px(x+e,y))-lum(px(x-e,y)),gy=lum(px(x,y+e))-lum(px(x,y-e)),g=Math.hypot(gx,gy);
+  const flow=(N(x/W*3,y/H*3+t*.02)-.5)*6.3,edge=Math.atan2(gy,gx)+1.5708,f=+$('follow').value*clamp(g*6);
+  const a=flow+Math.atan2(Math.sin(edge-flow),Math.cos(edge-flow))*f+(R()-.5)*.25;
+  const div=+$('div').value;let want=c.map(v=>v+(R()-.5)*div*.6);
+  if(R()<+$('spark').value){const m=(c[0]+c[1]+c[2])/3;want=c.map(v=>clamp(m-(v-m)*2.2+.04))}
+  let best=0,bd=1e9;for(let p=0;p<PAL.length;p++){const wt=PAL[p].w;if(wt===0)continue;const q=PAL[p].c;let d=(want[0]-q[0])**2*.9+(want[1]-q[1])**2*1.2+(want[2]-q[2])**2*.75+div*.12*(1-PAL[p].chroma);if(wt!==1)d+=(1-wt)*.012*(1+div);if(d<bd){bd=d;best=p}}
+  USED[best]++;
+  const k=.8+R()*.45,ed=clamp(g*3),l=s*2.5*+$('len').value*k*(1-ed*.4),w=s*.38*+$('thk').value*k*(1-ed*.3);
+  const cu=+$('curv').value,wv=+$('wave').value,sg=$('same').checked?1:(R()<.5?-1:1),cc=l*cu*.55*sg*(.75+R()*.5),ww=l*wv*.6*(R()<.5?-1:1);
+  ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.lineCap='round';ctx.lineWidth=w;
+  const path=(dx,dy)=>{ctx.beginPath();ctx.moveTo(dx-l/2,dy);ctx.bezierCurveTo(dx-l/6,dy+cc+ww,dx+l/6,dy+cc-ww,dx+l/2,dy+(cu>1?cc*(cu-1)*.8:0));ctx.stroke()};
+  ctx.strokeStyle='rgba(20,16,50,.18)';path(w*.1,w*.18);ctx.strokeStyle=PAL[best].css;path(0,0);ctx.restore()}
+const t0=performance.now();
+(function loop(){requestAnimationFrame(loop);if(!stream||!SRC)return;grab();const t=(performance.now()-t0)/1000,pv=+$('persist').value,n=Math.round(+$('speed').value*220*(1-pv*.75));
+  for(let i=0;i<n;i++){if(pv>0&&PN(R()*3,R()*3+t*.15)<pv*.75&&R()<.7)continue;dab(t)}})();
+
+/* colour analysis (rolling: recent strokes count most) */
+let rowsKey=null;
+function ana(){const U=USED,all=U.reduce((a,b)=>a+b,0)||1;
+  $('pig').replaceChildren(...PAL.map((p,i)=>{const e=document.createElement('i');e.style.cssText=`background:${p.css};width:${U[i]/all*100}%`;e.title=`${p.n} ${(U[i]/all*100).toFixed(1)}%`;if(HL&&p.n!==HL)e.className='dim';e.onclick=()=>{HL=HL===p.n?null:p.n;ana()};return e}));
+  const g=$('wheel').getContext('2d'),C=60;g.clearRect(0,0,120,120);for(let r=15;r<=55;r+=20){g.beginPath();g.arc(C,C,r,0,6.2832);g.strokeStyle='#0001';g.lineWidth=2;g.stroke()}
+  let neu=0,warm=0,cool=0,L1=0,L2=0;const val=new Array(8).fill(0),sat=new Array(6).fill(0),hb=new Array(12).fill(0);
+  PAL.forEach((p,i)=>{const f=U[i]/all;if(!f)return;const[h,s,l]=hsl(p.c);val[Math.min(7,Math.floor((1-l)*8))]+=f;sat[Math.min(5,Math.floor(s*6))]+=f;L1+=l*f;L2+=l*l*f;
+    if(s<.18||l<.08||l>.95){neu+=f;return}(h<75||h>=320?warm+=f:cool+=f);hb[Math.floor(h/30)%12]+=f*s;
+    const a=(h-90)*Math.PI/180,rr=12+Math.min(42,Math.sqrt(f)*110);g.beginPath();g.arc(C+Math.cos(a)*rr*.6,C+Math.sin(a)*rr*.6,3+Math.sqrt(f)*40,0,6.2832);g.fillStyle=p.css;g.fill();g.strokeStyle=HL===p.n?'#f2cf1d':'#111';g.lineWidth=HL===p.n?3:1;g.stroke()});
+  g.beginPath();g.arc(C,C,4+neu*22,0,6.2832);g.fillStyle='#b9b2a3';g.fill();g.strokeStyle='#111';g.stroke();
+  let comp=0;for(let i=0;i<6;i++)comp+=Math.min(hb[i],hb[i+6]);
+  const bar=(id,parts)=>$(id).replaceChildren(...parts.map(([w,c])=>{const e=document.createElement('i');e.style.cssText=`width:${w*100}%;background:${c}`;return e}));
+  bar('bTemp',[[warm,'#ee7a1c'],[neu,'#b9b2a3'],[cool,'#2a6fc8']]);bar('bVal',val.map((v,i)=>{const k=Math.round(255*(1-(i+.5)/8));return[v,`rgb(${k},${k},${k})`]}));bar('bSat',sat.map((v,i)=>[v,`hsl(25,${Math.round((i+.5)/6*100)}%,50%)`]));
+  const G=groups().map(x=>({...x,f:x.idx.reduce((a,i)=>a+U[i],0)/all})),top=[...G].sort((a,b)=>b.f-a.f)[0],ct=Math.sqrt(Math.max(0,L2-L1*L1));
+  $('stats').innerHTML=`${T[LG].sDom}: <b>${top?top.n:'-'}</b> ${top?(top.f*100).toFixed(0):0}%<br>${T[LG].sLight}: <b>${(L1*100).toFixed(0)}</b><br>${T[LG].sContrast}: <b>${(ct*100).toFixed(0)}</b><br>${T[LG].sComp}: <b>${(comp*100).toFixed(0)}%</b><br>${warm>cool*1.3?T[LG].tWarm:cool>warm*1.3?T[LG].tCool:T[LG].tBal}`;
+  const key=PAL.map(p=>p.n).join();if(rowsKey!==key){rowsKey=key;$('rows').replaceChildren(...groups().map(x=>{const d=document.createElement('div');d.className='cr';d.dataset.n=x.n;
+      d.innerHTML='<input type="color"><span class="nm"></span><input type="range" min="0" max="6" step="0.05"><button>solo</button>';const sw=d.querySelector('input[type=color]'),rg=d.querySelector('input[type=range]');
+      sw.value=x.base;sw.onchange=()=>{OVR[x.n]=sw.value;buildPal()};rg.value=WT[x.n]??1;rg.oninput=()=>{WT[x.n]=+rg.value;PAL.forEach(p=>{if(p.n===x.n)p.w=+rg.value})};
+      d.querySelector('.nm').onclick=()=>{HL=HL===x.n?null:x.n;ana()};
+      d.querySelector('button').onclick=()=>{const solo=groups().every(y=>y.n===x.n?(WT[y.n]??1)>0:WT[y.n]===0);groups().forEach(y=>WT[y.n]=solo?1:(y.n===x.n||y.n==='white'||y.n==='ink'?1:0));buildPal()};return d}))}
+  const fm=new Map(G.map(x=>[x.n,x.f]));[...$('rows').children].forEach(d=>{const n=d.dataset.n;d.classList.toggle('hl',HL===n);d.querySelector('.nm').textContent=`${n} · ${((fm.get(n)||0)*100).toFixed(1)}% · ${(WT[n]??1).toFixed(2)}`;if(document.activeElement!==d.querySelector('input[type=range]'))d.querySelector('input[type=range]').value=WT[n]??1})}
+setInterval(()=>{if(!stream)return;ana();for(let i=0;i<USED.length;i++)USED[i]*=.6},800);
+const XS={xHue:'hue',xSat:'sat',xLight:'light',xCon:'con',xWarm:'warm',xHarm:'harm'};
+for(const id in XS){$(id).addEventListener('input',()=>{XF[XS[id]]=+$(id).value;$(id+'V').textContent=$(id).value;buildPal()})}
+const syncXF=()=>{for(const id in XS){$(id).value=XF[XS[id]];$(id+'V').textContent=XF[XS[id]]}};
+$('xComp').onclick=()=>{XF.hue=((XF.hue+360)%360)-180;syncXF();buildPal()};
+$('xInv').onclick=()=>{XF.invL=!XF.invL;$('xInv').classList.toggle('on',XF.invL);buildPal()};
+$('xRand').onclick=()=>{groups().forEach(g=>{if(g.n==='white'||g.n==='ink')return;const[,s,l]=hsl(hex(g.base));OVR[g.n]=rgbHex(hsl2rgb(Math.random()*360,Math.max(s,.5),clamp(l,.25,.75)))});buildPal()};
+$('xAdd').onclick=()=>{EXTRA.push($('xAddC').value);buildPal()};
+$('xCopy').onclick=async()=>{const t=groups().filter(g=>g.n!=='white'&&g.n!=='ink').map(g=>rgbHex(xfCol(hex(g.base)))).join(' ');try{await navigator.clipboard.writeText(t)}catch(e){}showErr(t)};
+$('xReset').onclick=()=>{OVR={};EXTRA=[];Object.assign(XF,{hue:0,sat:0,light:0,con:0,warm:0,harm:0,invL:false});$('xInv').classList.remove('on');syncXF();buildPal()};
+$('wReset').onclick=()=>{WT={};buildPal()};
+$('wRand').onclick=()=>{groups().forEach(y=>WT[y.n]=Math.random()<.3?0:+(Math.random()*4).toFixed(2));WT.white=WT.white||1;WT.ink=WT.ink||1;buildPal()};
+$('xFromCam').onclick=()=>{if(!SRC){showErr(T[LG].msg);return}const d=SRC.d,n=SRC.w*SRC.h,S=[];for(let i=0;i<n;i+=Math.max(1,Math.floor(n/6000)))S.push([d[i*4]/255,d[i*4+1]/255,d[i*4+2]/255]);
+  let C=[];for(let k=0;k<9;k++)C.push(S[(Math.random()*S.length)|0].slice());
+  for(let it=0;it<12;it++){const A=C.map(()=>[0,0,0,0]);for(const s of S){let b=0,bd=9;C.forEach((c,j)=>{const e=(s[0]-c[0])**2+(s[1]-c[1])**2+(s[2]-c[2])**2;if(e<bd){bd=e;b=j}});A[b][0]+=s[0];A[b][1]+=s[1];A[b][2]+=s[2];A[b][3]++}C=C.map((c,j)=>A[j][3]?[A[j][0]/A[j][3],A[j][1]/A[j][3],A[j][2]/A[j][3]]:c)}
+  BOXES.cam={n:T[LG].fromCam,c:C.map(rgbHex).join(' ')};if(!$('box').querySelector('option[value=cam]')){const o=document.createElement('option');o.value='cam';$('box').appendChild(o)}$('box').querySelector('option[value=cam]').textContent=T[LG].fromCam;$('box').value='cam';$('box').onchange()};
+/* sliders readout */
+['len','thk','curv','wave','size','follow','div','spark','speed','persist'].forEach(i=>{const u=()=>$(i+'V').textContent=$(i).value;$(i).addEventListener('input',u);u()});
+
+/* save */
+const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),8000)};
+const stamp=()=>new Date().toISOString().slice(0,19).replace(/[-:T]/g,'');
+$('png').onclick=()=>cv.toBlob(b=>dl(b,`filament-cam-${stamp()}.png`),'image/png');
+let rec=null;
+$('rec').onclick=()=>{if(rec){rec.stop();return}const types=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'],type=types.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));if(!type){showErr('no video recording in this browser');return}
+  const ch=[];rec=new MediaRecorder(cv.captureStream(30),{mimeType:type,videoBitsPerSecond:14e6});rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
+  rec.onstop=()=>{dl(new Blob(ch,{type}),`filament-cam-${stamp()}.${type.includes('mp4')?'mp4':'webm'}`);rec=null;$('rec').classList.remove('rec');$('rec').textContent=T[LG].rec};rec.start(500);$('rec').classList.add('rec');$('rec').textContent='■ '+T[LG].stopRec};
+$('hide').onclick=()=>document.body.classList.toggle('hide');
+document.addEventListener('keydown',e=>{if(e.key==='h'||e.key==='H'){if(e.target.tagName!=='INPUT'||e.target.type==='range')document.body.classList.toggle('hide')}});
+
+/* language */
+const T={en:{title:'filament cam',start:'▶ start camera',stop:'■ stop camera',screen:'🖥 screen / tab',stopScreen:'■ stop sharing',noScreen:'screen capture did not start',clear:'clear',rec:'⏺ video',stopRec:'stop',png:'⬇ png',hide:'☰ hide',msg:'press ▶ start camera or 🖥 screen / tab',hFil:'filaments',len:'length',thk:'thickness',curv:'curvature',wave:'S-curves',same:'all bend the same way',size:'size',follow:'follow the edges',
+  hCol:'colour',box:'paint box',div:'colour division',spark:'sparks',hLive:'live',speed:'paint speed',persist:'persistence',persHint:'0 = paint follows you at once · 1 = what moved stays painted, ghosts and trails',mirror:'mirror',format:'shape',fSq:'square',hint:'H hides the controls · everything changes live while it paints',noCam:'the camera did not start: allow it in the browser',hMap:'colour mapping',aTemp:'warm · neutral · cool',aVal:'light → dark',aSat:'grey → pure',xHead:'change the colours',xHue:'hue turn',xSat:'saturation',xLight:'light',xCon:'contrast',xWarm:'cool ↔ warm',xHarm:'pull to main colour',xComp:'◐ complementary',xInv:'☯ swap light/dark',xRand:'🎲 new colours',xFromCam:'📷 colours from the camera',xAdd:'+ add',xCopy:'copy colours',xReset:'reset colours',aAmt:'how much of each colour',aAmtHint:'swatch = replace the colour · slider 0 = leave it out, 1 = normal, 6 = everywhere',wReset:'reset amounts',wRand:'🎲 mix amounts',sDom:'main',sLight:'lightness',sContrast:'contrast',sComp:'complementary',tWarm:'warm',tCool:'cool',tBal:'balanced',fromCam:'from the camera'},
+ es:{title:'cámara de filamentos',start:'▶ prender cámara',stop:'■ apagar cámara',screen:'🖥 pantalla / pestaña',stopScreen:'■ dejar de compartir',noScreen:'la captura de pantalla no arrancó',clear:'limpiar',rec:'⏺ video',stopRec:'parar',png:'⬇ png',hide:'☰ ocultar',msg:'apretá ▶ prender cámara o 🖥 pantalla / pestaña',hFil:'filamentos',len:'largo',thk:'grosor',curv:'curvatura',wave:'curvas en S',same:'todos se doblan igual',size:'tamaño',follow:'seguir los bordes',
+  hCol:'color',box:'caja de colores',div:'división del color',spark:'chispas',hLive:'en vivo',speed:'velocidad',persist:'persistencia',persHint:'0 = la pintura te sigue al instante · 1 = lo que se movió queda pintado, fantasmas y estelas',mirror:'espejo',format:'forma',fSq:'cuadrado',hint:'H oculta los controles · todo cambia en vivo mientras pinta',noCam:'la cámara no arrancó: permitila en el navegador',hMap:'mapeo de color',aTemp:'cálido · neutro · frío',aVal:'claro → oscuro',aSat:'gris → puro',xHead:'cambiar los colores',xHue:'girar tono',xSat:'saturación',xLight:'luz',xCon:'contraste',xWarm:'frío ↔ cálido',xHarm:'acercar al color principal',xComp:'◐ complementario',xInv:'☯ invertir claro/oscuro',xRand:'🎲 colores nuevos',xFromCam:'📷 colores de la cámara',xAdd:'+ agregar',xCopy:'copiar colores',xReset:'reiniciar colores',aAmt:'cuánto de cada color',aAmtHint:'muestra = reemplazar el color · deslizador 0 = no va, 1 = normal, 6 = por todos lados',wReset:'reiniciar cantidades',wRand:'🎲 mezclar cantidades',sDom:'principal',sLight:'luminosidad',sContrast:'contraste',sComp:'complementarios',tWarm:'cálido',tCool:'frío',tBal:'equilibrado',fromCam:'de la cámara'}};
+let LG='en';try{LG=localStorage.getItem('fc_lang')||'en'}catch(e){}
+function applyLang(){document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T[LG][e.dataset.t]??e.textContent);$('lang').textContent=LG==='en'?'ES':'EN';btns()}
+$('lang').onclick=()=>{LG=LG==='en'?'es':'en';try{localStorage.setItem('fc_lang',LG)}catch(e){}applyLang();ana()};applyLang();buildPal();syncXF();
+</script>
+</body>
+</html>
