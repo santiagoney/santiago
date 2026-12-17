@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>retrato lineas</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root { --bg:#0d0c0b; --border:#2e2b28; --text:#8a8480; --hi:#c8b99a; }
+body { background:var(--bg); color:var(--text); font-family:'Courier New',monospace; font-size:11px; height:100vh; display:flex; flex-direction:column; overflow:hidden; user-select:none; }
+.bar { display:flex; align-items:center; gap:14px; padding:8px 12px; border-bottom:1px solid var(--border); flex-wrap:wrap; }
+.bar label { display:flex; align-items:center; gap:6px; letter-spacing:0.1em; text-transform:uppercase; font-size:9px; }
+.bar .v { min-width:26px; color:var(--hi); text-align:right; }
+input[type=range] { width:90px; accent-color:var(--hi); }
+input[type=color] { width:22px; height:22px; border:1px solid var(--border); background:none; padding:0; cursor:pointer; }
+button { font-family:inherit; font-size:9px; letter-spacing:0.14em; text-transform:uppercase; background:none; border:1px solid var(--border); color:var(--text); padding:5px 10px; cursor:pointer; }
+button:hover { border-color:var(--hi); color:var(--hi); }
+button.on { border-color:var(--hi); color:var(--hi); }
+button:disabled { opacity:0.25; pointer-events:none; }
+.sp { margin-left:auto; display:flex; gap:8px; }
+.stage { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:12px; position:relative; }
+canvas#out { max-width:100%; max-height:100%; background:#f5f0e8; display:block; }
+video { display:none; }
+#start { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:var(--bg); flex-direction:column; gap:12px; }
+#start.hidden { display:none; }
+#msg { font-size:9px; letter-spacing:0.15em; opacity:0.5; }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <label>umbral <input type="range" id="th" min="5" max="200" value="40"><span class="v" id="v-th">40</span></label>
+  <label>suavizado <input type="range" id="sm" min="0" max="6" value="1"><span class="v" id="v-sm">1</span></label>
+  <label>grosor <input type="range" id="lw" min="0.3" max="6" step="0.1" value="1.2"><span class="v" id="v-lw">1.2</span></label>
+  <label>simplificar <input type="range" id="si" min="0.5" max="8" step="0.1" value="2"><span class="v" id="v-si">2</span></label>
+  <label>largo mín <input type="range" id="ml" min="2" max="40" value="6"><span class="v" id="v-ml">6</span></label>
+  <label>tinta <input type="color" id="ink" value="#1a1410"></label>
+  <label>papel <input type="color" id="paper" value="#f5f0e8"></label>
+  <div class="sp">
+    <button id="btn-mirror" class="on">espejo</button>
+    <button id="btn-hold" disabled>congelar</button>
+    <button id="btn-png" disabled>bajar png</button>
+  </div>
+</div>
+
+<div class="stage">
+  <canvas id="out"></canvas>
+  <video id="vid" autoplay playsinline muted></video>
+  <div id="start">
+    <button id="btn-start">activar cámara</button>
+    <div id="msg">espacio = bajar png · H = congelar</div>
+  </div>
+</div>
+
+<script>
+const vid=document.getElementById('vid');
+const out=document.getElementById('out'), ctx=out.getContext('2d');
+const off=document.createElement('canvas'), offCtx=off.getContext('2d',{willReadFrequently:true});
+const $=id=>document.getElementById(id);
+const val=id=>+$(id).value;
+
+let W=0,H=0,live=false,held=false,mirror=true,lastImg=null,frame=0;
+
+// valores en pantalla + redibujar si está congelado
+['th','sm','lw','si','ml'].forEach(id=>{
+  $(id).addEventListener('input',()=>{ $('v-'+id).textContent=$(id).value; if(held&&lastImg)render(lastImg); });
+});
+['ink','paper'].forEach(id=>$(id).addEventListener('input',()=>{ if(held&&lastImg)render(lastImg); }));
+
+// ── pipeline de líneas ──
+function toLum(d,w,h){const o=new Float32Array(w*h);for(let i=0;i<w*h;i++)o[i]=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];return o;}
+function boxBlur(g,w,h,r){const t=new Float32Array(g);for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0,c=0;for(let dx=-r;dx<=r;dx++){const nx=x+dx;if(nx>=0&&nx<w){s+=g[y*w+nx];c++;}}t[y*w+x]=s/c;}const o=new Float32Array(t);for(let x=0;x<w;x++)for(let y=0;y<h;y++){let s=0,c=0;for(let dy=-r;dy<=r;dy++){const ny=y+dy;if(ny>=0&&ny<h){s+=t[ny*w+x];c++;}}o[y*w+x]=s/c;}return o;}
+function unsharp(g,w,h){const b=boxBlur(g,w,h,1),o=new Float32Array(w*h);for(let i=0;i<w*h;i++)o[i]=Math.max(0,Math.min(255,g[i]*1.5-b[i]*0.5));return o;}
+function sobel(g,w,h){const mag=new Float32Array(w*h),dir=new Float32Array(w*h);for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const gx=-g[(y-1)*w+x-1]-2*g[y*w+x-1]-g[(y+1)*w+x-1]+g[(y-1)*w+x+1]+2*g[y*w+x+1]+g[(y+1)*w+x+1];const gy=-g[(y-1)*w+x-1]-2*g[(y-1)*w+x]-g[(y-1)*w+x+1]+g[(y+1)*w+x-1]+2*g[(y+1)*w+x]+g[(y+1)*w+x+1];mag[y*w+x]=Math.sqrt(gx*gx+gy*gy);dir[y*w+x]=Math.atan2(gy,gx);}return{mag,dir};}
+function nms(mag,dir,w,h){const o=new Uint8Array(w*h);for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,m=mag[i];if(!m)continue;const a=((dir[i]*180/Math.PI)%180+180)%180;let n1,n2;if(a<22.5||a>=157.5){n1=mag[i-1];n2=mag[i+1];}else if(a<67.5){n1=mag[(y-1)*w+x+1];n2=mag[(y+1)*w+x-1];}else if(a<112.5){n1=mag[(y-1)*w+x];n2=mag[(y+1)*w+x];}else{n1=mag[(y-1)*w+x-1];n2=mag[(y+1)*w+x+1];}o[i]=(m>=n1&&m>=n2)?1:0;}return o;}
+function hyst(thin,mag,w,h,baseHi){const BK=16,e=new Uint8Array(w*h);for(let by=0;by<h;by+=BK)for(let bx=0;bx<w;bx+=BK){let s=0,c=0;for(let dy=0;dy<BK&&by+dy<h;dy++)for(let dx=0;dx<BK&&bx+dx<w;dx++){s+=mag[(by+dy)*w+bx+dx];c++;}const hi=Math.max(baseHi,s/c*1.4),lo=hi*0.35;for(let dy=0;dy<BK&&by+dy<h;dy++)for(let dx=0;dx<BK&&bx+dx<w;dx++){const i=(by+dy)*w+bx+dx;if(!thin[i])continue;if(mag[i]>=hi)e[i]=2;else if(mag[i]>=lo)e[i]=1;}}
+  const dx8=[-1,0,1,-1,1,-1,0,1],dy8=[-1,-1,-1,0,0,1,1,1],st=[];for(let i=0;i<w*h;i++)if(e[i]===2)st.push(i);
+  while(st.length){const i=st.pop(),x=i%w,y=(i/w)|0;for(let d=0;d<8;d++){const nx=x+dx8[d],ny=y+dy8[d];if(nx<0||nx>=w||ny<0||ny>=h)continue;const ni=ny*w+nx;if(e[ni]===1){e[ni]=2;st.push(ni);}}}
+  const r=new Uint8Array(w*h);for(let i=0;i<w*h;i++)r[i]=e[i]===2?255:0;return r;}
+function rdpD(p,a,b){const dx=b.x-a.x,dy=b.y-a.y;if(!dx&&!dy)return Math.hypot(p.x-a.x,p.y-a.y);const t=((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy);return Math.hypot(p.x-(a.x+t*dx),p.y-(a.y+t*dy));}
+function rdp(pts,eps){if(pts.length<=2)return pts;let m=0,k=0;for(let i=1;i<pts.length-1;i++){const d=rdpD(pts[i],pts[0],pts[pts.length-1]);if(d>m){m=d;k=i;}}if(m>eps)return[...rdp(pts.slice(0,k+1),eps).slice(0,-1),...rdp(pts.slice(k),eps)];return[pts[0],pts[pts.length-1]];}
+function trace(edge,mag,dir,w,h,minLen,simp){const vis=new Uint8Array(w*h),chains=[],DX=[-1,0,1,-1,1,-1,0,1],DY=[-1,-1,-1,0,0,1,1,1];for(let sy=1;sy<h-1;sy++)for(let sx=1;sx<w-1;sx++){const si=sy*w+sx;if(!edge[si]||vis[si])continue;const ch=[];let x=sx,y=sy,pa=dir[si];while(true){const i=y*w+x;if(vis[i])break;vis[i]=1;ch.push({x,y});let best=-1,bs=-Infinity;for(let d=0;d<8;d++){const nx=x+DX[d],ny=y+DY[d];if(nx<0||nx>=w||ny<0||ny>=h)continue;const ni=ny*w+nx;if(!edge[ni]||vis[ni])continue;const sc=mag[ni]*(Math.cos(dir[ni]-pa)+1.2);if(sc>bs){bs=sc;best=d;}}if(best<0)break;pa=dir[i];x+=DX[best];y+=DY[best];}if(ch.length>=minLen)chains.push(rdp(ch,simp));}return chains;}
+
+function drawChain(pts){
+  if(pts.length<2)return;
+  ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
+  if(pts.length===2){ctx.lineTo(pts[1].x,pts[1].y);ctx.stroke();return;}
+  for(let i=0;i<pts.length-1;i++){
+    const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)],t=0.38;
+    ctx.bezierCurveTo(p1.x+(p2.x-p0.x)*t,p1.y+(p2.y-p0.y)*t,p2.x-(p3.x-p1.x)*t,p2.y-(p3.y-p1.y)*t,p2.x,p2.y);
+  }
+  ctx.stroke();
+}
+
+function render(img){
+  const sW=img.width,sH=img.height;
+  let lum=unsharp(toLum(img.data,sW,sH),sW,sH);
+  if(val('sm')>0)lum=boxBlur(lum,sW,sH,val('sm'));
+  const{mag,dir}=sobel(lum,sW,sH),thin=nms(mag,dir,sW,sH);
+  const edges=hyst(thin,mag,sW,sH,val('th'));
+  const chains=trace(edges,mag,dir,sW,sH,val('ml'),val('si'));
+  const k=W/sW; // escala del muestreo al lienzo
+  ctx.fillStyle=$('paper').value;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle=$('ink').value;ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=val('lw')*(W/1280);
+  for(const ch of chains){
+    drawChain(ch.map(p=>({x:(mirror?(sW-1-p.x):p.x)*k,y:p.y*k})));
+  }
+}
+
+function sample(){
+  if(vid.readyState<2)return null;
+  const sW=Math.min(vid.videoWidth,640),sH=Math.round(sW*vid.videoHeight/vid.videoWidth);
+  off.width=sW;off.height=sH;
+  offCtx.drawImage(vid,0,0,sW,sH);
+  return offCtx.getImageData(0,0,sW,sH);
+}
+
+function loop(){
+  requestAnimationFrame(loop);
+  if(!live||held)return;
+  if(++frame%3!==0)return;
+  const img=sample();
+  if(img){lastImg=img;render(img);}
+}
+
+// ── botones ──
+$('btn-start').addEventListener('click',async()=>{
+  $('msg').textContent='conectando cámara…';
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'},audio:false});
+    vid.srcObject=s;await new Promise(r=>vid.onloadedmetadata=r);vid.play();
+    W=vid.videoWidth;H=vid.videoHeight;out.width=W;out.height=H;
+    live=true;$('start').classList.add('hidden');
+    $('btn-hold').disabled=false;$('btn-png').disabled=false;
+    loop();
+  }catch(e){$('msg').textContent='cámara denegada';console.error(e);}
+});
+
+$('btn-mirror').addEventListener('click',()=>{mirror=!mirror;$('btn-mirror').classList.toggle('on',mirror);if(held&&lastImg)render(lastImg);});
+
+function toggleHold(){
+  if(!live)return;
+  held=!held;
+  $('btn-hold').textContent=held?'seguir':'congelar';
+  $('btn-hold').classList.toggle('on',held);
+}
+$('btn-hold').addEventListener('click',toggleHold);
+
+function downloadPng(){
+  if(!live)return;
+  out.toBlob(b=>{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(b);
+    a.download='retrato-lineas-'+Date.now()+'.png';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  },'image/png');
+}
+$('btn-png').addEventListener('click',downloadPng);
+
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.code==='Space'){e.preventDefault();downloadPng();}
+  if(e.code==='KeyH')toggleHold();
+  if(e.code==='KeyM')$('btn-mirror').click();
+});
+</script>
+</body>
+</html>

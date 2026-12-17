@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>goblin night · the other universe</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#0c0a12;color:#e9e2c8;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace}
+#wrap{display:flex;min-height:100vh}
+#rail{width:330px;flex:none;border-right:1px dashed #3a3048;padding:14px 10px;overflow:auto;max-height:100vh}
+#rail h1{font-size:15px;margin:0 0 4px;letter-spacing:.04em}#rail .sub{color:#9a8fae;font-size:12px;margin-bottom:12px}
+.st{padding:7px 8px;border-radius:6px;cursor:pointer;margin-bottom:2px}.st:hover{background:#1c1726}.st.on{background:#2b2238}
+.st b{display:block;font-size:13px}.st span{color:#9a8fae;font-size:11px}
+#main{flex:1;display:flex;flex-direction:column;align-items:center;padding:16px;gap:10px}
+#cv{width:min(80vh,92vw,760px);height:auto;aspect-ratio:1;background:#000;image-rendering:auto;box-shadow:0 0 0 1px #2a2236}
+#cap{max-width:760px;width:100%}#cap h2{font-size:16px;margin:0 0 4px}#cap .we{color:#9a8fae}#cap .here{color:#f1d98a}
+#bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button,input{background:#1c1726;color:#e9e2c8;border:1px solid #4a3d5c;border-radius:5px;padding:6px 10px;font:inherit;cursor:pointer}
+input{width:90px;cursor:text}button:hover{background:#2b2238}
+#shots{max-width:760px;width:100%;font-size:12px;color:#b8acd0;white-space:pre-wrap}
+@media(max-width:800px){#wrap{flex-direction:column}#rail{width:auto;max-height:none;border-right:0;border-bottom:1px dashed #3a3048}}
+</style></head><body>
+<div id="wrap"><div id="rail"><h1>goblin night</h1><div class="sub">the same 18 steps, each one taken slightly differently. pixels became threads; the day became a night.</div><div id="list"></div></div>
+<div id="main"><canvas id="cv" width="720" height="720"></canvas>
+<div id="bar"><button id="newseed">new seed</button><span id="filmctl" style="display:none"><input id="cut" type="number" min="1" value="1"> <button id="newcut">new cut</button> <button id="play">pause</button> <button id="restart">restart</button> <button id="rec">record webm</button> <button id="fs">full screen</button></span><span id="info" style="color:#9a8fae"></span></div>
+<div id="cap"></div><div id="shots"></div></div></div>
+<script>
+const PALS=[{"n":"state of goblincore just in this planet","c":["#030206","#c7140f","#785d57","#d4d04b","#4a202e","#f5f1ba","#ae9f48","#f0f144","#110f1f"]},{"n":"a short introduction to nap induced art","c":["#8a0009","#d5d3bc","#72d44e","#c18854","#260b4d","#5c7c4d","#36374f","#1d0054","#a90d1f"]},{"n":"vapor coming from the entertainment industry sha","c":["#ff0000","#000000","#d84220","#919b80","#0003ac","#69e864","#bb0225","#4e3b49","#26044b"]},{"n":"fire pit in my soul bring two forks I want to da","c":["#000000","#da0148","#e4e1a5","#65f539","#a9a568","#7b5c55","#61093e","#040414","#070000"]},{"n":"goblincore lifestyle reflected in the sun and in","c":["#691218","#cd6b1f","#cfb878","#190000","#6a604e","#c6120d","#251c2f","#cda268","#190026"]},{"n":"screenshot of this stage of the NFT civilization","c":["#ef0423","#270000","#d6ee9b","#93da57","#20084f","#9d753e","#0d0000","#690b2a","#74245f"]},{"n":"unreal words","c":["#631420","#170317","#385c32","#a55f52","#1c1d1d","#54ae49","#c29b6e","#921427","#d2e082"]},{"n":"find me here","c":["#68010b","#23044e","#da0107","#f9fe77","#0d021b","#aec968","#000073","#b24132","#2d2338"]},{"n":"hologram card to bullish town","c":["#000000","#e2e4bd","#ff0000","#c8c42c","#93005c","#fe0000","#180018","#924f24","#000003"]},{"n":"fields of the goblincore","c":["#030000","#6d164f","#dd7154","#67634a","#e10d2c","#a5c371","#fde290","#fcb36a","#161723"]},{"n":"third day hiding from everyone please remember m","c":["#010100","#fa020d","#090346","#513853","#fafe71","#570735","#88cd4c","#df5d2e","#f7ba2c"]},{"n":"life of a sound never again did the iron and bub","c":["#1d081b","#7e445d","#2e3858","#c34435","#586f5b","#d3b082","#b6754f","#7abe64","#9c1842"]},{"n":"as I hid I started telling my story to the rocks","c":["#82181f","#7bb45b","#b8722b","#c21d25","#2c0317","#4d655f","#321a3e","#2d3b68","#d5a23b"]},{"n":"no one can tell you what squirrelcore was","c":["#e91211","#e98234","#afc872","#900e39","#010028","#767973","#241541","#f8e945","#3f002f"]},{"n":"from the lake your shadow looks like an arrangem","c":["#e8d460","#ea6a0d","#020000","#9d0c1d","#1e005c","#8ddc33","#fa0c0d","#5e5858","#690826"]},{"n":"lights float in front of me as a seriously influ","c":["#cf5a40","#bd1a24","#651a39","#bf9352","#10001c","#73534c","#e3db8b","#242541","#190d2f"]},{"n":"clay and wire park in the middle of the table as","c":["#000000","#ac0709","#ffeb88","#496844","#4d0b10","#a6c456","#d76e4d","#060000","#010060"]},{"n":"this is the secret story of a pair of shoes that","c":["#f0dd75","#c27130","#100113","#6e4d32","#451320","#1b1645","#acc759","#d00410","#781816"]},{"n":"magic beans for dumb legends","c":["#575c5d","#170120","#6f1823","#b9633b","#c9cb7e","#21203a","#cd9853","#6dad58","#c30116"]},{"n":"only seven times final: a goblincore love story","c":["#6d1a23","#190124","#595f5c","#be151d","#24223b","#cdd085","#98664a","#ca9d5f","#d26636"]},{"n":"song to wake up in the middle of the night for s","c":["#0d0127","#7a1820","#e01118","#182657","#406b57","#b37638","#5fc334","#eebb66","#f0f17e"]},{"n":"several different humans engaged in an outdoor a","c":["#0e0012","#881217","#d80d07","#e17d53","#816d46","#312e4e","#95cf6c","#f2bb6b","#f6e97a"]},{"n":"afternoon standing at the hotel and half hotel c","c":["#0b0000","#dd6928","#602330","#afaea6","#ce1f15","#78666e","#e8ddaa","#e4b054","#201634"]},{"n":"time and repetition and clouds","c":["#090200","#504d60","#c85728","#5c0813","#940808","#0e0b4a","#fce52b","#d4d06e","#c29752"]},{"n":"music from above","c":["#14001a","#60222d","#c0c3aa","#a97e4c","#b6233c","#527846","#22192b","#28e963","#69b65f"]},{"n":"this very night I will rest was my promise","c":["#120a21","#b10728","#1e3d42","#237e4c","#9f8158","#a23e4a","#3fb570","#ccb858","#2fe687"]},{"n":"all I could say was that","c":["#55676b","#c9b18e","#0d0117","#d46f29","#662221","#d21a16","#2c2d59","#90744a","#bd9663"]},{"n":"some thoughts this week","c":["#000000","#b60000","#1d2a46","#ced099","#603b26","#697063","#000102","#c40000","#5e0101"]},{"n":"dates and shapes are one and my only memory is a","c":["#000000","#ec0804","#5cee21","#f1bc1d","#760445","#f7581a","#13043f","#7e6939","#1f0600"]},{"n":"unspecial greatness","c":["#1e0000","#301e7a","#f50128","#e7d797","#ed9e28","#250d7c","#b26f2d","#730845","#94bb55"]},{"n":"not art","c":["#0d0000","#597269","#c3773f","#af1f27","#591b38","#91c164","#e0f15a","#dbad49","#1a005d"]},{"n":"map to everywhere","c":["#0f0326","#f8f1e5","#499068","#d49445","#1c2d51","#b30a1b","#77443e","#d64229","#8bdf69"]},{"n":"goblin call","c":["#000000","#fce0c3","#c8afaf","#762516","#db9a24","#81744d","#130f1f","#001aa9"]},{"n":"this is your mind on goblincore","c":["#aaddac","#363c42","#a72206","#efcb77","#130812","#a35923","#aa9b64","#f8f429","#f9b059"]},{"n":"this is not the last time I lie","c":["#78707e","#ce7c39","#050000","#64203c","#ca1d2e","#f2ea91","#edbd54","#241d3d","#c4ba6a"]},{"n":"this is not the map of a magical creature's secr","c":["#95ab7c","#c96521","#602225","#626263","#090012","#c33a12","#cfb86a","#232b59","#b3180f"]},{"n":"this is not for you","c":["#090024","#4c1c33","#ab1526","#b86e3f","#ecf0bd","#5d5c57","#1e1f40","#b9b77b","#e9bf63"]},{"n":"bad goblin nights anyone","c":["#000000","#efeca6","#c7d343","#707248","#d08439","#000c8f","#e40808","#211641","#941022"]},{"n":"bad morning","c":["#7f2130","#292f32","#110825","#74cc41","#5d7a57","#cf7d48","#d7e1a1","#d8443d","#ceb97e"]},{"n":"music for sand monuments you might not know","c":["#020202","#b0d85b","#d6d0bd","#53654a","#080662","#d40023","#cd0f40","#b5827c","#4e0f5a"]},{"n":"the universe against my car","c":["#606c83","#0e011d","#721336","#b5bca0","#c27a45","#1c2a56","#e5e5b9","#cc272b","#c90050"]},{"n":"goblincore city as seen from above","c":["#11011f","#65263b","#746c61","#c47642","#b52528","#28223a","#ebe99b","#aba571","#b6c75b"]},{"n":"goblin friday chapter nine","c":["#0d0016","#c47447","#57242b","#706959","#e8deb6","#b3ab80","#201f4a","#a63923","#a60811"]},{"n":"this is end of goblincore","c":["#080000","#f1e8aa","#c70c09","#dd9f3e","#d8d955","#998c58","#721820","#0c0065","#1a1332"]},{"n":"mild voice saying save your time and save your h","c":["#3dfd01","#010002","#00007d","#330e28","#a8fd8a","#9d0f1d","#4dff09","#797d50","#95c769"]},{"n":"erased map for a goblincore city","c":["#060005","#c99844","#1a217f","#c50c0d","#e3bea9","#d4af5a","#382164","#eecba1","#5b5479"]},{"n":"can you literally lose your mind thinking of the","c":["#120207","#b4a494","#e4dfd8","#1f0707","#080104","#f4f0e9","#655152","#150702","#e0dcd4"]},{"n":"a very special day for goblincore","c":["#7a1a3c","#db7e3f","#140725","#c71534","#273a87","#adbb8f","#eee8a6","#ebb54f","#6a7485"]},{"n":"nobody knows how to tell you this","c":["#d68f31","#791c2b","#170000","#f3f6c2","#c71920","#7b7662","#c2cf8e","#2a2344","#1a004e"]},{"n":"goblincore tribute to my religious art era","c":["#010000","#e30d2e","#df8944","#c8ce8d","#f7f9b5","#4c143c","#03006a","#f4d354","#7b7e6e"]},{"n":"how can you know this is forever","c":["#010000","#d71536","#d98354","#b8cf71","#7a7766","#601e4c","#f6f59b","#ecd68e","#0a0063"]},{"n":"this is for the culture my neet","c":["#060000","#69131f","#736573","#f4af40","#f0e8b1","#d00f14","#c1be93","#d67a4c","#1e1735"]},{"n":"long life of a robot slug in outer space","c":["#010000","#c2c995","#971123","#f5824d","#f6d056","#aa7c6f","#ed1b58","#070060","#ee003b"]},{"n":"tradition of rest","c":["#060737","#e37731","#d52424","#6f887a","#fbfde0","#16244c","#553050","#b2d273","#c2ab72"]},{"n":"is this image real","c":["#dd192d","#0c022f","#192e64","#3d7765","#762745","#92d446","#b18067","#dcbd86","#e4e88d"]},{"n":"bad news for squirrelcore haters: I woke up","c":["#4e737a","#572538","#b17a48","#bd1f27","#0a0012","#f0e9a4","#100c19","#8abc62","#e6bf6b"]},{"n":"storm","c":["#e6c8aa","#0f020b","#965433","#342c3a","#851a18","#d5a661","#a5916a","#d9c49b","#dfc889"]},{"n":"song written backwards broken after night and da","c":["#29261c","#646049","#0b021d","#9e1d22","#dab375","#75865c","#4f283a","#aa644b","#afaf40"]},{"n":"this is a game","c":["#611516","#b37d31","#150000","#596628","#94d43f","#9d1117","#26211c","#c9bd32","#c0ed3e"]},{"n":"landscape with three JohnTravoltas","c":["#020000","#f7edb3","#d71113","#461b2c","#7ce162","#507550","#c6a182","#bd6d50","#03007a"]},{"n":"i feel like we were all eligible in our own spec","c":["#bfc18d","#1f0020","#86172a","#cf7c44","#3b2060","#846e59","#eec75c","#d12446","#d60139"]},{"n":"when the timemania unlocks you'll be able to say","c":["#e7803d","#0b0000","#de2233","#a7cf8f","#837162","#761f45","#231b31","#f6b75c","#f3e47c"]},{"n":"age of unreason","c":["#080003","#efa510","#010000","#02001b","#5c3640","#f3b12a","#f90029","#b6832e","#f1d289"]},{"n":"age of the magical beans","c":["#15001c","#63232e","#82825d","#c1263f","#d4965c","#d7da86","#271e32","#f6fa92","#f4d95d"]},{"n":"only time I'll say this","c":["#f0dbc4","#d30042","#f47901","#03101f","#f68e0d","#504393","#a1dd43","#ca274d","#2e0624"]},{"n":"community guidelines","c":["#05000b","#fbffb5","#e4100f","#e6974f","#871d39","#8b8a60","#201448","#c2e882","#0c0048"]},{"n":"I will never lie to you twice","c":["#11001f","#6f6a63","#d47337","#7b1d48","#2d1f3a","#f0ec9c","#eab04b","#ce0110","#cc2a27"]},{"n":"art of the year","c":["#13001b","#70132e","#74c237","#536845","#dccd7e","#ce132a","#2a2b42","#bc845d","#c55a3d"]},{"n":"KOL nation","c":["#0a0022","#515d4a","#63152c","#d01018","#7ec055","#1a1840","#dbb691","#af553d","#ac805a"]},{"n":"you can tell me what to do: I won't do it","c":["#070000","#3e6a8c","#f20807","#d8ad36","#611a21","#a5734b","#82c05f","#03006d","#dbe156"]},{"n":"everyone I know from landscape art is retired","c":["#fcefbb","#010000","#6c6d5b","#d30a2a","#531728","#03004b","#c9a35b","#cc7048","#bacc76"]},{"n":"fugutive gray drone that my hands held in the ti","c":["#dc0228","#360100","#b99f36","#56b73c","#38442a","#050100","#7a0215","#12032d","#b34c2e"]},{"n":"tell me the story of your life and tag five stra","c":["#fb802d","#b4dbc1","#000000","#fd0354","#750d21","#0100a5","#f9db91","#030000","#030645"]},{"n":"goblincore cathedral","c":["#1a002e","#576e52","#6d1a46","#ba7640","#6bc441","#251e3e","#d4b24c","#c6021d","#e0e877"]},{"n":"my mind the day after I released the cars collec","c":["#160028","#6f1b31","#756d58","#c47543","#251b47","#e0d694","#97bc61","#c4321f","#d9ad6f"]},{"n":"it's so clear we are back","c":["#100029","#686c51","#661f2f","#d0201c","#f0ecbf","#1b1a3d","#c45f37","#92bc79","#bd8b61"]},{"n":"it's so unclear but we are back","c":["#100029","#686c51","#661f2f","#d0201c","#f0ecbf","#1b1a3d","#c45f37","#92bc79","#bd8b61"]},{"n":"stop blaming goblincore","c":["#87142b","#d07c3e","#eeda72","#587165","#270019","#91ce4d","#e30118","#da2922","#343147"]},{"n":"the meaning of goblincore","c":["#84162d","#d07c42","#dc181d","#23001a","#5b7262","#8fcd54","#f1f486","#ebc266","#363248"]},{"n":"territory of goblinade drinkers","c":["#696534","#d7cd56","#be1238","#5d183e","#bd7e4c","#160d16","#ffff7f","#0e021a","#22242a"]},{"n":"if everything's computer: nothing's computer","c":["#5e1825","#150019","#626a56","#b1764a","#a61d25","#bdbe8a","#241c38","#ecefaa","#79b759"]},{"n":"the fish of peace","c":["#a00418","#02010c","#bf8077","#e6029a","#656544","#dfd6bf","#e5f4e3","#3a1936","#9fc864"]},{"n":"the end of the culture","c":["#070000","#e60e0b","#6b7e4a","#2ce898","#cd863c","#77193b","#b8c13c","#b0e834","#070071"]},{"n":"save my words thank me later","c":["#9b0101","#2fdc1f","#130a42","#4a6635","#880c06","#b5c592","#fb114f","#99653b","#d01242"]},{"n":"smiling at each other saying nothing","c":["#081f0b","#01961b","#fb042c","#640659","#0a351f","#c13c0f","#7d371d","#900c2d","#12a346"]},{"n":"are you here?","c":["#010000","#676b49","#c80d1b","#ebd8c0","#530f2b","#04006a","#ba8563","#fdfde6","#a2c863"]},{"n":"ghiblincore","c":["#000000","#1d1016","#d5d692","#a05319","#8d0534","#afa151","#40341c","#060502","#04000a"]},{"n":"burnout","c":["#e38a23","#050000","#6de798","#fa0a04","#857b5c","#0c006c","#7f1d3b","#d5b963","#d0e950"]},{"n":"map to the upcoming weeks in cryptoart","c":["#020000","#ab8b83","#e40e2a","#2b8654","#47d254","#d8d6c9","#60214c","#eaf5d5","#0a1c2a"]},{"n":"an ordinary scene in every day life","c":["#611a30","#16010c","#40616a","#bd1b56","#b66548","#dc9c48","#799466","#88be6d","#1b253a"]},{"n":"goodbye ghiblify wars week","c":["#b8812e","#010000","#b11323","#13009d","#e3c789","#f4eb94","#4d1b43","#b6b77a","#7d7f41"]},{"n":"shame for the culture","c":["#070015","#501c2b","#ac7b3e","#337843","#f2e688","#7ad077","#14236a","#d62619","#c6081b"]},{"n":"robot cloud","c":["#080209","#44704b","#602737","#ad7d4f","#cd2027","#7fc577","#e7b949","#f0ec87","#140a8b"]},{"n":"state of things everywhere","c":["#000000","#df8616","#fcf7d8","#f40302","#0029b6","#fffff2","#1d1528","#ddd467","#537682"]},{"n":"entering a cave","c":["#000000","#e50000","#f5d2a8","#bf3c23","#5b2a1e","#d27c56","#e90900","#000500","#4f0611"]},{"n":"story with u and me","c":["#a2cba1","#07010f","#497f7f","#5e1b31","#152234","#eff83a","#bc915f","#ab3d3f","#970e37"]},{"n":"I used to feel love","c":["#e3ce8f","#6e685c","#090108","#97281a","#bb662a","#532b2d","#c2af5b","#1a1218","#2d2f3f"]},{"n":"life after they prohibited goblincore","c":["#791d32","#cb1d25","#e8c1ad","#7a7b58","#d3895d","#190024","#eee7ca","#240b22","#35313a"]},{"n":"asleep dragon taking sandwich by pipes in its mi","c":["#390000","#acdf55","#dd381f","#6a0011","#b5934e","#160000","#e50019","#f700bd","#622019"]},{"n":"this is politics","c":["#22090e","#334434","#c40257","#ad886d","#d0bc3c","#0bcdb1","#b3374f","#1a8a82","#5eca47"]},{"n":"ninja","c":["#1b000d","#d27f36","#ca0310","#7f8685","#f1e2bc","#351e59","#9c433a","#e3c899","#95d44c"]},{"n":"art for the right puppies","c":["#08001f","#a91818","#586974","#af7844","#152b75","#75c88d","#531b4e","#d9ca75","#efee7c"]},{"n":"several caves aligned","c":["#8c191b","#a0b07a","#e5110d","#190237","#6e6768","#bb7355","#daaa4e","#1e1270","#e4dd54"]},{"n":"unready for the marina wars again","c":["#413530","#20061e","#887c41","#c58457","#c7bc69","#a0194a","#9f4c46","#acb53f","#f2e966"]},{"n":"unjustifiable behavior","c":["#050000","#770f32","#87bb78","#3c5f62","#d0643c","#e30f5e","#efef42","#ebaf50","#13182c"]},{"n":"happy berry biolence day","c":["#ccc0b2","#880000","#ecebc0","#e6b554","#c6bab0","#d2c9b3","#cac0b7","#ccbfae","#9f552a"]},{"n":"the wrong answer: the right time, newly driven t","c":["#7a1d17","#1e2e69","#1ec2b8","#9c3828","#506135","#b7633e","#c1894f","#380c22","#c7b94c"]},{"n":"survival","c":["#d6c6a5","#818194","#d2576d","#de8180","#4f4384","#9eac93","#eac6bb","#eeaf8d","#edd4a8"]},{"n":"winter feeling","c":["#010213","#033e23","#c7041e","#b0caa5","#c28155","#adf2b7","#65e571","#648e71","#8b5c54"]},{"n":"look in front of you and look in the back where ","c":["#020100","#060348","#ff0100","#ff9b01","#60566b","#fffd02","#e5540a","#93d14e","#8f0325"]},{"n":"goblin tribute to the robin hood","c":["#1e021c","#657874","#c87946","#843f49","#372f50","#d24133","#d2b270","#a90f45","#78b873"]},{"n":"Fri\u0435nd, \u0443\u043eu h\u0430v\u0435 an inter\u0435sting \u0440\u043est. I \u0430ls\u043e \u0440ub","c":["#dac698","#533425","#06020c","#cc8d4b","#8d5231","#212719","#827543","#f3fd60","#8b2e21"]},{"n":"vision I had while wishing I was resting","c":["#080203","#e2d5b5","#9e0219","#4a4a2b","#928034","#93b530","#100445","#58023c","#df0215"]},{"n":"only final art is possible","c":["#c60225","#130033","#9fd33b","#808153","#eae9a1","#af3b35","#d78d4c","#3e3c4a","#eac27d"]},{"n":"goblinvoid","c":["#c6c583","#040000","#eb0b07","#6e6863","#d88348","#0c007f","#671238","#eac255","#141030"]},{"n":"this isn't forever again","c":["#f0b002","#dd0e09","#1a0e27","#797072","#cac989","#7e254f","#352a47","#ce8358","#1d013a"]},{"n":"no one can see this","c":["#010000","#f7cc7a","#e00a13","#6d6f54","#fbf93c","#48153c","#df8b56","#0f0034","#0c1437"]},{"n":"unreal words","c":["#631420","#170317","#385c32","#a55f52","#1c1d1d","#54ae49","#c29b6e","#921427","#d2e082"]},{"n":"news report from the joelmacore headquarters","c":["#687552","#27010b","#9f041d","#ede9cd","#b57a5e","#83333c","#3f242a","#bc3645","#e1c990"]},{"n":"wake up a silver dog standing in the frame of th","c":["#090509","#f60763","#de612a","#595958","#880839","#f8bb0e","#93c848","#f9fa35","#080057"]},{"n":"hand piece 1","c":["#730000","#e9e0cc","#cb0014","#0f1033","#f7c23d","#be7c6f","#cba949","#a4e265","#290087"]},{"n":"hand piece 2","c":["#000000","#e7ebce","#4400f8","#c5e420","#eb0022","#c6b381","#8f9f00","#a3683c","#f9ff30"]}];
+// goblin night: lines for the woven ribbons. Original lines (dusk to dawn), none taken from a title.
+const NIGHT={
+ dusk:[
+  "went out for bread and the sun was already closing the shop",
+  "the bus left without me so i walked behind it for a while",
+  "told the plants we would talk later and they believed me",
+  "carried the groceries home and one of them was a small dog",
+  "returned the library book eight years late: the librarian is a rock now",
+  "called my mother to ask how to cook rice, she asked the rice",
+  "sat in the parked car with nowhere left to park my thoughts",
+  "the neighbour watered his garden and the street came up green",
+  "paid the electricity with two coins and a story",
+  "went out for shoelaces, came back with a ladder",
+  "the queue at the bank got long enough to elect a mayor",
+  "took the dog out and he took me further"],
+ evening:[
+  "dinner was soup and a small argument with the spoon",
+  "washed the dishes until they forgot who used them",
+  "the tv kept talking after i turned it off, out of politeness",
+  "we watched a film about a man watching a film: very relaxing",
+  "set the table for two and a third chair walked in",
+  "ironed one shirt for tomorrow and tomorrow said no thanks",
+  "read the blender instructions like a love letter",
+  "answered every message with a picture of the moon",
+  "made tea, forgot it, the tea made itself again",
+  "the cat declared the couch a country",
+  "folded the laundry into a small mountain range",
+  "looked for my keys in the fridge and found last week"],
+ midnight:[
+  "brushed my teeth and one of them asked for a raise",
+  "the bed was far so i took the car",
+  "turned off the lights one by one like closing tabs",
+  "the ceiling has a new crack shaped like my uncle",
+  "counted sheep until they unionized",
+  "the fridge hums the anthem of a country that closed",
+  "upstairs someone moves furniture, or the furniture moves someone",
+  "closed my eyes and the field kept going without me",
+  "my phone at three percent told me everything",
+  "the moon came in through the window to borrow sugar",
+  "worms under the floor having a meeting about me",
+  "pretended to sleep so well that i slept"],
+ late:[
+  "dreamed i was a bank and everyone wanted something",
+  "in the dream the bread was still not bought",
+  "a horse made of carpet asked me the way to the sea",
+  "the streetlight blinked twice, which means yes",
+  "got up for water, the water was asleep",
+  "the dog dreams of running, i dream of the dog",
+  "the garden grew a little in the dark to surprise us",
+  "a dragon parked in my spot and left a kind note",
+  "four in the morning is a small town with one bar",
+  "the clock and i stopped talking hours ago",
+  "someone knitted the night and dropped a stitch right here",
+  "the hallway got longer while nobody looked"],
+ dawn:[
+  "the birds started before the sun, unpaid as usual",
+  "first bus of the day, empty except for a lamp",
+  "the sky came back in pieces, each one a different blue",
+  "made coffee for the version of me that got up",
+  "the bakery opened: the bread was there the whole time",
+  "opened the window and the morning came in with its shoes on",
+  "the night folded itself and went under the bed",
+  "another day arrived like a cousin with no warning",
+  "the worms went home, the field pretends nothing happened",
+  "woke up already late for something i invented"]
+};
+const NIGHT_PHASES=[["dusk",0],["evening",.2],["midnight",.45],["late",.7],["dawn",.88]];
+function nightPhase(x){let p="dusk";for(const [n,a] of NIGHT_PHASES)if(x>=a)p=n;return p}
+
+const $=s=>document.querySelector(s);
+function R(seed){let a=(seed>>>0)||1;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const ri=(r,a,b)=>a+Math.floor(r()*(b-a+1)),pick=(r,a)=>a[Math.floor(r()*a.length)];
+const hex=h=>{h=h.replace('#','');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]};
+const lum=c=>.299*c[0]+.587*c[1]+.114*c[2];
+const rgb=(c,a=1)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h||w;return c};
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+function palette(r,i){const p=PALS[i==null?Math.floor(r()*PALS.length):i];const cols=[...new Set(p.c)].map(hex);return{name:p.n,cols,sorted:cols.slice().sort((a,b)=>lum(a)-lum(b))}}
+function noise2(r){const P=new Float32Array(65536);for(let i=0;i<65536;i++)P[i]=r();
+ return(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,g=(a,b)=>P[((b&255)<<8)|(a&255)],s=t=>t*t*(3-2*t),u=s(xf),v=s(yf);
+  return(g(xi,yi)*(1-u)+g(xi+1,yi)*u)*(1-v)+(g(xi,yi+1)*(1-u)+g(xi+1,yi+1)*u)*v}}
+
+/* ---------- the cloth ---------- */
+const PATTERNS=['plain','twill','satin','basket','check','herring','rib','twill'];
+function topWarp(pt,x,y,k){switch(pt){case'plain':return(x+y)&1;case'twill':return((x+y)%4)<2;case'satin':return((x*2+y)%5)!==0;
+ case'basket':return((x>>1)+(y>>1))&1;case'check':return(((x/k|0)+(y/k|0))&1)?((x+y)%4<2):(((x-y)%4+4)%4<2);
+ case'herring':return((x/k|0)&1)?((x+y)%4<2):(((x-y)%4+4)%4<2);case'rib':return(x+(y>>1))&1}return x&1}
+function weave(seed,o={}){
+ const r=R(seed),N=o.N||144,cs=o.cs||5,S=N*cs,pal=o.pal||palette(r),cx=o.cx||2,nz=noise2(r),cols=pal.cols;
+ const rects=[];(function split(x,y,w,h,d){if(w<5||h<5||(d>1&&(w*h<N*N/(5*cx*cx)||r()<.1*d))){rects.push([x,y,w,h]);return}
+  if(w>h*(.6+r()*.8)){const s=Math.max(2,Math.round(w*(.25+r()*.5)));split(x,y,s,h,d+1);split(x+s,y,w-s,h,d+1)}
+  else{const s=Math.max(2,Math.round(h*(.25+r()*.5)));split(x,y,w,s,d+1);split(x,y+s,w,h-s,d+1)}})(0,0,N,N,0);
+ const mkReg=()=>{const a=pick(r,cols);let b=pick(r,cols),t=0;while(Math.abs(lum(a)-lum(b))<45&&t++<8)b=pick(r,cols);
+  return{pt:pick(r,PATTERNS),wa:a,we:b,wa2:r()<.45?pick(r,cols):null,we2:r()<.45?pick(r,cols):null,sp:ri(r,1,6),k:ri(r,2,6)}};
+ const regs=rects.map(mkReg),lab=new Int32Array(N*N),amp=2+cx*1.6,f=.06+cx*.015;
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const X=clamp(Math.round(x+(nz(x*f,y*f)-.5)*amp*2),0,N-1),Y=clamp(Math.round(y+(nz(x*f+40,y*f+17)-.5)*amp*2),0,N-1);
+  let id=0;for(let i=0;i<rects.length;i++){const q=rects[i];if(X>=q[0]&&X<q[0]+q[2]&&Y>=q[1]&&Y<q[1]+q[3]){id=i;break}}lab[y*N+x]=id}
+ const nb=3+cx*4;for(let b=0;b<nb;b++){const id=regs.length;regs.push(mkReg());const bx=r()*N,by=r()*N,br=N*(.03+r()*.11),o2=r()*50;
+  for(let y=Math.max(0,by-br*1.7|0);y<Math.min(N,by+br*1.7);y++)for(let x=Math.max(0,bx-br*1.7|0);x<Math.min(N,bx+br*1.7);x++){const d=Math.hypot(x-bx,y-by)/br;if(d<.55+nz(x*.17+o2,y*.17)*.9)lab[y*N+x]=id}}
+ const c=mk(S),g=c.getContext('2d'),im=g.createImageData(S,S),D=im.data,cj=new Float32Array(N),rj=new Float32Array(N);
+ for(let i=0;i<N;i++){cj[i]=.88+r()*.24;rj[i]=.88+r()*.24}
+ const prof=new Float32Array(cs);for(let u=0;u<cs;u++)prof[u]=.55+.55*Math.sin(Math.PI*(u+.5)/cs);
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const q=regs[lab[y*N+x]],w=topWarp(q.pt,x,y,q.k);
+  const col=w?((q.wa2&&((x/q.sp|0)&1))?q.wa2:q.wa):((q.we2&&((y/q.sp|0)&1))?q.we2:q.we),j=w?cj[x]:rj[y];
+  for(let v=0;v<cs;v++)for(let u=0;u<cs;u++){let s=(w?prof[u]:prof[v])*j;if(((w?u+v:u-v)+cs*9)%3===0)s*=.88;if(cs>=4&&(w?v===0:u===0))s*=.5;
+   const i=((y*cs+v)*S+x*cs+u)*4;D[i]=col[0]*s;D[i+1]=col[1]*s;D[i+2]=col[2]*s;D[i+3]=255}}
+ g.putImageData(im,0,0);return{c,g,pal,N,cs,S,r}}
+function looseThreads(g,r,pal,S,n,wmin,wmax,paleBias=.3){g.lineCap='round';g.lineJoin='round';
+ for(let i=0;i<n;i++){const col=r()<paleBias?pal.sorted[pal.sorted.length-1-ri(r,0,1)]:pick(r,pal.cols),w=wmin+r()*(wmax-wmin);
+  let x=r()*S,y=r()*S,a=r()*7,da=0;const pts=[[x,y]],L=ri(r,40,170),loopy=r()<.65;
+  for(let k=0;k<L;k++){da+=(r()-.5)*.25;da*=.95;if(loopy&&r()<.035)da+=(r()<.5?-1:1)*.55;a+=da;x+=Math.cos(a)*w*.7;y+=Math.sin(a)*w*.7;pts.push([x,y])}
+  const p=new Path2D();p.moveTo(pts[0][0],pts[0][1]);for(let k=1;k<pts.length-1;k++)p.quadraticCurveTo(pts[k][0],pts[k][1],(pts[k][0]+pts[k+1][0])/2,(pts[k][1]+pts[k+1][1])/2);
+  g.strokeStyle='rgba(0,0,0,.55)';g.lineWidth=w+3;g.stroke(p);g.strokeStyle=rgb(col);g.lineWidth=w;g.stroke(p);
+  g.setLineDash([w*.45,w*.7]);g.strokeStyle=rgb(col.map(v=>v*.6));g.lineWidth=w*.35;g.stroke(p);g.setLineDash([]);
+  g.strokeStyle='rgba(255,255,255,.2)';g.lineWidth=Math.max(1,w*.18);g.stroke(p)}}
+function knots(g,r,pal,S,n,sz){for(let i=0;i<n;i++){const X=r()*S,Y=r()*S,col=pick(r,pal.cols),m=ri(r,5,34),sp=sz*ri(r,3,10);
+ for(let k=0;k<m;k++){const x=X+(r()-.5)*sp,y=Y+(r()-.5)*sp,s=sz*(.6+r()*.6);g.fillStyle='rgba(0,0,0,.5)';g.beginPath();g.arc(x+1,y+1.5,s,0,7);g.fill();
+  g.fillStyle=rgb(col);g.beginPath();g.arc(x,y,s,0,7);g.fill();g.fillStyle='rgba(255,255,255,.3)';g.beginPath();g.arc(x-s*.3,y-s*.3,s*.35,0,7);g.fill()}}}
+function cloth(seed,o={}){const cx=o.cx||2,w=weave(seed,{N:o.N||(o.S||720)/(o.cs||5),cs:o.cs||5,pal:o.pal,cx});const r=R(seed^0x5bd1);
+ const L=o.loose!=null?o.loose:6+cx*7,K=o.knots!=null?o.knots:2+cx*3;looseThreads(w.g,r,w.pal,w.S,L,w.S*.008,w.S*.022,o.pale||.3);knots(w.g,r,w.pal,w.S,K,w.cs*.6);return w}
+const dark=(c,a)=>{const d=mk(c.width,c.height),g=d.getContext('2d');g.drawImage(c,0,0);g.fillStyle=`rgba(4,3,12,${a})`;g.fillRect(0,0,d.width,d.height);return d};
+
+/* ---------- beings (holes, drapes) ---------- */
+const SPECIES=['moth','dog','lizard','horse','bird','fish','angel','bottle','car','hand','worm','lamp'];
+function being(r,sp,eyesN){const p=new Path2D(),eyes=[];
+ const E=(x,y,a,b,rot=0)=>{p.moveTo(x+a*Math.cos(rot),y+a*Math.sin(rot));p.ellipse(x,y,a,b,rot,0,Math.PI*2)},B=(x,y,w,h)=>p.rect(x,y,w,h);
+ const j=()=>.85+r()*.3;
+ switch(sp){case'moth':E(0,0,.1*j(),.42);E(-.4,-.15,.4*j(),.3,-.3);E(.4,-.15,.4*j(),.3,.3);E(-.28,.25,.26,.2*j(),.5);E(.28,.25,.26,.2*j(),-.5);eyes.push([-.05,-.38],[.05,-.38]);break;
+  case'dog':E(0,0,.45*j(),.22);E(.5,-.25,.2,.17*j());E(.7,-.2,.1,.07);E(.43,-.44,.06,.13,-.3);B(-.36,.08,.08,.38*j());B(-.16,.1,.08,.36);B(.18,.1,.08,.36*j());B(.33,.08,.08,.38);E(-.55,-.15,.2,.04,-.6);eyes.push([.56,-.28]);break;
+  case'lizard':E(0,0,.4*j(),.1);E(.47,-.02,.15,.08);E(-.65,.06,.36,.04,.1);E(-.2,.16,.04,.16,.5);E(.2,.16,.04,.16,-.5);E(-.2,-.16,.04,.16,-.5);E(.2,-.16,.04,.16,.5);eyes.push([.52,-.05]);break;
+  case'horse':E(0,0,.42*j(),.2);E(.38,-.3,.1,.26,.5);E(.55,-.5,.18,.09,.6);B(-.33,.1,.07,.5*j());B(-.18,.1,.07,.5);B(.18,.1,.07,.5);B(.3,.1,.07,.5*j());E(-.5,-.05,.18,.05,-.9);eyes.push([.56,-.54]);break;
+  case'bird':E(0,0,.3*j(),.2);E(.3,-.25,.13,.13);E(.45,-.23,.11,.03);E(-.1,-.15,.36,.12,-.5);E(-.4,.1,.22,.06,.3);B(-.02,.18,.025,.22);B(.08,.18,.025,.22);eyes.push([.33,-.28]);break;
+  case'fish':E(0,0,.45*j(),.25);E(-.55,0,.14,.26);E(0,-.26,.16,.08);E(.05,.26,.12,.06);eyes.push([.3,-.06]);break;
+  case'angel':E(-.36,0,.3,.52,.35);E(.36,0,.3,.52,-.35);E(0,.1,.14,.42);E(0,-.36,.12,.12);E(0,-.6,.2,.05);for(let k=0;k<6;k++)eyes.push([(k%2?.36:-.36)+(r()-.5)*.2,-.3+k*.11]);break;
+  case'bottle':B(-.16,-.1,.32,.62);E(0,-.1,.16,.08);B(-.05,-.48,.1,.38);eyes.push([0,.15]);break;
+  case'car':B(-.5,-.05,1,.25);B(-.25,-.27,.5,.24);E(-.3,.22,.12,.12);E(.3,.22,.12,.12);eyes.push([.45,.02]);break;
+  case'hand':E(0,.12,.25,.28);B(-.23,-.55,.08,.52);B(-.11,-.66,.08,.62);B(.01,-.63,.08,.6);B(.13,-.5,.08,.46);E(.3,.06,.07,.21,-.6);eyes.push([0,.12]);break;
+  case'worm':for(let k=0;k<9;k++)E(-.55+k*.14,Math.sin(k*.9)*.15,.1,.1);eyes.push([.57,Math.sin(8*.9)*.15]);break;
+  case'lamp':E(0,-.28,.3,.16);B(-.03,-.15,.06,.55);E(0,.42,.22,.06);eyes.push([0,-.28]);break}
+ if(eyesN!=null){while(eyes.length>eyesN)eyes.pop();let t=0;while(eyes.length<eyesN&&t++<200){const x=(r()-.5)*.9,y=(r()-.5)*.6;eyes.push([x,y])}}
+ return{p,eyes,sp}}
+function eye(g,x,y,s,glow){g.fillStyle=glow?'rgba(255,236,140,.95)':'#f4efd8';g.beginPath();g.ellipse(x,y,s,s*.75,0,0,7);g.fill();g.fillStyle='#09060d';g.beginPath();g.arc(x+s*.15,y,s*.42,0,7);g.fill();
+ if(glow){g.fillStyle='rgba(255,236,140,.18)';g.beginPath();g.arc(x,y,s*2.6,0,7);g.fill()}}
+
+/* ---------- scenes: each is make(seed,pal,S,opt) -> draw(g,t) with t in 0..1 ---------- */
+const SC={};
+SC.field=(seed,pal,S)=>{const w=cloth(seed,{pal,S,cx:3}),r=R(seed),dx=(r()-.5)*.2,dy=(r()-.5)*.2;
+ return(g,t)=>{const s=1+.28*t;g.drawImage(w.c,S*(-(s-1)/2+dx*t*.5),S*(-(s-1)/2+dy*t*.5),S*s,S*s)}};
+SC.loom=(seed,pal,S)=>{const w=cloth(seed,{pal,S,cx:3,loose:4}),warp=mk(S),wg=warp.getContext('2d'),r=R(seed+3);
+ wg.fillStyle='#07050c';wg.fillRect(0,0,S,S);for(let x=0;x<S;x+=5){const c=pick(r,pal.cols);wg.fillStyle=rgb(c,.85);wg.fillRect(x+1,0,3,S);wg.fillStyle='rgba(255,255,255,.12)';wg.fillRect(x+2,0,1,S)}
+ return(g,t)=>{const p=clamp(t*1.12),y=Math.round(S*(1-p)/5)*5;g.drawImage(warp,0,0);g.drawImage(w.c,0,y,S,S-y,0,y,S,S-y);
+  g.fillStyle='#5a3a22';g.fillRect(0,y-9,S,8);g.fillStyle='#8c6040';g.fillRect(0,y-9,S,2);
+  const sx=S*(.5+.45*Math.sin(t*40));g.fillStyle='#b98a52';g.beginPath();g.ellipse(sx,y-22,46,9,0,0,7);g.fill();g.fillStyle=rgb(pick(R((t*40/Math.PI)|0),pal.cols));g.beginPath();g.ellipse(sx,y-22,18,6,0,0,7);g.fill()}};
+SC.quilt=(seed,pal,S)=>{const r=R(seed),n=4,T=S/n,q=mk(S),qg=q.getContext('2d');
+ for(let i=0;i<n*n;i++){const w=cloth(seed*31+i,{pal:r()<.8?pal:palette(r),S:T,cs:5,cx:2,loose:3,knots:2});qg.drawImage(w.c,(i%n)*T,(i/n|0)*T)}
+ qg.strokeStyle='rgba(0,0,0,.6)';qg.lineWidth=4;for(let i=1;i<n;i++){qg.beginPath();qg.moveTo(i*T,0);qg.lineTo(i*T,S);qg.moveTo(0,i*T);qg.lineTo(S,i*T);qg.stroke()}
+ qg.setLineDash([7,6]);qg.strokeStyle=rgb(pal.sorted[pal.sorted.length-1]);qg.lineWidth=2;for(let i=1;i<n;i++)for(const o of[-5,5]){qg.beginPath();qg.moveTo(i*T+o,0);qg.lineTo(i*T+o,S);qg.moveTo(0,i*T+o);qg.lineTo(S,i*T+o);qg.stroke()}qg.setLineDash([]);
+ const tx=ri(r,1,2),ty=ri(r,1,2);
+ return(g,t)=>{const s=1+(n-1)*(1-ease(clamp(t*1.25))),cxp=(tx+.5)*T,cyp=(ty+.5)*T;g.save();g.translate(S/2,S/2);g.scale(s,s);g.translate(-(cxp+(S/2-cxp)*(1-(s-1)/(n-1))),-(cyp+(S/2-cyp)*(1-(s-1)/(n-1))));g.drawImage(q,0,0);g.restore()}};
+SC.roll=(seed,pal,S)=>{const w=cloth(seed,{pal,S,cx:3}),rr=S*.085,floor=mk(S),fg=floor.getContext('2d');fg.fillStyle='#0a0710';fg.fillRect(0,0,S,S);
+ for(let y=0;y<S;y+=6){fg.fillStyle=`rgba(80,60,90,${.05+.05*Math.sin(y)})`;fg.fillRect(0,y,S,2)}
+ return(g,t)=>{const yc=S*(.92-.6*Math.sin(Math.PI*clamp(t))*.9);g.drawImage(floor,0,0);g.drawImage(w.c,0,0,S,yc,0,0,S,yc);
+  const grd=g.createLinearGradient(0,yc+rr*2,0,yc+rr*2+60);grd.addColorStop(0,'rgba(0,0,0,.8)');grd.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=grd;g.fillRect(0,yc+rr*2,S,60);
+  for(let y=Math.floor(yc);y<yc+rr*2;y++){const th=Math.acos(clamp((yc+rr-y)/rr,-1,1)),row=((yc+rr*th)|0)%S;g.drawImage(w.c,0,row,S,1,0,y,S,1.5);g.fillStyle=`rgba(0,0,0,${.85-.75*Math.sin(th)})`;g.fillRect(0,y,S,1.5)}}};
+SC.moths=(seed,pal,S,o={})=>{const r=R(seed),w=cloth(seed,{pal,S,cx:3}),u=dark(cloth(seed+77,{pal:palette(r),S,cx:2,loose:2}).c,.78),n=ri(r,2,5),bs=[];
+ for(let i=0;i<n;i++)bs.push({b:being(r,o.species?pick(r,o.species):pick(r,['moth','dog','lizard','bird','fish','horse']),o.eyes?ri(r,0,8):null),x:S*(.2+r()*.6),y:S*(.2+r()*.6),s:S*(.18+r()*.2),a:(r()-.5)*.8,d:r()*.4});
+ return(g,t)=>{g.drawImage(w.c,0,0);for(const q of bs){const k=ease(clamp((t-q.d)/(1-q.d)*1.4));if(k<=0)continue;g.save();g.translate(q.x,q.y);g.rotate(q.a);g.scale(q.s*k,q.s*k);
+  g.save();g.clip(q.b.p);g.setTransform(1,0,0,1,0,0);g.drawImage(u,0,0);g.restore();g.lineWidth=5/(q.s*k);g.strokeStyle='rgba(0,0,0,.7)';g.stroke(q.b.p);g.setLineDash([2/(q.s*k),5/(q.s*k)]);g.lineWidth=3/(q.s*k);g.strokeStyle=rgb(pal.sorted[pal.sorted.length-1]);g.stroke(q.b.p);g.setLineDash([]);
+  if(k>.6)for(const e of q.b.eyes)eye(g,e[0],e[1],.06,true);g.restore()}}};
+SC.drape=(seed,pal,S,o={})=>{const r=R(seed),ground=dark(cloth(seed,{pal,S,cx:3}).c,.35),skin=cloth(seed+5,{pal,S,cx:2,loose:3}).c,sp=o.species?pick(r,o.species):pick(r,['dog','horse','bird','lizard','moth']),b=being(r,sp,o.eyes?ri(r,0,8):null);
+ const folds=mk(S),fg=folds.getContext('2d'),im=fg.createImageData(S,S),nz=noise2(r);for(let y=0;y<S;y++)for(let x=0;x<S;x++){const v=Math.sin((x+nz(x*.004,y*.006)*160)/(9+nz(y*.003,4)*10)),i=(y*S+x)*4;if(v>0){im.data[i]=im.data[i+1]=im.data[i+2]=255;im.data[i+3]=v*55}else{im.data[i+3]=-v*120}}fg.putImageData(im,0,0);
+ return(g,t)=>{g.drawImage(ground,0,0);const k=ease(clamp(t*1.3)),sc=S*.62,cx=S*.5,cy=S*.62;g.fillStyle='rgba(0,0,0,.5)';g.beginPath();g.ellipse(cx,cy+sc*.42,sc*.55,sc*.07,0,0,7);g.fill();
+  g.save();g.translate(cx,cy+sc*.4);g.scale(1,.15+.85*k);g.translate(0,-sc*.4);g.scale(sc,sc);g.save();g.clip(b.p);g.setTransform(1,0,0,1,0,0);g.drawImage(skin,-t*30,0);g.drawImage(folds,0,0,S,S,-S*.1+Math.sin(t*6)*20,0,S*1.2,S);g.restore();
+  g.lineWidth=4/sc;g.strokeStyle='rgba(0,0,0,.75)';g.stroke(b.p);if(k>.8)for(const e of b.eyes)eye(g,e[0],e[1],.03,false);g.restore()}};
+SC.yarnflat=(seed,pal,S)=>{const r=R(seed),bg=dark(cloth(seed,{pal,S,cx:2}).c,.55),arcs=[];for(let i=0;i<380;i++)arcs.push({c:pick(r,pal.cols),ry:.1+r()*.95,rot:r()*7,sp:(r()-.5)*1.4,w:2+r()*4});
+ return(g,t)=>{g.drawImage(bg,0,0);const R0=S*.27,cx=S*.5,cy=S*.47;g.lineCap='round';g.strokeStyle=rgb(arcs[0].c);g.lineWidth=6;g.beginPath();g.moveTo(cx+R0*.7,cy+R0*.7);g.bezierCurveTo(cx+R0*1.2,cy+R0*1.6,S*.2,S*.85,S*.05+t*40,S*1.05);g.stroke();
+  g.fillStyle='rgba(0,0,0,.55)';g.beginPath();g.ellipse(cx,cy+R0*1.02,R0*.9,R0*.14,0,0,7);g.fill();g.save();g.beginPath();g.arc(cx,cy,R0,0,7);g.clip();g.fillStyle=rgb(pal.sorted[0]);g.fillRect(cx-R0,cy-R0,R0*2,R0*2);
+  for(const a of arcs){g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=a.w+2;g.beginPath();g.ellipse(cx,cy,R0*.98,R0*a.ry,a.rot+t*a.sp*3,0,7);g.stroke();g.strokeStyle=rgb(a.c);g.lineWidth=a.w;g.stroke()}
+  const sh=g.createRadialGradient(cx-R0*.35,cy-R0*.4,R0*.1,cx,cy,R0);sh.addColorStop(0,'rgba(255,255,240,.25)');sh.addColorStop(.6,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,0,.7)');g.fillStyle=sh;g.fillRect(cx-R0,cy-R0,R0*2,R0*2);g.restore()}};
+/* yarn ball in 3D, read through by a scanner plane: the cut face shows every thread in cross-section */
+SC.yarn=(seed,pal,S)=>{const r=R(seed),bg=dark(cloth(seed,{pal,S,cx:2}).c,.55),R0=S*.27,cx=S*.5,cy=S*.47,M=40,NS=760,st=[];
+ const nrm=v=>{const l=Math.hypot(v[0],v[1],v[2]);return v.map(a=>a/l)},cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const lead=pick(r,pal.cols);
+ for(let i=0;i<NS;i++){const rho=Math.max(.06,Math.pow(r(),.45)),z=r()*2-1,ph=r()*7,n=[Math.sqrt(1-z*z)*Math.cos(ph),Math.sqrt(1-z*z)*Math.sin(ph),z];
+  const u=nrm(cr(n,Math.abs(n[0])<.9?[1,0,0]:[0,1,0])),v=cr(n,u),P=new Float32Array((M+1)*3);
+  for(let k=0;k<=M;k++){const a=k/M*Math.PI*2;for(let d=0;d<3;d++)P[k*3+d]=rho*(u[d]*Math.cos(a)+v[d]*Math.sin(a))}
+  st.push({rho,u,v,P,c:rho<.45&&r()<.5?lead:pick(r,pal.cols),w:2+r()*2.4,tw:r()*7})}
+ const pitch=.32,yawEnd=-.95;
+ return(g,t)=>{g.drawImage(bg,0,0);const yaw=yawEnd-1.6*(1-ease(clamp(t/.22))),x0=-1.06+1.86*ease(clamp((t-.22)/.68));
+  const cy_=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const prj=(x,y,z)=>{const X=x*cy_+z*sy,Z1=-x*sy+z*cy_,Y=y*cp-Z1*sp,Z=y*sp+Z1*cp;return[cx+X*R0,cy-Y*R0,Z]};
+  g.lineCap='round';g.strokeStyle=rgb(lead);g.lineWidth=6;g.beginPath();g.moveTo(cx+R0*.7,cy+R0*.7);g.bezierCurveTo(cx+R0*1.2,cy+R0*1.6,S*.2,S*.85,S*.05+t*40,S*1.05);g.stroke();
+  g.fillStyle='rgba(0,0,0,.55)';g.beginPath();g.ellipse(cx,cy+R0*1.05,R0*.95,R0*.15,0,0,7);g.fill();
+  const segs=[];for(let i=0;i<st.length;i++){const P=st[i].P;let pts=[];
+   const flush=()=>{if(pts.length>1){for(let a=0;a<pts.length-1;a+=5){const ch=pts.slice(a,a+6);let z=0;for(const q of ch)z+=q[2];segs.push([z/ch.length,i,ch])}}pts=[]};
+   for(let k=0;k<=M;k++){const x=P[k*3],y=P[k*3+1],z=P[k*3+2];
+    if(x>=x0){if(!pts.length&&k>0&&P[(k-1)*3]<x0){const px=P[(k-1)*3],f=(x0-px)/(x-px);pts.push(prj(x0,P[(k-1)*3+1]+(y-P[(k-1)*3+1])*f,P[(k-1)*3+2]+(z-P[(k-1)*3+2])*f))}pts.push(prj(x,y,z))}
+    else{if(pts.length&&k>0){const px=P[(k-1)*3],f=(x0-px)/(x-px);pts.push(prj(x0,P[(k-1)*3+1]+(y-P[(k-1)*3+1])*f,P[(k-1)*3+2]+(z-P[(k-1)*3+2])*f))}flush()}}flush()}
+  if(x0>-1){g.strokeStyle='rgba(190,255,170,.10)';g.lineWidth=1;g.beginPath();for(let i=0;i<st.length;i+=2){const P=st[i].P;let on=false;for(let k=0;k<=M;k++){if(P[k*3]<x0){const q=prj(P[k*3],P[k*3+1],P[k*3+2]);on?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);on=true}else on=false}}g.stroke()}
+  segs.sort((a,b)=>b[0]-a[0]);
+  for(const[z,i,ch]of segs){const q=st[i],b=clamp(.38+.62*(1-z)/2,.2,1),w=q.w*(1.15-z*.25);g.beginPath();g.moveTo(ch[0][0],ch[0][1]);for(let k=1;k<ch.length;k++)g.lineTo(ch[k][0],ch[k][1]);
+   g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=w+2.2;g.stroke();g.strokeStyle=rgb(q.c.map(v=>v*b));g.lineWidth=w;g.stroke()}
+  if(x0>-1&&x0<1){const rf=Math.sqrt(1-x0*x0),o=prj(x0,0,0),ey=prj(x0,1,0),ez=prj(x0,0,1);
+   g.save();g.transform((ey[0]-o[0])/R0,(ey[1]-o[1])/R0,(ez[0]-o[0])/R0,(ez[1]-o[1])/R0,o[0],o[1]);g.scale(R0,R0);
+   g.fillStyle=rgb(pal.sorted[1]||pal.sorted[0]);g.beginPath();g.arc(0,0,rf,0,7);g.fill();{const rg=g.createRadialGradient(0,0,0,0,0,rf);rg.addColorStop(0,'rgba(0,0,0,.55)');rg.addColorStop(1,'rgba(0,0,0,.1)');g.fillStyle=rg;g.fill()}
+   for(const q of st){const A=q.rho*q.u[0],B=q.rho*q.v[0],Rm=Math.hypot(A,B);if(Math.abs(x0)>=Rm)continue;const phi=Math.atan2(B,A),dl=Math.acos(x0/Rm);
+    for(const th of[phi+dl,phi-dl]){const c=Math.cos(th),sn=Math.sin(th),Y=q.rho*(q.u[1]*c+q.v[1]*sn),Z=q.rho*(q.u[2]*c+q.v[2]*sn);
+     const tx=-q.u[0]*sn+q.v[0]*c,ty=-q.u[1]*sn+q.v[1]*c,tz=-q.u[2]*sn+q.v[2]*c,el=Math.min(3.2,1/Math.max(.3,Math.abs(tx))),an=Math.atan2(tz,ty),rr=q.w*1.5/R0;
+     g.save();g.translate(Y,Z);g.rotate(an);g.fillStyle='rgba(0,0,0,.7)';g.beginPath();g.ellipse(0,0,rr*el*1.25,rr*1.25,0,0,7);g.fill();
+     g.fillStyle=rgb(q.c);g.beginPath();g.ellipse(0,0,rr*el,rr,0,0,7);g.fill();g.strokeStyle=rgb(q.c.map(v=>v*.55));g.lineWidth=rr*.28;
+     for(let f=-1;f<=1;f++){g.beginPath();g.moveTo(-rr*el*.7,f*rr*.45+Math.sin(q.tw)*rr*.2);g.lineTo(rr*el*.7,f*rr*.45-Math.sin(q.tw)*rr*.2);g.stroke()}
+     g.fillStyle='rgba(255,255,240,.28)';g.beginPath();g.arc(-rr*el*.3,-rr*.3,rr*.35,0,7);g.fill();g.restore()}}
+   g.strokeStyle='rgba(190,255,170,.9)';g.lineWidth=2.5/R0;g.beginPath();g.arc(0,0,rf,0,7);g.stroke();
+   g.fillStyle='rgba(190,255,170,.07)';g.strokeStyle='rgba(190,255,170,.45)';g.lineWidth=1.2/R0;g.beginPath();g.rect(-1.25,-1.25,2.5,2.5);g.fill();g.stroke();g.restore()}
+  else if(x0<=-1){const a=prj(x0,-1.25,-1.25),b=prj(x0,1.25,-1.25),c=prj(x0,1.25,1.25),d=prj(x0,-1.25,1.25);g.fillStyle='rgba(190,255,170,.07)';g.strokeStyle='rgba(190,255,170,.45)';g.lineWidth=1.2;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(c[0],c[1]);g.lineTo(d[0],d[1]);g.closePath();g.fill();g.stroke()}}};
+function stitchText(lines,S,col,seed){const r=R(seed),c=mk(S),g=c.getContext('2d'),out=[];g.fillStyle='#fff';let y=S*.28;
+ for(const L of lines){let fs=48;g.font=`bold ${fs}px Georgia,serif`;const words=L.split(' '),rows=[];let cur='';for(const w of words){const tt=cur?cur+' '+w:w;if(g.measureText(tt).width>S*.86&&cur){rows.push(cur);cur=w}else cur=tt}rows.push(cur);
+  for(const row of rows){g.fillText(row,S*.07,y);y+=fs*1.15}y+=fs*.5}
+ const d=g.getImageData(0,0,S,S).data,st=5;for(let yy=0;yy<S;yy+=st)for(let x=0;x<S;x+=st)if(d[(yy*S+x)*4+3]>120)out.push([x+(r()-.5)*1.5,yy+(r()-.5)*1.5,r()]);out.sort((a,b)=>(a[1]/40|0)-(b[1]/40|0)||a[0]-b[0]);return out}
+SC.embroidery=(seed,pal,S,o={})=>{const r=R(seed),w=cloth(seed,{pal,S,cx:2,loose:5}),ink=pal.sorted[pal.sorted.length-1],ink2=pal.sorted[0],lines=o.lines||[pick(r,NIGHT.evening),pick(r,NIGHT.midnight)],st=stitchText(lines,S,ink,seed);
+ return(g,t)=>{g.drawImage(w.c,0,0);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,S*.18,S,S*.6);const n=Math.floor(st.length*clamp(t*1.25));g.lineCap='round';
+  for(let i=0;i<n;i++){const[x,y,j]=st[i];g.strokeStyle=rgb(ink2,.8);g.lineWidth=4;g.beginPath();g.moveTo(x-2,y+3);g.lineTo(x+3,y-2);g.stroke();g.strokeStyle=rgb(ink);g.lineWidth=2.6;g.beginPath();g.moveTo(x-2.5,y+2.5);g.lineTo(x+2.5,y-2.5);g.stroke()}
+  if(n<st.length&&n>0){const[x,y]=st[n-1];g.strokeStyle='#ddd';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x+30,y-50);g.stroke()}}};
+SC.nightgrid=(seed,pal,S,o={})=>{const r=R(seed),n=4,T=S/n,tiles=[];for(let i=0;i<n*n;i++){const w=cloth(seed*13+i,{pal,S:T,cs:5,cx:2,loose:2,knots:1});tiles.push({c:dark(w.c,.4),b:being(r,pick(r,o.species||['moth','dog','bird','fish','lizard']),o.eyes?ri(r,0,8):null),d:r()*.7,s:T*(.3+r()*.25)})}
+ return(g,t)=>{g.fillStyle='#000';g.fillRect(0,0,S,S);tiles.forEach((q,i)=>{const x=(i%n)*T,y=(i/n|0)*T;g.drawImage(q.c,x+3,y+3,T-6,T-6);if(t>q.d){g.save();g.translate(x+T/2,y+T/2);g.scale(q.s,q.s);g.fillStyle='#000';g.fill(q.b.p);
+  const blink=Math.sin(t*30+i*2)>-.85;if(blink)for(const e of q.b.eyes)eye(g,e[0],e[1],.05,true);g.restore()}})}};
+SC.stitches=(seed,pal,S)=>{const r=R(seed),w=cloth(seed,{pal,S,cx:3}),items=[];for(let i=0;i<26;i++)items.push({k:pick(r,['satin','knots','couch']),x:r()*S,y:r()*S,s:S*(.04+r()*.08),c:pick(r,pal.cols),c2:pick(r,pal.cols),a:r()*3,d:r()*.8});
+ return(g,t)=>{g.drawImage(w.c,0,0);for(const q of items){if(t<q.d)continue;const k=clamp((t-q.d)*4);g.save();g.translate(q.x,q.y);g.rotate(q.a);
+  if(q.k==='satin'){g.beginPath();g.ellipse(0,0,q.s,q.s*.6,0,0,7);g.clip();for(let x=-q.s;x<-q.s+2*q.s*k;x+=3){g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=3.5;g.beginPath();g.moveTo(x,-q.s);g.lineTo(x+q.s*.3,q.s);g.stroke();g.strokeStyle=rgb(q.c);g.lineWidth=2.4;g.stroke()}}
+  else if(q.k==='knots'){const rr=R(q.x|0);for(let i=0;i<30*k;i++){const x=(rr()-.5)*q.s*1.6,y=(rr()-.5)*q.s*1.6;g.fillStyle='rgba(0,0,0,.5)';g.beginPath();g.arc(x+1,y+1,3.4,0,7);g.fill();g.fillStyle=rgb(q.c);g.beginPath();g.arc(x,y,3,0,7);g.fill()}}
+  else{const L=q.s*3*k;g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=10;g.beginPath();g.moveTo(-q.s*1.5,0);g.quadraticCurveTo(0,q.s,-q.s*1.5+L,0);g.stroke();g.strokeStyle=rgb(q.c);g.lineWidth=7;g.stroke();
+   for(let x=-q.s*1.5;x<-q.s*1.5+L;x+=12){const y=Math.sin((x+q.s*1.5)/L*Math.PI||0)*q.s*.5*k;g.strokeStyle=rgb(q.c2);g.lineWidth=2;g.beginPath();g.moveTo(x,y-7);g.lineTo(x,y+7);g.stroke()}}g.restore()}}};
+
+/* ---------- crossings: an overlay laid on any scene ---------- */
+const CROSS={
+ embroidery:(seed,pal,S,o)=>{const st=stitchText(o.lines||[pick(R(seed),NIGHT.late)],S,null,seed);const ink=pal.sorted[pal.sorted.length-1],ink2=pal.sorted[0];
+   return(g,t)=>{const n=Math.floor(st.length*clamp(t*1.3));g.lineCap='round';for(let i=0;i<n;i++){const[x,y]=st[i];g.strokeStyle=rgb(ink2,.85);g.lineWidth=4;g.beginPath();g.moveTo(x-2,y+3);g.lineTo(x+3,y-2);g.stroke();g.strokeStyle=rgb(ink);g.lineWidth=2.6;g.beginPath();g.moveTo(x-2.5,y+2.5);g.lineTo(x+2.5,y-2.5);g.stroke()}}},
+ quilt:(seed,pal,S)=>{const tmp=mk(S),tg=tmp.getContext('2d'),n=3,T=S/n,r=R(seed),rot=[...Array(9)].map(()=>ri(r,0,3));
+   return(g,t,frame)=>{tg.drawImage(frame,0,0);g.fillStyle='#000';g.fillRect(0,0,S,S);for(let i=0;i<9;i++){g.save();g.translate((i%n+.5)*T,((i/n|0)+.5)*T);g.rotate(rot[i]*Math.PI/2*(i===4?0:1));g.drawImage(tmp,-T/2+3,-T/2+3,T-6,T-6);g.restore()}
+    g.setLineDash([7,6]);g.strokeStyle=rgb(pal.sorted[pal.sorted.length-1]);g.lineWidth=2;for(let i=1;i<n;i++){g.beginPath();g.moveTo(i*T,0);g.lineTo(i*T,S);g.moveTo(0,i*T);g.lineTo(S,i*T);g.stroke()}g.setLineDash([])}},
+ loom:(seed,pal,S)=>{const tmp=mk(S),tg=tmp.getContext('2d'),r=R(seed),cols=[...Array(S/5|0)].map(()=>pick(r,pal.cols));
+   return(g,t,frame)=>{tg.drawImage(frame,0,0);const y=Math.round(S*(1-clamp(t*1.1))/5)*5;g.fillStyle='#07050c';g.fillRect(0,0,S,y);cols.forEach((c,i)=>{g.fillStyle=rgb(c,.85);g.fillRect(i*5+1,0,3,y)});g.fillStyle='#5a3a22';g.fillRect(0,y-8,S,8)}},
+ yarn:(seed,pal,S)=>{const y=SC.yarn(seed+4,pal,S),tmp=mk(S),tg=tmp.getContext('2d');return(g,t)=>{tg.clearRect(0,0,S,S);y(tg,t);g.save();const x=-S*.45+t*S*.9;g.translate(x,S*.18);g.scale(.6,.6);g.beginPath();g.arc(S*.5,S*.47,S*.275,0,7);g.clip();g.drawImage(tmp,0,0);g.restore()}},
+ drape:(seed,pal,S,o)=>{const r=R(seed),b=being(r,pick(r,o.species||['dog','horse','bird']),o.eyes?ri(r,0,8):null),skin=cloth(seed+8,{pal,S,cx:2,loose:2}).c;
+   return(g,t)=>{const k=ease(clamp(t*1.4)),sc=S*.45;g.fillStyle='rgba(0,0,0,.55)';g.beginPath();g.ellipse(S*.5,S*.83,sc*.55,sc*.07,0,0,7);g.fill();g.save();g.translate(S*.5,S*.81);g.scale(1,.15+.85*k);g.translate(0,-sc*.4);g.scale(sc,sc);g.save();g.clip(b.p);g.setTransform(1,0,0,1,0,0);g.drawImage(skin,-t*40,0);g.restore();g.lineWidth=4/sc;g.strokeStyle='rgba(0,0,0,.8)';g.stroke(b.p);for(const e of b.eyes)eye(g,e[0],e[1],.03,false);g.restore()}}
+};
+CROSS.moths=(seed,pal,S,o)=>{const r=R(seed),u=dark(cloth(seed+77,{pal:palette(r),S,cx:2,loose:2}).c,.6),bs=[];const n=ri(r,2,4);
+ for(let i=0;i<n;i++)bs.push({b:being(r,pick(r,o.species||['moth','dog','lizard','bird']),o.eyes?ri(r,0,8):null),x:S*(.2+r()*.6),y:S*(.2+r()*.6),s:S*(.15+r()*.18),a:(r()-.5),d:r()*.4});
+ return(g,t)=>{for(const q of bs){const k=ease(clamp((t-q.d)/(1-q.d)*1.4));if(k<=0)continue;g.save();g.translate(q.x,q.y);g.rotate(q.a);g.scale(q.s*k,q.s*k);g.save();g.clip(q.b.p);g.setTransform(1,0,0,1,0,0);g.drawImage(u,0,0);g.restore();
+  g.lineWidth=5/(q.s*k);g.strokeStyle='rgba(0,0,0,.7)';g.stroke(q.b.p);if(k>.6)for(const e of q.b.eyes)eye(g,e[0],e[1],.035,true);g.restore()}}};
+
+/* ---------- the loom jams (stage 15 glitch) ---------- */
+function snag(g,S,r,amt,pal){if(amt<=0)return;const n=Math.floor(amt*6);
+ for(let i=0;i<n;i++){const k=r();const y=Math.floor(r()*S/5)*5,h=5*ri(r,1,12);
+  if(k<.35){g.drawImage(g.canvas,0,y,S,h,(r()-.5)*S*.25,y,S,h)}
+  else if(k<.55){const x=Math.floor(r()*S/5)*5,w=5*ri(r,1,3);g.fillStyle='#05030a';g.fillRect(x,y,w,S-y);g.fillStyle=rgb(pick(r,pal.cols),.7);for(let yy=y;yy<S;yy+=10)g.fillRect(x+1,yy,w-2,2)}
+  else if(k<.75){g.drawImage(g.canvas,0,y,S,5,0,y,S,h*4)}
+  else if(k<.9){g.globalCompositeOperation='difference';g.fillStyle=rgb(pick(r,pal.cols),.6);g.fillRect(0,y,S,h);g.globalCompositeOperation='source-over'}
+  else{g.strokeStyle=rgb(pick(r,pal.cols));g.lineWidth=3;g.beginPath();const x=r()*S;g.moveTo(x,y);for(let j=0;j<6;j++)g.lineTo(x+(r()-.5)*120,y+j*25+r()*20);g.stroke()}}}
+
+/* ---------- the night film ---------- */
+const NIGHT_TINT=[[0,[255,170,110],.28],[.2,[150,110,190],.42],[.45,[40,46,120],.62],[.7,[26,30,80],.68],[.88,[120,120,190],.45],[1,[255,226,190],.2]];
+function tint(x){for(let i=0;i<NIGHT_TINT.length-1;i++){const[a,ca,aa]=NIGHT_TINT[i],[b,cb,ab]=NIGHT_TINT[i+1];if(x<=b){const k=(x-a)/(b-a);return[ca.map((v,j)=>v+(cb[j]-v)*k),aa+(ab-aa)*k]}}return[[255,226,190],.2]}
+const CANON=['loom','field','quilt','roll','moths','drape','yarn','embroidery','stitches','nightgrid','field'];
+function planCut(cut,stage){const r=R(cut*7919+13),pal=palette(r),flags={snag:stage>=15,shuffle:stage>=16,cross:stage>=17};
+ const species=stage>=16?SPECIES:['moth','dog','lizard','bird','fish','horse'],opt={species,eyes:stage>=16};
+ let order=CANON.slice();if(flags.shuffle){const pool=['loom','field','quilt','roll','moths','drape','yarn','embroidery','stitches','nightgrid'];order=[];const n=ri(r,10,13);let last='';for(let i=0;i<n;i++){let s;do s=pick(r,pool);while(s===last);order.push(s);last=s}if(r()<.6)order.push('field')}
+ const glitch=flags.snag?pick(r,['clean','half snagged','snagged']):'clean';
+ const used=new Set();let T=0;const shots=order.map((sc,i)=>{const dur=flags.shuffle?7+r()*5:9;const x=(T+dur/2)/(order.length*(flags.shuffle?9.5:9));T+=dur;
+  let line;const ph=nightPhase(Math.min(.99,i/order.length));const pool=NIGHT[ph].filter(l=>!used.has(l));line=pick(r,pool.length?pool:NIGHT[ph]);used.add(line);
+  const cross=flags.cross&&r()<.6?pick(r,Object.keys(CROSS).filter(k=>k!==sc&&!(k==='moths'&&sc==='nightgrid'))):null;
+  return{sc,dur,line,cross,seed:cut*1000+i*17+3,tr:flags.shuffle?pick(r,['unravel','blocks','black','unravel']):(i%3===2?'black':'unravel'),pal:r()<.15?palette(r):pal}});
+ const total=shots.reduce((a,s)=>a+s.dur,0);let acc=0;for(const s of shots){s.t0=acc;acc+=s.dur}
+ return{cut,pal,shots,total,glitch,flags,opt}}
+async function prepCut(plan,S,onp){for(let i=0;i<plan.shots.length;i++){const s=plan.shots[i];s.draw=SC[s.sc](s.seed,s.pal,S,plan.opt);if(s.cross)s.cx=CROSS[s.cross](s.seed+1,s.pal,S,{...plan.opt,lines:[s.line]});onp&&onp(i+1,plan.shots.length);await new Promise(r=>setTimeout(r,0))}}
+const bufA=mk(720),bufB=mk(720);
+function shotFrame(s,t,buf){const g=buf.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle='#000';g.fillRect(0,0,buf.width,buf.height);s.draw(g,t);if(s.cx)s.cx(g,t,buf);return buf}
+function filmFrame(g,plan,sec,S){sec=clamp(sec,0,plan.total-.001);let i=plan.shots.findIndex(s=>sec<s.t0+s.dur);if(i<0)i=plan.shots.length-1;const s=plan.shots[i],lt=(sec-s.t0)/s.dur;
+ shotFrame(s,lt,bufA);g.drawImage(bufA,0,0);const TR=1.1,rem=s.t0+s.dur-sec,nx=plan.shots[i+1];
+ if(nx&&rem<TR){const k=1-rem/TR;shotFrame(nx,0,bufB);
+  if(s.tr==='black'){g.fillStyle=`rgba(0,0,0,${k<.5?k*2:1})`;g.fillRect(0,0,S,S);if(k>.5){g.globalAlpha=(k-.5)*2;g.drawImage(bufB,0,0);g.globalAlpha=1}}
+  else if(s.tr==='blocks'){const r=R(i*99),B=24;for(let y=0;y<S;y+=B)for(let x=0;x<S;x+=B)if(r()<k)g.drawImage(bufB,x,y,B,B,x,y,B,B)}
+  else{const r=R(i*77),yy=S*k*1.15;g.save();g.beginPath();g.moveTo(0,0);for(let x=0;x<=S;x+=5)g.lineTo(x,yy+(r()-.5)*60*(1-k));g.lineTo(S,0);g.closePath();g.clip();g.drawImage(bufB,0,0);g.restore();
+   g.lineWidth=1.5;for(let x=0;x<S;x+=10){const r2=R(x+i);g.strokeStyle=rgb(pick(r2,s.pal.cols));g.beginPath();g.moveTo(x,yy);g.lineTo(x+(r2()-.5)*12,yy+20+r2()*50*(1-k));g.stroke()}}}
+ const x=sec/plan.total,[tc,ta]=tint(x);g.globalCompositeOperation='multiply';g.fillStyle=rgb(tc.map(v=>255-(255-v)*ta*.9));g.fillRect(0,0,S,S);g.globalCompositeOperation='source-over';
+ if(x>.4&&x<.85){const r=R(7);g.fillStyle='rgba(255,250,220,.7)';for(let k=0;k<40;k++){const sx=r()*S,sy=r()*S*.5;if(Math.sin(sec*2+k)>.3)g.fillRect(sx,sy,2,2)}}
+ if(plan.flags.snag){const amt=plan.glitch==='snagged'?1:plan.glitch==='half snagged'?(Math.sin(sec*.7)>0?1:0):0;if(amt&&R((sec*6)|0)()<.5)snag(g,S,R((sec*12)|0),amt*(.5+R((sec*3)|0)()),s.pal)}
+ const a=clamp(lt*5)*clamp((1-lt)*5);if(a>0){g.font='22px ui-monospace,Menlo,monospace';g.textAlign='center';g.globalAlpha=a;const words=s.line.split(' '),rows=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(g.measureText(t).width>S*.86&&cur){rows.push(cur);cur=w}else cur=t}rows.push(cur);
+  rows.forEach((row,j)=>{const y=S-30-(rows.length-1-j)*28;g.lineWidth=5;g.strokeStyle='rgba(0,0,0,.85)';g.strokeText(row,S/2,y);g.fillStyle='#f6e27a';g.fillText(row,S/2,y)});g.globalAlpha=1;g.textAlign='left'}}
+
+/* ---------- the 18 stages ---------- */
+const STAGES=[
+ {t:'0 · the hand',we:'we drew pixel fields by hand',here:'here the hand stitched them: cross-stitch on linen, square by square',r:(seed,S)=>crossStitch(seed,S,48,false)},
+ {t:'1 · the hand teaches the machine',we:'fieldgen placed pixels from a seed',here:'stitchgen places stitches from a seed: crosses, half crosses and running stitch rows',r:(seed,S)=>crossStitch(seed,S,90,true)},
+ {t:'2 · the memory',we:'122 palettes taken from his works',here:'the same 122 palettes, wound as skeins of thread and laid out from dusk to dawn',r:(seed,S)=>skeins(S)},
+ {t:'3 · goblinweave is born',we:'a seed became a pixel field',here:'a seed becomes a woven cloth: every patch its own weave (plain, twill, satin, basket, herringbone, rib)',r:(seed,S)=>cloth(seed,{S,cx:2,loose:6,knots:3}).c},
+ {t:'4 · the cloth opens outward',we:'zoomed in: one square became a new image',here:'zooms out: the cloth turns out to be one patch of a quilt sewn from its siblings',a:'quilt'},
+ {t:'5 · the cloth is woven',we:'boil and deepen re-detailed the same image',here:'the loom: the image is woven row by row while you watch',a:'loom'},
+ {t:'6 · the cloth rolls',we:'the ground became a cube you could slice',here:'the ground becomes a roll of cloth that rolls up and spreads out again',a:'roll'},
+ {t:'7 · something eats it',we:'creatures surfaced as masks in the field',here:'moths eat holes shaped like creatures, and something looks back from underneath',a:'moths'},
+ {t:'8 · the cloth stands up',we:'the tapestry morphed into a 3D creature',here:'the cloth is draped and folded until it stands up as a creature',a:'drape'},
+ {t:'9 · the cloth becomes yarn',we:'the creature turned to stone (sculptures)',here:'everything is wound into a ball of yarn, then a scanner reads through it: the cut shows every thread in cross-section',a:'yarn'},
+ {t:'10 · the cloth grows up',we:'complexity, nested patches, bigger, no symmetry',here:'finer threads, nested patches, more loose threads, still no symmetry',r:(seed,S)=>cloth(seed,{S,cs:4,cx:4,loose:30,knots:10}).c},
+ {t:'11 · a detour into embroidery',we:'goblinscore: marks, drips, collage (parked)',here:'lines stitched into the cloth by hand, letter by letter (also parked)',a:'embroidery'},
+ {t:'12 · back to the cloth',we:'goblinfield only: dense, overgrown, pale worms',here:'dense overgrown cloth, thick pale loose threads, full warm colours',r:(seed,S)=>cloth(seed,{S,cs:4,cx:4,loose:48,knots:16,pale:.45}).c},
+ {t:'13 · the stitches',we:'brushlab estampas: anidado, goteo, ladrillo',here:'stitch brushes: satin blocks, french knot clusters, couched threads',a:'stitches'},
+ {t:'14 · everything becomes a night',we:'goblin day, morning to night',here:'goblin night, dusk to dawn: every part in one film, lines in an errand voice that drifts',film:14},
+ {t:'15 · the accident',we:'a render glitch, frozen: clean / half / glitched',here:'the loom jams: snapped threads, shifted rows, runs. each cut is clean, half snagged or snagged',film:15},
+ {t:'16 · the night comes apart',we:'each cut in its own order; angel, car, bottle, 0–8 eyes',here:'each cut in its own order, scenes revisited; holes shaped like angels, cars, lamps, hands, with 0 to 8 eyes',film:16},
+ {t:'17 · the parts cross',we:'37 crossings, 5–10 per cut',here:'the parts cross: moths eat the roll, the loom weaves the yarn, a quilt of the drape, stitched lines over anything',film:17}];
+function crossStitch(seed,S,N,mixed){const r=R(seed),pal=palette(r),c=mk(S),g=c.getContext('2d'),cs=S/N,nz=noise2(r);g.fillStyle='#d9cfb4';g.fillRect(0,0,S,S);
+ for(let y=0;y<S;y+=cs/2)for(let x=0;x<S;x+=cs/2){g.fillStyle='rgba(120,100,70,.18)';g.fillRect(x,y,1,1)}
+ const lv=pal.cols.slice(0,6);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const v=nz(x*.09,y*.09),w=nz(x*.05+9,y*.05+3);if(w<.2&&!mixed&&r()<.7)continue;if(mixed&&r()<.08)continue;
+  const col=lv[Math.floor(v*v*lv.length*1.3)%lv.length],px=x*cs,py=y*cs,m=cs*.15;g.lineCap='round';
+  const kind=mixed?(w<.4?'run':w<.55?'half':'x'):'x';const L=(a,b,c2,d)=>{g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=cs*.32;g.beginPath();g.moveTo(a+1,b+1);g.lineTo(c2+1,d+1);g.stroke();g.strokeStyle=rgb(col);g.lineWidth=cs*.26;g.beginPath();g.moveTo(a,b);g.lineTo(c2,d);g.stroke()};
+  if(kind==='x'){L(px+m,py+m,px+cs-m,py+cs-m);L(px+cs-m,py+m,px+m,py+cs-m)}else if(kind==='half')L(px+cs-m,py+m,px+m,py+cs-m);else if(x%2===0)L(px+m,py+cs/2,px+cs*1.6,py+cs/2)}
+ return c}
+function skeins(S){const c=mk(S),g=c.getContext('2d'),ps=PALS.map((p,i)=>({i,cols:[...new Set(p.c)].map(hex)})).map(p=>({...p,l:p.cols.reduce((a,c)=>a+lum(c),0)/p.cols.length})).sort((a,b)=>a.l-b.l);
+ g.fillStyle='#0c0a12';g.fillRect(0,0,S,S);const n=11,T=S/n;ps.slice(0,n*n).forEach((p,k)=>{const x=(k%n)*T,y=(k/n|0)*T,cx=x+T/2,cy=y+T/2;
+  p.cols.forEach((col,j)=>{const ry=T*.36-j*T*.035;g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=T*.05;g.beginPath();g.ellipse(cx,cy,T*.4,Math.max(2,ry),0,0,7);g.stroke();g.strokeStyle=rgb(col);g.lineWidth=T*.035;g.stroke()})});return c}
+
+/* ---------- UI ---------- */
+const cv=$('#cv'),G=cv.getContext('2d'),S=720;let cur=0,seed=1,raf=0,anim=null,plan=null,playing=true,t0=0,pausedAt=0,rec=null;
+function show(i){cancelAnimationFrame(raf);anim=null;plan=null;cur=i;document.querySelectorAll('.st').forEach((e,k)=>e.classList.toggle('on',k===i));const st=STAGES[i];
+ $('#cap').innerHTML=`<h2>${st.t}</h2><div class="we">we did: ${st.we}</div><div class="here">here: ${st.here}</div>`;$('#shots').textContent='';$('#filmctl').style.display=st.film?'':'none';$('#newseed').style.display=st.film?'none':'';
+ document.title='goblin night · '+st.t;if(st.film){loadCut(+$('#cut').value||1);return}
+ G.fillStyle='#000';G.fillRect(0,0,S,S);$('#info').textContent='seed '+seed;
+ if(st.r){G.drawImage(st.r(seed+i*101,S),0,0);document.body.dataset.ready='1'}else{const d=SC[st.a](seed+i*101,palette(R(seed+i*101)),S,{species:SPECIES,lines:[pick(R(seed),NIGHT.evening),pick(R(seed+1),NIGHT.midnight)]}),T0=performance.now(),D=st.a==='loom'||st.a==='embroidery'?9000:6500;
+  const loop=()=>{const t=((performance.now()-T0)%D)/D;G.setTransform(1,0,0,1,0,0);G.fillStyle='#000';G.fillRect(0,0,S,S);d(G,t);raf=requestAnimationFrame(loop)};loop();anim=d;document.body.dataset.ready='1'}}
+async function loadCut(cut){cancelAnimationFrame(raf);document.body.dataset.ready='';const p=planCut(cut,STAGES[cur].film);$('#info').textContent='weaving cut #'+cut+'…';
+ await prepCut(p,S,(a,b)=>{$('#info').textContent=`weaving cut #${cut}: ${a}/${b}`;G.fillStyle='#000';G.fillRect(0,0,S,S);G.fillStyle='#f6e27a';G.font='20px monospace';G.fillText(`weaving ${a}/${b}`,30,S/2)});plan=p;
+ const mm=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+ $('#info').textContent=`cut #${cut} · ${mm(p.total)} · ${p.glitch} · palette "${p.pal.name}"`;
+ $('#shots').textContent=p.shots.map((s,i)=>`${mm(s.t0)}  ${s.sc}${s.cross?' × '+s.cross:''}  ·  "${s.line}"`).join('\n');
+ t0=performance.now();pausedAt=0;playing=true;$('#play').textContent='pause';document.body.dataset.ready='1';tick()}
+function tick(){if(!plan)return;const sec=playing?(performance.now()-t0)/1000:pausedAt;if(sec>=plan.total){if(rec){rec.stop();rec=null}t0=performance.now()}filmFrame(G,plan,sec%plan.total,S);raf=requestAnimationFrame(tick)}
+$('#list').innerHTML=STAGES.map((s,i)=>`<div class="st"><b>${s.t}</b><span>${s.here}</span></div>`).join('');document.querySelectorAll('.st').forEach((e,i)=>e.onclick=()=>show(i));
+$('#newseed').onclick=()=>{seed=1+Math.floor(Math.random()*99999);show(cur)};
+$('#newcut').onclick=()=>{const c=1+Math.floor(Math.random()*99999);$('#cut').value=c;loadCut(c)};$('#cut').onchange=()=>loadCut(+$('#cut').value||1);
+$('#play').onclick=()=>{if(!plan)return;if(playing){pausedAt=(performance.now()-t0)/1000;playing=false;$('#play').textContent='play'}else{t0=performance.now()-pausedAt*1000;playing=true;$('#play').textContent='pause'}};
+$('#restart').onclick=()=>{t0=performance.now();pausedAt=0};
+$('#fs').onclick=()=>cv.requestFullscreen&&cv.requestFullscreen();
+$('#rec').onclick=()=>{if(!plan||rec)return;const st=cv.captureStream(30),ch=[];rec=new MediaRecorder(st,{mimeType:'video/webm'});rec.ondataavailable=e=>ch.push(e.data);rec.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(ch,{type:'video/webm'}));a.download=`goblin-night_cut${plan.cut}.webm`;a.click();$('#rec').textContent='record webm'};rec.start();$('#rec').textContent='recording… (one full cut)';t0=performance.now();playing=true};
+const q=new URLSearchParams(location.search);if(q.get('cut'))$('#cut').value=q.get('cut');if(q.get('seed'))seed=+q.get('seed');show(q.get('stage')!=null?+q.get('stage'):17);
+window.__api={show,STAGES,planCut,prepCut,filmFrame,S,get plan(){return plan}};
+</script><a href="./" style="position:fixed;right:14px;bottom:14px;z-index:99999;background:#ffe600;color:#000;font:bold 15px 'Courier New',monospace;letter-spacing:.04em;padding:6px 14px;border-radius:4px;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.35)">← goblincore universes</a></body></html>

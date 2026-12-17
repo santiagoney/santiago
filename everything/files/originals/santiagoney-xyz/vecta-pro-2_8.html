@@ -1,0 +1,3755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>vecta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Playfair+Display:ital,wght@0,400;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root {
+  --bg: #111210;
+  --surface: #181715;
+  --surface2: #1e1c1a;
+  --surface3: #242220;
+  --border: #2a2824;
+  --border2: #343230;
+  --border3: #42403c;
+  --text: #5a5650;
+  --text-mid: #8a8680;
+  --text-hi: #c4c0b8;
+  --text-bright: #e8e4dc;
+  --accent: #e8460a;
+  --accent-lo: rgba(232,70,10,0.12);
+  --accent-mid: rgba(232,70,10,0.35);
+  --accent-hi: #ff6a30;
+  --blue: #4a8fc4;
+  --blue-lo: rgba(74,143,196,0.12);
+  --green: #6aaa6a;
+  --panel: 268px;
+  --mono: 'IBM Plex Mono', monospace;
+  --serif: 'Playfair Display', Georgia, serif;
+  --radius: 3px;
+  --tr: 0.1s ease;
+}
+body {
+  background: var(--bg);
+  color: var(--text-hi);
+  font-family: var(--mono);
+  font-size: 10px;
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+  user-select: none;
+}
+::-webkit-scrollbar{width:3px;height:3px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border3);border-radius:2px;}
+*{scrollbar-width:thin;scrollbar-color:var(--border3) transparent;}
+
+#sidebar {
+  width: var(--panel);
+  min-width: var(--panel);
+  height: 100vh;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#sidebar-header {
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+.wordmark {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 300;
+  font-size: 20px;
+  color: var(--text-bright);
+  letter-spacing: -0.01em;
+}
+.wordmark span { color: var(--accent); }
+.version-tag {
+  font-size: 7px;
+  color: var(--text);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+#sidebar-body {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.section {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.section-label {
+  font-size: 7px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+#upload-zone {
+  border: 1px dashed var(--border2);
+  border-radius: var(--radius);
+  padding: 20px 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: all var(--tr);
+  background: var(--surface2);
+}
+#upload-zone:hover, #upload-zone.dragover {
+  border-color: var(--accent);
+  background: var(--accent-lo);
+  color: var(--accent-hi);
+}
+#upload-zone .upload-icon { font-size: 20px; display: block; margin-bottom: 6px; opacity: 0.5; }
+#upload-zone .upload-label { font-size: 8px; letter-spacing: 0.1em; color: var(--text-mid); }
+#upload-zone:hover .upload-label, #upload-zone.dragover .upload-label { color: var(--accent-hi); }
+.ctrl-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.ctrl-row label {
+  width: 56px;
+  min-width: 56px;
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  color: var(--text);
+  text-transform: uppercase;
+}
+.val {
+  width: 32px;
+  min-width: 32px;
+  text-align: right;
+  font-size: 9px;
+  color: var(--text-mid);
+  font-weight: 500;
+}
+input[type=range] {
+  flex: 1;
+  height: 2px;
+  background: var(--border2);
+  border-radius: 1px;
+  outline: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 11px; height: 11px;
+  border-radius: 50%;
+  background: var(--text-hi);
+  cursor: pointer;
+  border: 2px solid var(--surface2);
+  box-shadow: 0 0 0 1px var(--border3);
+  transition: background var(--tr);
+}
+input[type=range]:hover::-webkit-slider-thumb { background: var(--accent-hi); }
+.btn {
+  padding: 6px 10px;
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  background: var(--surface2);
+  color: var(--text-mid);
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all var(--tr);
+  white-space: nowrap;
+}
+.btn:hover { border-color: var(--border3); color: var(--text-hi); background: var(--surface3); }
+.btn.primary { border-color: var(--accent); color: var(--accent-hi); background: var(--accent-lo); }
+.btn.primary:hover { background: rgba(232,70,10,0.2); }
+.btn.blue { border-color: var(--blue); color: var(--blue); background: var(--blue-lo); }
+.btn.blue:hover { background: rgba(74,143,196,0.2); }
+.btn:disabled { opacity: 0.3; pointer-events: none; }
+.btn-row { display: flex; gap: 4px; flex-wrap: wrap; }
+select {
+  background: var(--surface2);
+  color: var(--text-hi);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 5px 22px 5px 8px;
+  font-family: var(--mono);
+  font-size: 9px;
+  cursor: pointer;
+  outline: none;
+  width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%235a5650'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  transition: border-color var(--tr);
+}
+select:hover { border-color: var(--border3); }
+.color-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.color-row label { font-size: 8px; letter-spacing: 0.1em; color: var(--text); text-transform: uppercase; width: 40px; min-width: 40px; }
+.color-preview {
+  width: 22px; height: 22px;
+  border-radius: 2px;
+  border: 1px solid var(--border2);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+input[type=color] {
+  width: 0; height: 0; opacity: 0; position: absolute; pointer-events: none;
+}
+.hex-input {
+  flex: 1;
+  background: var(--surface2);
+  color: var(--text-hi);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 5px 8px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  outline: none;
+  text-transform: uppercase;
+}
+.hex-input:focus { border-color: var(--border3); }
+#shape-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.shape-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all var(--tr);
+}
+.shape-item:hover { background: var(--surface2); }
+.shape-item.active { background: var(--surface2); border-color: var(--border2); }
+.shape-item.active .shape-name { color: var(--accent-hi); }
+.shape-item.in-selection { background: var(--surface2); border-color: var(--accent-mid); }
+.shape-item.in-selection .shape-name { color: var(--accent); }
+.shape-swatch {
+  width: 16px; height: 16px;
+  border-radius: 2px;
+  border: 1px solid rgba(255,255,255,0.1);
+  flex-shrink: 0;
+}
+.shape-name {
+  flex: 1;
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  color: var(--text-hi);
+  text-transform: uppercase;
+}
+.shape-blend {
+  font-size: 7px;
+  color: var(--text);
+  letter-spacing: 0.05em;
+}
+.shape-vis {
+  font-size: 9px;
+  color: var(--text);
+  cursor: pointer;
+  opacity: 0.5;
+  transition: opacity var(--tr);
+  flex-shrink: 0;
+}
+.shape-vis:hover { opacity: 1; }
+.shape-vis.hidden { opacity: 0.2; }
+.shape-del {
+  font-size: 10px;
+  color: #804040;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--tr);
+  flex-shrink: 0;
+  line-height: 1;
+}
+.shape-item:hover .shape-del { opacity: 0.6; }
+.shape-del:hover { opacity: 1 !important; color: #c06060; }
+#canvas-area {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg);
+  transition: padding-bottom 0.15s;
+}
+#canvas-area::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 40px 40px;
+  background-position: center center;
+  opacity: 0.4;
+  pointer-events: none;
+}
+#canvas-area::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.5) 100%);
+  pointer-events: none;
+  z-index: 5;
+}
+#viewport {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform-origin: center center;
+  will-change: transform;
+}
+#svg-canvas {
+  display: block;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.06), 0 16px 64px rgba(0,0,0,0.7);
+  cursor: default;
+  position: relative;
+  z-index: 2;
+}
+#svg-canvas svg { display: block; }
+#drop-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 28px;
+  color: var(--accent-hi);
+  letter-spacing: 0.02em;
+}
+#drop-overlay.visible { opacity: 1; pointer-events: all; }
+#toast {
+  position: fixed;
+  bottom: 18px;
+  left: calc(var(--panel) + 18px);
+  background: var(--surface2);
+  color: var(--text-mid);
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  z-index: 999;
+}
+#toast.show { opacity: 1; }
+#hud {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  font-size: 8px;
+  color: var(--text);
+  letter-spacing: 0.12em;
+  pointer-events: none;
+  z-index: 99;
+  text-align: right;
+  line-height: 2;
+}
+#empty-state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  z-index: 1;
+  pointer-events: none;
+}
+#empty-state .big-label {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 32px;
+  color: var(--border3);
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+#empty-state .sub {
+  font-size: 8px;
+  color: var(--text);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.sel-handle {
+  position: absolute;
+  width: 8px; height: 8px;
+  background: var(--accent);
+  border: 1px solid #fff;
+  border-radius: 1px;
+  cursor: pointer;
+  pointer-events: all;
+  transform: translate(-50%,-50%);
+}
+.opacity-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+#progress-wrap {
+  display: none;
+  margin-top: 8px;
+}
+#progress-bar-track {
+  height: 3px;
+  background: var(--border2);
+  border-radius: 1px;
+  overflow: hidden;
+}
+#progress-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 1px;
+  width: 0%;
+  transition: width 0.08s;
+}
+#progress-label {
+  font-size: 7px;
+  color: var(--text);
+  letter-spacing: 0.1em;
+  margin-top: 4px;
+  text-transform: uppercase;
+}
+#svg-drop-zone:hover, #svg-drop-zone.dragover {
+  border-color: var(--blue);
+  background: var(--blue-lo);
+  color: var(--blue);
+}
+#svg-drop-zone.dragover { border-style: solid; }
+#canvas-area.tool-rect,
+#canvas-area.tool-ellipse { cursor: crosshair; }
+#canvas-area.tool-pen { cursor: cell; }
+/* ── ANIMATION PANEL ── */
+#anim-panel {
+  position: fixed;
+  bottom: 0;
+  left: var(--panel);
+  right: 0;
+  height: 220px;
+  background: var(--surface);
+  border-top: 1px solid var(--border2);
+  display: none;
+  flex-direction: column;
+  z-index: 50;
+  font-family: var(--mono);
+}
+#anim-panel.open { display: flex; }
+#anim-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+#anim-toolbar .anim-label {
+  font-size: 7px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text); margin-right: 4px;
+}
+#anim-time-display {
+  font-size: 9px; color: var(--text-hi); letter-spacing: 0.08em; min-width: 42px;
+}
+#anim-scrubber {
+  flex: 1; height: 2px; background: var(--border2); border-radius: 1px;
+  -webkit-appearance: none; appearance: none; outline: none; cursor: pointer;
+}
+#anim-scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--accent); cursor: pointer; border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+#anim-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+#anim-tracks-labels {
+  width: 160px;
+  min-width: 160px;
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+#anim-tracks-canvas {
+  flex: 1;
+  position: relative;
+  overflow-x: auto;
+  overflow-y: auto;
+  cursor: crosshair;
+}
+.anim-track-row {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  color: var(--text-mid);
+  gap: 5px;
+  user-select: none;
+  cursor: pointer;
+  transition: background 0.08s;
+}
+.anim-track-row:hover { background: var(--surface2); }
+.anim-track-row.active { background: var(--surface2); color: var(--accent-hi); }
+.anim-track-swatch { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+.anim-track-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anim-track-add {
+  font-size: 11px; color: var(--text); cursor: pointer; opacity: 0.5;
+  transition: opacity 0.1s; flex-shrink: 0; line-height: 1;
+}
+.anim-track-add:hover { opacity: 1; color: var(--accent-hi); }
+/* Keyframe canvas rows */
+.anim-kf-row {
+  height: 28px;
+  position: relative;
+  border-bottom: 1px solid var(--border);
+  box-sizing: border-box;
+}
+.anim-kf-diamond {
+  position: absolute;
+  width: 8px; height: 8px;
+  background: var(--accent);
+  transform: rotate(45deg) translate(-50%, -50%);
+  top: 50%; cursor: grab;
+  border: 1px solid var(--accent-hi);
+  border-radius: 1px;
+}
+.anim-kf-diamond:hover { background: var(--accent-hi); }
+.anim-kf-line {
+  position: absolute;
+  top: 50%; height: 2px;
+  background: linear-gradient(90deg, var(--accent-mid), var(--accent-mid));
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+#anim-playhead {
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 1px;
+  background: var(--accent);
+  pointer-events: none;
+  z-index: 10;
+}
+#anim-ruler {
+  height: 18px;
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border2);
+  z-index: 5;
+}
+/* Anim keyframe editor popup */
+#kf-editor {
+  position: fixed;
+  background: var(--surface2);
+  border: 1px solid var(--border3);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  z-index: 200;
+  min-width: 200px;
+  display: none;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+}
+#kf-editor.open { display: block; }
+#kf-editor .kf-title { font-size: 8px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text); margin-bottom: 8px; }
+#kf-editor .kf-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+#kf-editor label { font-size: 8px; color: var(--text); letter-spacing: 0.08em; text-transform: uppercase; width: 52px; }
+#kf-editor input[type=number], #kf-editor select {
+  flex: 1; background: var(--surface3); color: var(--text-hi);
+  border: 1px solid var(--border2); border-radius: var(--radius);
+  padding: 4px 6px; font-family: var(--mono); font-size: 9px;
+}
+.btn.green { border-color: var(--green); color: var(--green); background: rgba(106,170,106,0.1); }
+.btn.green:hover { background: rgba(106,170,106,0.2); }
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: 2px;
+  font-size: 7px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border: 1px solid var(--border2);
+  cursor: pointer;
+  transition: all var(--tr);
+  color: var(--text);
+}
+.mode-tag.on { border-color: var(--accent); color: var(--accent-hi); background: var(--accent-lo); }
+.mode-row { display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<div id="sidebar">
+  <div id="sidebar-header">
+    <span class="wordmark">vec<span>ta</span></span>
+    <span class="version-tag">pro 2</span>
+  </div>
+  <div id="sidebar-body">
+
+    <!-- IMPORT -->
+    <div class="section">
+      <div class="section-label">Import</div>
+      <div id="upload-zone" title="Click or drop PNG/JPG">
+        <span class="upload-icon">⊕</span>
+        <div class="upload-label">Drop PNG / JPG here<br>or click to browse</div>
+      </div>
+      <input type="file" id="file-input" accept="image/png,image/jpeg,image/webp" style="display:none;">
+      <button class="btn" id="btn-paste" style="width:100%;margin-top:6px;text-align:center;" title="Paste image from clipboard">⎘ Paste from clipboard</button>
+      <div id="svg-drop-zone" title="Drop SVG files to import paths" style="margin-top:6px;border:1px dashed var(--border2);border-radius:var(--radius);padding:12px;text-align:center;cursor:pointer;background:var(--surface2);transition:all var(--tr);">
+        <span style="font-size:14px;opacity:0.5;display:block;margin-bottom:4px;">⬡</span>
+        <div style="font-size:8px;letter-spacing:0.1em;color:var(--text-mid);">Drop SVG · import paths</div>
+      </div>
+      <input type="file" id="svg-file-input" accept="image/svg+xml,.svg" multiple style="display:none;">
+      <div id="progress-wrap">
+        <div id="progress-bar-track"><div id="progress-bar-fill"></div></div>
+        <div id="progress-label">Vectorizing…</div>
+      </div>
+    </div>
+
+    <!-- VECTORIZE -->
+    <div class="section">
+      <div class="section-label">Vectorize</div>
+
+      <!-- Quality preset row -->
+      <div style="margin-bottom:10px;">
+        <div style="font-size:7px;color:var(--text);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:5px;">Preset</div>
+        <div class="mode-row">
+          <span class="mode-tag" data-preset="draft">Draft</span>
+          <span class="mode-tag on" data-preset="balanced">Balanced</span>
+          <span class="mode-tag" data-preset="detailed">Detailed</span>
+          <span class="mode-tag" data-preset="ultra">Ultra</span>
+        </div>
+      </div>
+
+      <div class="ctrl-row">
+        <label>Colors</label>
+        <input type="range" id="sl-colors" min="2" max="96" value="24">
+        <span class="val" id="v-colors">24</span>
+      </div>
+      <div class="ctrl-row">
+        <label>Resolut.</label>
+        <input type="range" id="sl-resolution" min="1" max="16" value="8">
+        <span class="val" id="v-resolution">8</span>
+      </div>
+      <div style="display:flex;gap:5px;align-items:center;margin-bottom:8px;">
+        <label style="font-size:8px;color:var(--text);letter-spacing:0.08em;text-transform:uppercase;white-space:nowrap;">2× Supersample</label>
+        <input type="checkbox" id="supersample" style="cursor:pointer;accent-color:var(--accent);">
+      </div>
+      <div class="ctrl-row">
+        <label>Simplify</label>
+        <input type="range" id="sl-simplify" min="0.1" max="6" step="0.1" value="1.0">
+        <span class="val" id="v-simplify">1.0</span>
+      </div>
+      <div class="ctrl-row">
+        <label>Smooth</label>
+        <input type="range" id="sl-smooth" min="0" max="10" value="2">
+        <span class="val" id="v-smooth">2</span>
+      </div>
+      <div class="ctrl-row">
+        <label>Min Blob</label>
+        <input type="range" id="sl-minblob" min="1" max="40" value="8">
+        <span class="val" id="v-minblob">8</span>
+      </div>
+      <div class="ctrl-row" style="margin-bottom:4px;">
+        <label>Edge Enh.</label>
+        <input type="range" id="sl-edge" min="0" max="10" value="3">
+        <span class="val" id="v-edge">3</span>
+      </div>
+      <div style="display:flex;gap:5px;align-items:center;margin-bottom:8px;">
+        <label style="font-size:8px;color:var(--text);letter-spacing:0.08em;text-transform:uppercase;white-space:nowrap;">Stack layers</label>
+        <input type="checkbox" id="stack-layers" checked style="cursor:pointer;accent-color:var(--accent);">
+        <label style="font-size:8px;color:var(--text);letter-spacing:0.08em;text-transform:uppercase;white-space:nowrap;margin-left:8px;">Tol. merge</label>
+        <input type="checkbox" id="tol-merge" checked style="cursor:pointer;accent-color:var(--accent);">
+      </div>
+
+      <div class="btn-row" style="margin-top:6px;">
+        <button class="btn primary" id="btn-vectorize" disabled style="flex:1;">⟳ Vectorize</button>
+        <button class="btn" id="btn-clear" disabled>✕</button>
+      </div>
+    </div>
+
+    <!-- DRAW TOOLS -->
+    <div class="section">
+      <div class="section-label">Draw</div>
+      <div style="display:flex;gap:4px;margin-bottom:8px;">
+        <button class="btn draw-tool-btn on" id="dtool-select" data-tool="select" style="flex:1;">↖ Sel</button>
+        <button class="btn draw-tool-btn" id="dtool-rect" data-tool="rect" style="flex:1;">▭ Rect</button>
+        <button class="btn draw-tool-btn" id="dtool-ellipse" data-tool="ellipse" style="flex:1;">◯ Ell</button>
+        <button class="btn draw-tool-btn" id="dtool-pen" data-tool="pen" style="flex:1;">✒ Pen</button>
+      </div>
+      <div class="color-row">
+        <label>Color</label>
+        <div class="color-preview" id="draw-color-preview" style="background:#c84040;"></div>
+        <input type="color" id="draw-color-native" value="#c84040">
+        <input type="text" class="hex-input" id="draw-color-hex" value="#C84040" maxlength="7" spellcheck="false">
+      </div>
+      <div style="font-size:7px;color:var(--text);letter-spacing:0.1em;margin-top:2px;">
+        Pen: click pts · dbl-click close · Esc cancel
+      </div>
+    </div>
+
+    <div class="section" id="section-props">
+      <div class="section-label">Properties <span id="multi-sel-label" style="color:var(--accent);font-size:7px;letter-spacing:0.1em;"></span></div>
+      <div id="no-selection" style="font-size:8px;color:var(--text);letter-spacing:0.08em;">No shape selected · Shift+click multi-select · Ctrl+A all · Ctrl+Z undo</div>
+      <div id="props-panel" style="display:none;">
+        <div class="color-row" id="fill-row">
+          <label>Fill</label>
+          <div class="color-preview" id="fill-preview"></div>
+          <input type="color" id="fill-color-native">
+          <input type="text" class="hex-input" id="fill-hex" maxlength="7" spellcheck="false">
+        </div>
+        <div class="color-row" id="multi-fill-row" style="display:none;">
+          <label>Fill all</label>
+          <div class="color-preview" id="multi-fill-preview" style="background:#888;"></div>
+          <input type="color" id="multi-fill-native" value="#888888">
+          <input type="text" class="hex-input" id="multi-fill-hex" value="#888888" maxlength="7" spellcheck="false">
+        </div>
+        <div class="ctrl-row" style="margin-bottom:8px;">
+          <label>Hue ±</label>
+          <input type="range" id="sl-hue" min="-180" max="180" value="0" style="flex:1;">
+          <span class="val" id="v-hue">0°</span>
+        </div>
+        <div style="display:flex;gap:4px;margin-bottom:8px;">
+          <button class="btn" id="btn-hue-apply" style="flex:1;">✓ Apply Hue</button>
+          <button class="btn" id="btn-hue-reset">↺</button>
+        </div>
+        <div class="ctrl-row" style="margin-bottom:8px;">
+          <label>Light ±</label>
+          <input type="range" id="sl-light" min="-100" max="100" value="0" style="flex:1;">
+          <span class="val" id="v-light">0%</span>
+        </div>
+        <div style="display:flex;gap:4px;margin-bottom:8px;">
+          <button class="btn" id="btn-light-apply" style="flex:1;">✓ Apply Light</button>
+          <button class="btn" id="btn-light-reset">↺</button>
+        </div>
+        <div class="opacity-row">
+          <label style="font-size:8px;letter-spacing:0.1em;color:var(--text);text-transform:uppercase;width:40px;min-width:40px;">Opacity</label>
+          <input type="range" id="sl-opacity" min="0" max="100" value="100" style="flex:1;">
+          <span class="val" id="v-opacity">100</span>
+        </div>
+        <div class="ctrl-row" style="margin-bottom:10px;">
+          <label>Blend</label>
+          <select id="sel-blend" style="flex:1;font-size:8px;">
+            <option value="normal">Normal</option>
+            <option value="multiply">Multiply</option>
+            <option value="screen">Screen</option>
+            <option value="overlay">Overlay</option>
+            <option value="darken">Darken</option>
+            <option value="lighten">Lighten</option>
+            <option value="color-dodge">Color Dodge</option>
+            <option value="color-burn">Color Burn</option>
+            <option value="hard-light">Hard Light</option>
+            <option value="soft-light">Soft Light</option>
+            <option value="difference">Difference</option>
+            <option value="exclusion">Exclusion</option>
+            <option value="hue">Hue</option>
+            <option value="saturation">Saturation</option>
+            <option value="color">Color</option>
+            <option value="luminosity">Luminosity</option>
+          </select>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="btn-bring-front">↑ Front</button>
+          <button class="btn" id="btn-send-back">↓ Back</button>
+          <button class="btn" id="btn-del-shape" style="border-color:#2a1414;color:#804040;">✕</button>
+        </div>
+        <div class="btn-row" style="margin-top:5px;">
+          <button class="btn" id="btn-break-apart" style="flex:1;">⋮ Break Apart</button>
+          <button class="btn" id="btn-merge-paths" style="flex:1;">⊕ Merge</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SHAPE LIST -->
+    <div class="section">
+      <div class="section-label">Shapes</div>
+      <div id="shape-list"><div style="font-size:8px;color:var(--text);letter-spacing:0.08em;">No shapes yet</div></div>
+    </div>
+
+    <!-- EXPORT -->
+    <div class="section">
+      <div class="section-label">Export</div>
+      <div class="btn-row" style="flex-direction:column;gap:5px;">
+        <button class="btn primary" id="btn-export-svg" disabled style="width:100%;text-align:center;">↓ Download SVG</button>
+        <button class="btn green" id="btn-export-asvg" disabled style="width:100%;text-align:center;">↓ Download Animated SVG</button>
+        <div style="display:flex;gap:4px;align-items:center;">
+          <button class="btn blue" id="btn-export-png" disabled style="flex:1;text-align:center;">↓ Download PNG</button>
+          <select id="png-scale" style="font-size:8px;background:var(--bg2);color:var(--text-hi);border:1px solid var(--border2);padding:3px 4px;border-radius:2px;cursor:pointer;letter-spacing:0.05em;">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+            <option value="3">3×</option>
+            <option value="4">4×</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:8px;">
+        <div class="ctrl-row" style="margin-bottom:4px;">
+          <label>BG</label>
+          <div class="color-preview" id="bg-preview" style="background:#ffffff;"></div>
+          <input type="color" id="bg-color-native" value="#ffffff">
+          <input type="text" class="hex-input" id="bg-hex" value="#FFFFFF" maxlength="7">
+        </div>
+        <div style="display:flex;gap:5px;align-items:center;margin-top:4px;">
+          <label style="font-size:8px;color:var(--text);letter-spacing:0.08em;text-transform:uppercase;white-space:nowrap;">Transparent</label>
+          <input type="checkbox" id="bg-transparent" style="cursor:pointer;accent-color:var(--accent);">
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- CANVAS AREA -->
+<div id="canvas-area">
+  <div id="empty-state">
+    <div class="big-label">drop an image</div>
+    <div class="sub">png · jpg · webp · svg</div>
+  </div>
+  <div id="viewport">
+    <div id="svg-canvas"></div>
+  </div>
+</div>
+
+<div id="drop-overlay">Drop image to vectorize · Drop SVG to import ✦</div>
+<div id="toast"></div>
+<div id="hud"><span id="hud-zoom">100%</span> · <span id="hud-size">—</span></div>
+
+<!-- ANIMATION TOGGLE BTN (fixed) -->
+<button id="btn-anim-toggle" style="position:fixed;bottom:0;left:var(--panel);z-index:60;background:var(--surface2);border:1px solid var(--border2);border-bottom:none;border-radius:3px 3px 0 0;padding:4px 12px;font-family:var(--mono);font-size:7px;letter-spacing:0.15em;text-transform:uppercase;color:var(--text-mid);cursor:pointer;transition:all 0.1s;" title="Toggle animation panel">◈ Animate</button>
+
+<!-- ANIMATION PANEL -->
+<div id="anim-panel">
+  <div id="anim-toolbar">
+    <span class="anim-label">Anim</span>
+    <button class="btn" id="btn-anim-play" style="padding:4px 8px;font-size:10px;">▶</button>
+    <button class="btn" id="btn-anim-stop" style="padding:4px 8px;font-size:10px;">■</button>
+    <input type="range" id="anim-scrubber" min="0" max="1000" value="0">
+    <span id="anim-time-display">0.00s</span>
+    <span class="anim-label" style="margin-left:8px;">Dur</span>
+    <input type="number" id="anim-duration" value="2" min="0.1" max="60" step="0.1" style="width:44px;background:var(--surface3);color:var(--text-hi);border:1px solid var(--border2);border-radius:var(--radius);padding:3px 5px;font-family:var(--mono);font-size:9px;text-align:center;">
+    <span style="font-size:8px;color:var(--text);">s</span>
+    <span class="anim-label" style="margin-left:8px;">Loop</span>
+    <select id="anim-loop" style="font-size:8px;background:var(--surface3);color:var(--text-hi);border:1px solid var(--border2);padding:3px 6px;border-radius:var(--radius);">
+      <option value="indefinite">∞</option>
+      <option value="1">×1</option>
+      <option value="2">×2</option>
+      <option value="3">×3</option>
+    </select>
+    <button class="btn" id="btn-anim-add-track" style="margin-left:8px;" title="Add animation track to selected shape">+ Track</button>
+    <button class="btn" id="btn-anim-clear-shape" style="color:#804040;border-color:#2a1414;" title="Remove all tracks from selected shape">✕ Tracks</button>
+  </div>
+  <div id="anim-body">
+    <div id="anim-tracks-labels"></div>
+    <div id="anim-tracks-canvas">
+      <canvas id="anim-ruler"></canvas>
+      <div id="anim-kf-rows"></div>
+      <div id="anim-playhead"></div>
+    </div>
+  </div>
+</div>
+
+<!-- KEYFRAME EDITOR POPUP -->
+<div id="kf-editor">
+  <div class="kf-title" id="kf-editor-title">Keyframe</div>
+  <div class="kf-row">
+    <label>Time</label>
+    <input type="number" id="kf-time" min="0" step="0.01"> <span style="font-size:8px;color:var(--text);">s</span>
+  </div>
+  <div class="kf-row" id="kf-val-row">
+    <label id="kf-val-label">Value</label>
+    <input type="number" id="kf-val" step="0.1">
+  </div>
+  <div class="kf-row" id="kf-val2-row" style="display:none;">
+    <label id="kf-val2-label">Y</label>
+    <input type="number" id="kf-val2" step="0.1">
+  </div>
+  <div class="kf-row" id="kf-color-row" style="display:none;">
+    <label>Color</label>
+    <input type="color" id="kf-color" style="width:40px;height:24px;padding:1px;border:1px solid var(--border2);border-radius:2px;background:transparent;cursor:pointer;">
+    <input type="text" id="kf-color-hex" maxlength="7" style="flex:1;background:var(--surface3);color:var(--text-hi);border:1px solid var(--border2);border-radius:var(--radius);padding:4px 6px;font-family:var(--mono);font-size:9px;">
+  </div>
+  <div class="kf-row">
+    <label>Easing</label>
+    <select id="kf-easing" style="flex:1;background:var(--surface3);color:var(--text-hi);border:1px solid var(--border2);border-radius:var(--radius);padding:4px 6px;font-family:var(--mono);font-size:9px;">
+      <option value="linear">Linear</option>
+      <option value="ease">Ease</option>
+      <option value="ease-in">Ease In</option>
+      <option value="ease-out">Ease Out</option>
+      <option value="ease-in-out">Ease In-Out</option>
+      <option value="spline 0 0 1 1">Step</option>
+    </select>
+  </div>
+  <div style="display:flex;gap:5px;margin-top:8px;">
+    <button class="btn primary" id="kf-save" style="flex:1;">✓ Save</button>
+    <button class="btn" id="kf-delete" style="color:#804040;border-color:#2a1414;">✕</button>
+    <button class="btn" id="kf-cancel">Cancel</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+let sourceImg = null;
+let svgDoc = null;
+let shapes = [];
+let selectedIdx = -1;
+let selectedSet = new Set();
+let zoomLevel = 1;
+let panX = 0, panY = 0;
+let isPanning = false, panStart = null;
+let bgColor = '#ffffff';
+let bgTransparent = false;
+let drawTool = 'select';
+let drawColor = '#c84040';
+let drawInProgress = false;
+let drawStartSVG = null;
+let drawPreviewEl = null;
+let penPoints = [];
+let penPreviewLine = null;
+let nodeEditActive = false;
+let nodeEditShapeIdx = -1;
+let nodeEditPath = null;
+let nodeEditSegs = [];
+let nodeSelIdx = -1;
+let rectDraw = null;
+
+// ── UNDO ──
+const UNDO_LIMIT = 60;
+let undoStack = []; // each entry: { svgHTML, shapeMeta, svgW, svgH }
+
+function pushUndo() {
+  if (!svgDoc) return;
+  // Strip handle/preview elements before snapshotting
+  const clone = svgDoc.cloneNode(true);
+  clone.querySelectorAll('#__handles__,#__handles_fixed__,.__pen_dot__,#__source_preview__,#__node_handles__').forEach(e => e.remove());
+  const svgHTML = new XMLSerializer().serializeToString(clone);
+  const svgW = svgDoc.getAttribute('width');
+  const svgH = svgDoc.getAttribute('height');
+  const shapeMeta = shapes.map(s => ({
+    fill: s.fill, opacity: s.opacity, blend: s.blend, visible: s.visible,
+    xform: s.xform ? {...s.xform} : null
+  }));
+  undoStack.push({ svgHTML, shapeMeta, svgW, svgH });
+  if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+}
+
+function popUndo() {
+  if (undoStack.length === 0) { toast('NOTHING TO UNDO'); return; }
+  const state = undoStack.pop();
+  if (nodeEditActive) exitNodeEdit();
+  clearHandles();
+  selectedIdx = -1; selectedSet.clear();
+
+  const ns = 'http://www.w3.org/2000/svg';
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(state.svgHTML, 'image/svg+xml');
+  const restoredSVG = document.importNode(doc.documentElement, true);
+  restoredSVG.style.display = 'block';
+
+  svgCanvas.innerHTML = '';
+  svgCanvas.style.width = state.svgW + 'px';
+  svgCanvas.style.height = state.svgH + 'px';
+  svgDoc = restoredSVG;
+  svgCanvas.appendChild(svgDoc);
+  svgDoc.addEventListener('pointerdown', e => { if (e.target === svgDoc) selectShape(-1); });
+
+  // Rebuild shapes array from restored SVG children (g elements = shapes)
+  shapes = [];
+  const children = [...svgDoc.children].filter(el =>
+    el.tagName === 'g' && !['__handles__','__handles_fixed__','__node_handles__'].includes(el.id)
+  );
+  children.forEach((el, i) => {
+    const meta = state.shapeMeta[i] || {};
+    const fill = meta.fill || el.getAttribute('fill') || el.getAttribute('data-color') || '#888888';
+    const opacity = meta.opacity !== undefined ? meta.opacity : 100;
+    const blend = meta.blend || 'normal';
+    const visible = meta.visible !== false;
+    el.style.opacity = opacity / 100;
+    el.style.mixBlendMode = blend !== 'normal' ? blend : '';
+    el.style.display = visible ? '' : 'none';
+    el.style.cursor = 'pointer';
+    const sh = { el, fill, opacity, blend, visible };
+    if (meta.xform) sh.xform = {...meta.xform};
+    shapes.push(sh);
+  });
+
+  wireShapeHandlers();
+  renderShapeList(); updatePropsPanel();
+  document.getElementById('btn-export-svg').disabled = false;
+  document.getElementById('btn-export-png').disabled = false;
+  document.getElementById('empty-state').style.display = shapes.length ? 'none' : '';
+  toast('UNDO · ' + undoStack.length + ' left');
+}
+let ellipseDraw = null;
+
+const viewport = document.getElementById('viewport');
+const canvasArea = document.getElementById('canvas-area');
+const svgCanvas = document.getElementById('svg-canvas');
+
+// ═══════════════════════════════════════════════════
+// PRESETS
+// ═══════════════════════════════════════════════════
+const PRESETS = {
+  draft:    { colors:12, resolution:4,  simplify:2.0, smooth:1, minblob:20, edge:1 },
+  balanced: { colors:24, resolution:8,  simplify:1.0, smooth:2, minblob:8,  edge:3 },
+  detailed: { colors:48, resolution:13, simplify:0.4, smooth:3, minblob:4,  edge:5 },
+  ultra:    { colors:80, resolution:16, simplify:0.2, smooth:4, minblob:2,  edge:7 },
+};
+document.querySelectorAll('[data-preset]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    const p = PRESETS[btn.dataset.preset];
+    setSlider('sl-colors',    'v-colors',    p.colors);
+    setSlider('sl-resolution','v-resolution',p.resolution);
+    setSlider('sl-simplify',  'v-simplify',  p.simplify);
+    setSlider('sl-smooth',    'v-smooth',    p.smooth);
+    setSlider('sl-minblob',   'v-minblob',   p.minblob);
+    setSlider('sl-edge',      'v-edge',      p.edge);
+  });
+});
+function setSlider(id, vid, val) {
+  const sl = document.getElementById(id);
+  sl.value = val;
+  document.getElementById(vid).textContent = val;
+}
+
+// ═══════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+// ═══════════════════════════════════════════════════
+// ZOOM + PAN
+// ═══════════════════════════════════════════════════
+function applyTransform() {
+  viewport.style.transform = `translate(calc(-50% + ${panX}px), calc(-50% + ${panY}px)) scale(${zoomLevel})`;
+  document.getElementById('hud-zoom').textContent = Math.round(zoomLevel * 100) + '%';
+}
+function centerView() { panX = 0; panY = 0; applyTransform(); }
+
+canvasArea.addEventListener('wheel', e => {
+  e.preventDefault();
+  const oldZ = zoomLevel;
+  const factor = e.deltaY > 0 ? 0.92 : 1 / 0.92;
+  const newZ = Math.max(0.05, Math.min(16, oldZ * factor));
+  const rect = canvasArea.getBoundingClientRect();
+  const cx = e.clientX - (rect.left + rect.width / 2);
+  const cy = e.clientY - (rect.top  + rect.height / 2);
+  panX += cx * (1 - newZ / oldZ);
+  panY += cy * (1 - newZ / oldZ);
+  zoomLevel = newZ;
+  applyTransform();
+}, { passive: false });
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if ((e.key === 'z' || e.key === 'Z') && (e.ctrlKey || e.metaKey) && !e.shiftKey) { e.preventDefault(); popUndo(); return; }
+  if ((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey) && e.shiftKey) { e.preventDefault(); if (selectedIdx >= 0) breakApart(selectedIdx); return; }
+  if (e.key === '0' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); zoomLevel = 1; centerView(); toast('ZOOM 100%'); }
+  if (e.key === '=' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); zoomLevel = Math.min(16, zoomLevel * 1.25); applyTransform(); }
+  if (e.key === '-' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); zoomLevel = Math.max(0.05, zoomLevel * 0.8); applyTransform(); }
+  if ((e.key === 'a' || e.key === 'A') && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    selectedSet = new Set(shapes.map((_,i) => i));
+    selectedIdx = shapes.length - 1;
+    renderShapeList(); updatePropsPanel(); drawMultiSelBox();
+    toast('ALL SELECTED — ' + shapes.length);
+  }
+  if (e.key === 'Delete' || e.key === 'Backspace') {
+    if (drawTool === 'select' && selectedSet.size > 0) {
+      pushUndo();
+      const toDelete = [...selectedSet].sort((a,b) => b-a);
+      toDelete.forEach(i => { if(shapes[i]) { shapes[i].el.remove(); shapes.splice(i,1); } });
+      selectedSet.clear(); selectedIdx = -1;
+      wireShapeHandlers(); renderShapeList(); updatePropsPanel(); clearHandles();
+      toast('DELETED ' + toDelete.length);
+    }
+  }
+  if (e.key === 'Escape') {
+    if (nodeEditActive) { exitNodeEdit(); return; }
+    cancelPen(); selectShape(-1); setDrawTool('select');
+  }
+  if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (e.key === 'v' || e.key === 'V') setDrawTool('select');
+    if (e.key === 'r' || e.key === 'R') setDrawTool('rect');
+    if (e.key === 'e' || e.key === 'E') setDrawTool('ellipse');
+    if (e.key === 'p' || e.key === 'P') setDrawTool('pen');
+  }
+});
+
+async function pasteFromClipboard() {
+  try {
+    const items = await navigator.clipboard.read();
+    for (const item of items) {
+      const imgType = item.types.find(t => t.startsWith('image/'));
+      if (imgType) { const blob = await item.getType(imgType); loadImageFromBlob(blob); return; }
+    }
+    toast('NO IMAGE IN CLIPBOARD');
+  } catch(e) { toast('PASTE: ' + (e.message || 'permission denied')); }
+}
+
+document.addEventListener('paste', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type.startsWith('image/')) {
+      e.preventDefault();
+      const blob = item.getAsFile();
+      if (blob) loadImageFromBlob(blob);
+      return;
+    }
+  }
+});
+
+applyTransform();
+
+// ═══════════════════════════════════════════════════
+// DRAW TOOLS
+// ═══════════════════════════════════════════════════
+function setDrawTool(tool) {
+  drawTool = tool;
+  document.querySelectorAll('.draw-tool-btn').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
+  canvasArea.className = canvasArea.className.replace(/tool-\w+/g, '').trim();
+  if (tool !== 'select') canvasArea.classList.add('tool-' + tool);
+  if (tool !== 'pen') cancelPen();
+}
+document.querySelectorAll('.draw-tool-btn').forEach(b => b.addEventListener('click', () => setDrawTool(b.dataset.tool)));
+
+document.getElementById('draw-color-preview').addEventListener('click', () => document.getElementById('draw-color-native').click());
+document.getElementById('draw-color-native').addEventListener('input', function() {
+  drawColor = this.value;
+  document.getElementById('draw-color-preview').style.background = this.value;
+  document.getElementById('draw-color-hex').value = this.value.toUpperCase();
+});
+document.getElementById('draw-color-hex').addEventListener('change', function() {
+  let v = this.value.trim();
+  if (!v.startsWith('#')) v = '#' + v;
+  if (/^#[0-9a-fA-F]{6}$/.test(v)) {
+    drawColor = v;
+    document.getElementById('draw-color-native').value = v;
+    document.getElementById('draw-color-preview').style.background = v;
+  }
+});
+
+function clientToSVG(cx, cy) {
+  if (!svgDoc) return { x: 0, y: 0 };
+  const rect = svgDoc.getBoundingClientRect();
+  const svgW = parseInt(svgDoc.getAttribute('width'));
+  const svgH = parseInt(svgDoc.getAttribute('height'));
+  return { x: (cx - rect.left) * (svgW / rect.width), y: (cy - rect.top) * (svgH / rect.height) };
+}
+
+function ensureSVG() {
+  if (svgDoc) return;
+  const W = 800, H = 600;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('xmlns', ns);
+  svg.setAttribute('width', W); svg.setAttribute('height', H);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.style.display = 'block';
+  svgCanvas.innerHTML = '';
+  svgCanvas.style.width = W + 'px'; svgCanvas.style.height = H + 'px';
+  svgDoc = svg;
+  svgCanvas.appendChild(svg);
+  svgDoc.addEventListener('pointerdown', e => { if (e.target === svgDoc) selectShape(-1); });
+  fitToView(W, H);
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('btn-export-svg').disabled = false;
+  document.getElementById('btn-export-png').disabled = false;
+}
+
+function addDrawnShape(el) {
+  pushUndo();
+  el.style.cursor = 'pointer';
+  shapes.push({ el, fill: drawColor, opacity: 100, blend: 'normal', visible: true });
+  wireShapeHandlers();
+  renderShapeList();
+  selectShape(shapes.length - 1);
+  setDrawTool('select');
+}
+
+// Rect draw
+function startRectDraw(cx, cy) {
+  ensureSVG();
+  const pt = clientToSVG(cx, cy);
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = document.createElementNS(ns, 'rect');
+  el.setAttribute('x', pt.x); el.setAttribute('y', pt.y);
+  el.setAttribute('width', 0); el.setAttribute('height', 0);
+  el.setAttribute('fill', drawColor); el.setAttribute('stroke', 'none');
+  svgDoc.appendChild(el);
+  rectDraw = { el, ox: pt.x, oy: pt.y };
+  drawInProgress = true;
+}
+function updateRectDraw(cx, cy) {
+  if (!rectDraw) return;
+  const pt = clientToSVG(cx, cy);
+  rectDraw.el.setAttribute('x', Math.min(pt.x, rectDraw.ox));
+  rectDraw.el.setAttribute('y', Math.min(pt.y, rectDraw.oy));
+  rectDraw.el.setAttribute('width', Math.abs(pt.x - rectDraw.ox));
+  rectDraw.el.setAttribute('height', Math.abs(pt.y - rectDraw.oy));
+}
+function finishRectDraw() {
+  if (!rectDraw) return;
+  const w = parseFloat(rectDraw.el.getAttribute('width'));
+  const h = parseFloat(rectDraw.el.getAttribute('height'));
+  if (w < 2 || h < 2) { rectDraw.el.remove(); rectDraw = null; drawInProgress = false; return; }
+  const ns = 'http://www.w3.org/2000/svg';
+  const g = document.createElementNS(ns, 'g');
+  g.setAttribute('fill', drawColor); g.setAttribute('stroke', 'none'); g.setAttribute('data-color', drawColor);
+  rectDraw.el.remove(); g.appendChild(rectDraw.el);
+  svgDoc.appendChild(g); rectDraw = null; drawInProgress = false;
+  addDrawnShape(g);
+}
+
+// Ellipse draw
+function startEllipseDraw(cx, cy) {
+  ensureSVG();
+  const pt = clientToSVG(cx, cy);
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = document.createElementNS(ns, 'ellipse');
+  el.setAttribute('cx', pt.x); el.setAttribute('cy', pt.y);
+  el.setAttribute('rx', 0); el.setAttribute('ry', 0);
+  el.setAttribute('fill', drawColor); el.setAttribute('stroke', 'none');
+  svgDoc.appendChild(el);
+  ellipseDraw = { el, ox: pt.x, oy: pt.y };
+  drawInProgress = true;
+}
+function updateEllipseDraw(cx, cy) {
+  if (!ellipseDraw) return;
+  const pt = clientToSVG(cx, cy);
+  ellipseDraw.el.setAttribute('cx', (pt.x + ellipseDraw.ox) / 2);
+  ellipseDraw.el.setAttribute('cy', (pt.y + ellipseDraw.oy) / 2);
+  ellipseDraw.el.setAttribute('rx', Math.abs(pt.x - ellipseDraw.ox) / 2);
+  ellipseDraw.el.setAttribute('ry', Math.abs(pt.y - ellipseDraw.oy) / 2);
+}
+function finishEllipseDraw() {
+  if (!ellipseDraw) return;
+  if (parseFloat(ellipseDraw.el.getAttribute('rx')) < 2) { ellipseDraw.el.remove(); ellipseDraw = null; drawInProgress = false; return; }
+  const ns = 'http://www.w3.org/2000/svg';
+  const g = document.createElementNS(ns, 'g');
+  g.setAttribute('fill', drawColor); g.setAttribute('stroke', 'none'); g.setAttribute('data-color', drawColor);
+  ellipseDraw.el.remove(); g.appendChild(ellipseDraw.el);
+  svgDoc.appendChild(g); ellipseDraw = null; drawInProgress = false;
+  addDrawnShape(g);
+}
+
+// Pen draw
+function cancelPen() {
+  penPoints = []; drawInProgress = false;
+  if (penPreviewLine) { penPreviewLine.remove(); penPreviewLine = null; }
+  if (drawPreviewEl) { drawPreviewEl.remove(); drawPreviewEl = null; }
+  svgDoc?.querySelectorAll('.__pen_dot__').forEach(d => d.remove());
+}
+function startPenPoint(cx, cy) {
+  ensureSVG();
+  penPoints.push(clientToSVG(cx, cy));
+  drawInProgress = true;
+  updatePenPreview(null, null);
+}
+function updatePenPreview(cx, cy) {
+  if (!svgDoc || !penPoints.length) return;
+  const ns = 'http://www.w3.org/2000/svg';
+  const pts = [...penPoints];
+  if (cx !== null) pts.push(clientToSVG(cx, cy));
+  const pointsStr = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  if (!penPreviewLine) {
+    penPreviewLine = document.createElementNS(ns, 'polyline');
+    penPreviewLine.setAttribute('fill', 'none');
+    penPreviewLine.setAttribute('stroke', drawColor);
+    penPreviewLine.setAttribute('stroke-width', '1.5');
+    penPreviewLine.setAttribute('stroke-dasharray', '5,3');
+    penPreviewLine.setAttribute('pointer-events', 'none');
+    svgDoc.appendChild(penPreviewLine);
+  }
+  penPreviewLine.setAttribute('points', pointsStr);
+  if (penPoints.length >= 3) {
+    const d = penPoints.map((p,i) => (i===0?'M':'L')+p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ') + 'Z';
+    if (!drawPreviewEl) {
+      drawPreviewEl = document.createElementNS(ns, 'path');
+      drawPreviewEl.setAttribute('stroke', 'none');
+      drawPreviewEl.setAttribute('pointer-events', 'none');
+      drawPreviewEl.style.opacity = '0.35';
+      svgDoc.insertBefore(drawPreviewEl, penPreviewLine);
+    }
+    drawPreviewEl.setAttribute('fill', drawColor);
+    drawPreviewEl.setAttribute('d', d);
+  }
+  svgDoc.querySelectorAll('.__pen_dot__').forEach(d => d.remove());
+  penPoints.forEach(p => {
+    const c = document.createElementNS(ns, 'circle');
+    c.setAttribute('cx', p.x); c.setAttribute('cy', p.y);
+    c.setAttribute('r', 3 / zoomLevel);
+    c.setAttribute('fill', '#fff'); c.setAttribute('stroke', drawColor);
+    c.setAttribute('stroke-width', 1.5 / zoomLevel);
+    c.setAttribute('pointer-events', 'none');
+    c.classList.add('__pen_dot__');
+    svgDoc.appendChild(c);
+  });
+}
+function closePen() {
+  if (penPoints.length < 3) { cancelPen(); return; }
+  const d = penPoints.map((p,i) => (i===0?'M':'L')+p.x.toFixed(2)+','+p.y.toFixed(2)).join(' ')+'Z';
+  const ns = 'http://www.w3.org/2000/svg';
+  const g = document.createElementNS(ns, 'g');
+  g.setAttribute('fill', drawColor); g.setAttribute('stroke', 'none'); g.setAttribute('data-color', drawColor);
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', d);
+  g.appendChild(path);
+  cancelPen();
+  svgDoc.appendChild(g);
+  addDrawnShape(g);
+}
+
+canvasArea.addEventListener('pointerdown', e => {
+  if (e.button === 1 || (e.button === 0 && e.altKey)) {
+    e.preventDefault();
+    canvasArea.setPointerCapture(e.pointerId);
+    isPanning = true;
+    panStart = { x: e.clientX - panX, y: e.clientY - panY };
+    canvasArea.style.cursor = 'grabbing';
+    return;
+  }
+  if (e.button !== 0) return;
+  if (drawTool === 'rect') { canvasArea.setPointerCapture(e.pointerId); startRectDraw(e.clientX, e.clientY); }
+  if (drawTool === 'ellipse') { canvasArea.setPointerCapture(e.pointerId); startEllipseDraw(e.clientX, e.clientY); }
+});
+canvasArea.addEventListener('pointermove', e => {
+  if (isPanning && panStart) { panX = e.clientX - panStart.x; panY = e.clientY - panStart.y; applyTransform(); return; }
+  if (drawTool === 'rect' && drawInProgress) updateRectDraw(e.clientX, e.clientY);
+  if (drawTool === 'ellipse' && drawInProgress) updateEllipseDraw(e.clientX, e.clientY);
+  if (drawTool === 'pen' && penPoints.length > 0) updatePenPreview(e.clientX, e.clientY);
+});
+canvasArea.addEventListener('pointerup', e => {
+  if (isPanning) { isPanning = false; panStart = null; canvasArea.style.cursor = ''; return; }
+  if (drawTool === 'rect' && drawInProgress) finishRectDraw();
+  if (drawTool === 'ellipse' && drawInProgress) finishEllipseDraw();
+});
+svgCanvas.addEventListener('click', e => { if (drawTool !== 'pen') return; e.stopPropagation(); startPenPoint(e.clientX, e.clientY); });
+svgCanvas.addEventListener('dblclick', e => {
+  if (drawTool !== 'pen') return;
+  e.stopPropagation();
+  if (penPoints.length > 1) penPoints.pop();
+  closePen();
+});
+
+// ═══════════════════════════════════════════════════
+// FILE INPUT / DROP
+// ═══════════════════════════════════════════════════
+const uploadZone = document.getElementById('upload-zone');
+const fileInput = document.getElementById('file-input');
+const dropOverlay = document.getElementById('drop-overlay');
+
+uploadZone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', e => { if (e.target.files[0]) loadImage(e.target.files[0]); });
+document.getElementById('btn-paste').addEventListener('click', pasteFromClipboard);
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault(); uploadZone.classList.remove('dragover');
+  const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/') && !f.type.includes('svg') && !f.name.endsWith('.svg'));
+  if (f) loadImage(f);
+});
+document.addEventListener('dragover', e => { e.preventDefault(); dropOverlay.classList.add('visible'); });
+document.addEventListener('dragleave', e => { if (e.relatedTarget === null) dropOverlay.classList.remove('visible'); });
+document.addEventListener('drop', e => {
+  e.preventDefault(); dropOverlay.classList.remove('visible');
+  const files = [...(e.dataTransfer?.files || [])];
+  const rasterFile = files.find(f => f.type.startsWith('image/') && !f.type.includes('svg') && !f.name.endsWith('.svg'));
+  if (rasterFile) loadImage(rasterFile);
+});
+
+function loadImage(file) {
+  if (!file.type.startsWith('image/')) { toast('NOT AN IMAGE'); return; }
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => { URL.revokeObjectURL(url); sourceImg = img; onImageLoaded(img); };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('LOAD ERROR'); };
+  img.src = url;
+}
+function loadImageFromBlob(blob) {
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  img.onload = () => { URL.revokeObjectURL(url); sourceImg = img; onImageLoaded(img); };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('PASTE ERROR'); };
+  img.src = url;
+}
+function onImageLoaded(img) {
+  document.getElementById('btn-vectorize').disabled = false;
+  document.getElementById('btn-clear').disabled = false;
+  document.getElementById('hud-size').textContent = img.width + '×' + img.height;
+  showSourcePreview(img);
+  toast('IMAGE LOADED · ' + img.width + '×' + img.height);
+}
+
+function showSourcePreview(img) {
+  const W = img.width, H = img.height;
+  const tmpCanvas = document.createElement('canvas');
+  tmpCanvas.width = W; tmpCanvas.height = H;
+  tmpCanvas.getContext('2d').drawImage(img, 0, 0);
+  const dataURL = tmpCanvas.toDataURL('image/png');
+  const ns = 'http://www.w3.org/2000/svg';
+  if (!svgDoc) {
+    // No canvas yet — create one sized to the image
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('xmlns', ns);
+    svg.setAttribute('width', W); svg.setAttribute('height', H);
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.style.display = 'block';
+    svgCanvas.innerHTML = ''; svgCanvas.style.width = W + 'px'; svgCanvas.style.height = H + 'px';
+    svgDoc = svg; svgCanvas.appendChild(svg);
+    svgDoc.addEventListener('pointerdown', e => { if (e.target === svgDoc) selectShape(-1); });
+  } else {
+    // Canvas already exists — never shrink it, just remove old preview
+    svgDoc.getElementById('__source_preview__')?.remove();
+  }
+  const imgEl = document.createElementNS(ns, 'image');
+  imgEl.setAttribute('id', '__source_preview__');
+  imgEl.setAttribute('href', dataURL);
+  imgEl.setAttribute('x', 0); imgEl.setAttribute('y', 0);
+  imgEl.setAttribute('width', W); imgEl.setAttribute('height', H);
+  imgEl.setAttribute('pointer-events', 'none');
+  imgEl.style.opacity = '0.55';
+  svgDoc.insertBefore(imgEl, svgDoc.firstChild);
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('btn-export-svg').disabled = false;
+  document.getElementById('btn-export-png').disabled = false;
+  fitToView(W, H);
+}
+
+// ═══════════════════════════════════════════════════
+// ██  CORE VECTORIZER — ENHANCED PIPELINE  ██
+// ═══════════════════════════════════════════════════
+
+// ── 1. k-means quantization (much better than median cut for detail) ──
+function kmeansQuantize(pixels, k, iters = 12) {
+  const stride = 4;
+  // Sample up to 6000 pixels
+  const step = Math.max(1, Math.floor(pixels.length / (stride * 6000)));
+  const samples = [];
+  for (let i = 0; i < pixels.length; i += stride * step) {
+    if (pixels[i + 3] < 64) continue;
+    samples.push([pixels[i], pixels[i+1], pixels[i+2]]);
+  }
+  if (samples.length < k) k = Math.max(1, samples.length);
+
+  // Init centers using k-means++ for better spread
+  const centers = [samples[Math.floor(Math.random() * samples.length)]];
+  while (centers.length < k) {
+    const dists = samples.map(s => {
+      let minD = Infinity;
+      centers.forEach(c => {
+        const d = (s[0]-c[0])**2 + (s[1]-c[1])**2 + (s[2]-c[2])**2;
+        if (d < minD) minD = d;
+      });
+      return minD;
+    });
+    const total = dists.reduce((a,b) => a+b, 0);
+    let r = Math.random() * total;
+    for (let i = 0; i < dists.length; i++) {
+      r -= dists[i];
+      if (r <= 0) { centers.push(samples[i]); break; }
+    }
+    if (centers.length < k) centers.push(samples[samples.length - 1]);
+  }
+
+  let assignments = new Int32Array(samples.length);
+  for (let iter = 0; iter < iters; iter++) {
+    // Assign
+    let changed = false;
+    for (let i = 0; i < samples.length; i++) {
+      const [r, g, b] = samples[i];
+      let best = 0, bestD = Infinity;
+      for (let c = 0; c < centers.length; c++) {
+        const d = (r-centers[c][0])**2 + (g-centers[c][1])**2 + (b-centers[c][2])**2;
+        if (d < bestD) { bestD = d; best = c; }
+      }
+      if (assignments[i] !== best) { assignments[i] = best; changed = true; }
+    }
+    if (!changed && iter > 2) break;
+    // Recompute centers
+    const sums = centers.map(() => [0,0,0,0]);
+    for (let i = 0; i < samples.length; i++) {
+      const c = assignments[i];
+      sums[c][0] += samples[i][0];
+      sums[c][1] += samples[i][1];
+      sums[c][2] += samples[i][2];
+      sums[c][3]++;
+    }
+    for (let c = 0; c < centers.length; c++) {
+      if (sums[c][3] > 0) {
+        centers[c] = [sums[c][0]/sums[c][3], sums[c][1]/sums[c][3], sums[c][2]/sums[c][3]];
+      }
+    }
+  }
+  return centers.map(c => [Math.round(c[0]), Math.round(c[1]), Math.round(c[2])]);
+}
+
+// ── 2. Nearest color in perceptual (weighted) space ──
+function nearestColor(r, g, b, palette) {
+  let best = 0, bestD = Infinity;
+  for (let i = 0; i < palette.length; i++) {
+    const [pr, pg, pb] = palette[i];
+    // Weighted euclidean — human eye is more sensitive to green
+    const d = 2*(r-pr)**2 + 4*(g-pg)**2 + 3*(b-pb)**2;
+    if (d < bestD) { bestD = d; best = i; }
+  }
+  return best;
+}
+
+// ── 3. Edge-preserving blur (approximated bilateral) ──
+function bilateralBlur(pixels, W, H, radius, sigmaColor) {
+  if (radius === 0) return pixels;
+  const out = new Uint8ClampedArray(pixels.length);
+  const stride = 4;
+  const sigSq = sigmaColor * sigmaColor;
+
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const ci = (y * W + x) * stride;
+      if (pixels[ci + 3] < 64) { out[ci] = pixels[ci]; out[ci+1] = pixels[ci+1]; out[ci+2] = pixels[ci+2]; out[ci+3] = pixels[ci+3]; continue; }
+      let sr = 0, sg = 0, sb = 0, sw = 0;
+      for (let dy = -radius; dy <= radius; dy++) {
+        for (let dx = -radius; dx <= radius; dx++) {
+          const nx = Math.max(0, Math.min(W-1, x+dx));
+          const ny = Math.max(0, Math.min(H-1, y+dy));
+          const ni = (ny * W + nx) * stride;
+          if (pixels[ni+3] < 64) continue;
+          const spatialW = Math.exp(-(dx*dx + dy*dy) / (2 * radius * radius));
+          const dr = pixels[ni] - pixels[ci], dg = pixels[ni+1] - pixels[ci+1], db = pixels[ni+2] - pixels[ci+2];
+          const colorW = Math.exp(-(dr*dr + dg*dg + db*db) / (2 * sigSq));
+          const w = spatialW * colorW;
+          sr += pixels[ni] * w; sg += pixels[ni+1] * w; sb += pixels[ni+2] * w;
+          sw += w;
+        }
+      }
+      out[ci]   = sw > 0 ? Math.round(sr/sw) : pixels[ci];
+      out[ci+1] = sw > 0 ? Math.round(sg/sw) : pixels[ci+1];
+      out[ci+2] = sw > 0 ? Math.round(sb/sw) : pixels[ci+2];
+      out[ci+3] = pixels[ci+3];
+    }
+  }
+  return out;
+}
+
+// ── 4. Color map with tolerance-based merge ──
+function buildColorMap(pixels, W, H, palette, toleranceMerge) {
+  const colorMap = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    const p = i * 4;
+    if (pixels[p + 3] < 64) { colorMap[i] = 255; continue; }
+    colorMap[i] = nearestColor(pixels[p], pixels[p+1], pixels[p+2], palette);
+  }
+
+  // Tolerance merge: remap similar palette colors to one (consolidates near-duplicate colors)
+  if (toleranceMerge) {
+    const remap = palette.map((_, i) => i);
+    const thresh = 800; // color distance threshold
+    for (let i = 0; i < palette.length; i++) {
+      for (let j = i+1; j < palette.length; j++) {
+        if (remap[j] !== j) continue; // already remapped
+        const [r1,g1,b1] = palette[i];
+        const [r2,g2,b2] = palette[j];
+        const d = (r1-r2)**2 + (g1-g2)**2 + (b1-b2)**2;
+        if (d < thresh) remap[j] = remap[i]; // merge j into i
+      }
+    }
+    for (let i = 0; i < W * H; i++) {
+      if (colorMap[i] !== 255) colorMap[i] = remap[colorMap[i]];
+    }
+  }
+
+  return colorMap;
+}
+
+// ── 5. Stack-order flood fill (returns blobs sorted by area, large first) ──
+function floodFillBlobs(colorMap, W, H, minBlobPixels) {
+  const visited = new Uint8Array(W * H);
+  const blobs = [];
+
+  for (let start = 0; start < W * H; start++) {
+    if (visited[start] || colorMap[start] === 255) { visited[start] = 1; continue; }
+    const ci = colorMap[start];
+    const stack = [start];
+    const blobPixels = [];
+    visited[start] = 1;
+    while (stack.length) {
+      const p = stack.pop();
+      blobPixels.push(p);
+      const px = p % W, py = (p / W) | 0;
+      if (px > 0   && !visited[p-1]   && colorMap[p-1]   === ci) { visited[p-1]=1;   stack.push(p-1);   }
+      if (px < W-1 && !visited[p+1]   && colorMap[p+1]   === ci) { visited[p+1]=1;   stack.push(p+1);   }
+      if (py > 0   && !visited[p-W]   && colorMap[p-W]   === ci) { visited[p-W]=1;   stack.push(p-W);   }
+      if (py < H-1 && !visited[p+W]   && colorMap[p+W]   === ci) { visited[p+W]=1;   stack.push(p+W);   }
+    }
+    if (blobPixels.length >= minBlobPixels) {
+      blobs.push({ colorIdx: ci, pixels: blobPixels, area: blobPixels.length });
+    }
+  }
+  // Sort large blobs first (they become background layers)
+  blobs.sort((a, b) => b.area - a.area);
+  return blobs;
+}
+
+// ── 6. Marching squares contour — much more accurate than Moore-neighbor ──
+function marchingSquaresContour(pixSet, W, H) {
+  // Build a binary grid (1=in blob, 0=outside), with 1-pixel padding
+  const GW = W + 2, GH = H + 2;
+  const grid = new Uint8Array(GW * GH);
+  pixSet.forEach(p => {
+    const px = p % W, py = (p / W) | 0;
+    grid[(py+1)*GW + (px+1)] = 1;
+  });
+
+  // March squares: collect edge segments, then assemble into polylines
+  // Each 2x2 square produces 0, 1, or 2 edge segments
+  const segments = [];
+  for (let gy = 0; gy < GH-1; gy++) {
+    for (let gx = 0; gx < GW-1; gx++) {
+      const a = grid[gy*GW + gx];
+      const b = grid[gy*GW + (gx+1)];
+      const c = grid[(gy+1)*GW + gx];
+      const d = grid[(gy+1)*GW + (gx+1)];
+      const idx = (a<<3)|(b<<2)|(d<<1)|c; // marching squares index
+
+      // Midpoints of edges
+      const x0 = gx - 1, y0 = gy - 1; // adjust for padding
+      const top    = [x0 + 0.5, y0];
+      const right  = [x0 + 1,   y0 + 0.5];
+      const bottom = [x0 + 0.5, y0 + 1];
+      const left   = [x0,       y0 + 0.5];
+
+      switch (idx) {
+        case 1:  segments.push([bottom, left]);   break;
+        case 2:  segments.push([right,  bottom]); break;
+        case 3:  segments.push([right,  left]);   break;
+        case 4:  segments.push([top,    right]);  break;
+        case 5:  segments.push([top,    right]); segments.push([bottom, left]); break;
+        case 6:  segments.push([top,    bottom]); break;
+        case 7:  segments.push([top,    left]);   break;
+        case 8:  segments.push([left,   top]);    break;
+        case 9:  segments.push([bottom, top]);    break;
+        case 10: segments.push([left,   bottom]); segments.push([top, right]); break;
+        case 11: segments.push([right,  top]);    break;
+        case 12: segments.push([left,   right]);  break;
+        case 13: segments.push([bottom, right]);  break;
+        case 14: segments.push([left,   bottom]); break;
+        // 0 and 15: no edges
+      }
+    }
+  }
+
+  if (segments.length === 0) return null;
+
+  // Chain segments into polylines
+  const chains = chainSegments(segments);
+  return chains;
+}
+
+// Chain raw edge segments into continuous polylines
+function chainSegments(segments) {
+  // Build map from endpoint → segment index
+  const ptKey = p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+  const startMap = new Map();
+  const endMap = new Map();
+
+  segments.forEach((seg, i) => {
+    const sk = ptKey(seg[0]);
+    const ek = ptKey(seg[1]);
+    if (!startMap.has(sk)) startMap.set(sk, []);
+    if (!endMap.has(ek)) endMap.set(ek, []);
+    startMap.get(sk).push(i);
+    endMap.get(ek).push(i);
+  });
+
+  const used = new Uint8Array(segments.length);
+  const chains = [];
+
+  for (let si = 0; si < segments.length; si++) {
+    if (used[si]) continue;
+    used[si] = 1;
+    const chain = [...segments[si]];
+
+    // Extend forward
+    let attempts = 0;
+    while (attempts++ < segments.length) {
+      const lastKey = ptKey(chain[chain.length - 1]);
+      const nexts = startMap.get(lastKey) || [];
+      let found = false;
+      for (const ni of nexts) {
+        if (!used[ni]) {
+          used[ni] = 1;
+          chain.push(segments[ni][1]);
+          found = true;
+          break;
+        }
+      }
+      if (!found) {
+        // Try reverse direction
+        const nextsR = endMap.get(lastKey) || [];
+        for (const ni of nextsR) {
+          if (!used[ni]) {
+            used[ni] = 1;
+            chain.push(segments[ni][0]);
+            found = true;
+            break;
+          }
+        }
+      }
+      if (!found) break;
+    }
+
+    if (chain.length >= 3) chains.push(chain);
+  }
+  return chains;
+}
+
+// ── 7. Douglas-Peucker simplification ──
+function douglasPeucker(pts, eps) {
+  if (pts.length <= 2) return pts;
+  const [ax, ay] = pts[0];
+  const [bx, by] = pts[pts.length-1];
+  const dx = bx - ax, dy = by - ay;
+  const len = Math.sqrt(dx*dx + dy*dy);
+  let maxD = 0, maxI = 0;
+  for (let i = 1; i < pts.length-1; i++) {
+    const [px, py] = pts[i];
+    let d;
+    if (len < 0.001) {
+      d = Math.sqrt((px-ax)**2 + (py-ay)**2);
+    } else {
+      d = Math.abs(dy*(px-ax) - dx*(py-ay)) / len;
+    }
+    if (d > maxD) { maxD = d; maxI = i; }
+  }
+  if (maxD <= eps) return [pts[0], pts[pts.length-1]];
+  const left  = douglasPeucker(pts.slice(0, maxI+1), eps);
+  const right = douglasPeucker(pts.slice(maxI), eps);
+  return [...left.slice(0,-1), ...right];
+}
+
+// ── 8. Corner detection — decide which points are corners vs smooth ──
+function detectCorners(pts, threshold) {
+  const n = pts.length;
+  const corners = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const prev = pts[(i - 1 + n) % n];
+    const cur  = pts[i];
+    const next = pts[(i + 1) % n];
+    // Angle between incoming and outgoing vectors
+    const dx1 = cur[0] - prev[0], dy1 = cur[1] - prev[1];
+    const dx2 = next[0] - cur[0], dy2 = next[1] - cur[1];
+    const len1 = Math.sqrt(dx1*dx1+dy1*dy1);
+    const len2 = Math.sqrt(dx2*dx2+dy2*dy2);
+    if (len1 < 0.001 || len2 < 0.001) { corners[i] = 1; continue; }
+    const dot = (dx1*dx2 + dy1*dy2) / (len1*len2);
+    const angle = Math.acos(Math.max(-1, Math.min(1, dot)));
+    if (angle > threshold) corners[i] = 1;
+  }
+  return corners;
+}
+
+// ── 9. Build smooth bezier path with corner awareness ──
+function buildPath(pts, tension, scaleX, scaleY, simplifyEps) {
+  if (pts.length < 3) return null;
+
+  // Scale to image coordinates
+  const scaled = pts.map(([x, y]) => [x * scaleX, y * scaleY]);
+
+  // Simplify
+  const simplified = simplifyEps > 0.05 ? douglasPeucker(scaled, simplifyEps) : scaled;
+  if (simplified.length < 3) return null;
+
+  const n = simplified.length;
+  const cornerThreshold = Math.PI * 0.45; // ~81 degrees
+  const isCorner = detectCorners(simplified, cornerThreshold);
+
+  if (tension < 0.02) return polyPath(simplified);
+
+  // Catmull-Rom → cubic bezier, respecting corners
+  let d = `M${simplified[0][0].toFixed(2)},${simplified[0][1].toFixed(2)}`;
+
+  for (let i = 0; i < n; i++) {
+    const i0 = (i - 1 + n) % n;
+    const i1 = i;
+    const i2 = (i + 1) % n;
+    const i3 = (i + 2) % n;
+
+    const p0 = simplified[i0], p1 = simplified[i1], p2 = simplified[i2], p3 = simplified[i3];
+
+    // At corners, use linear segments
+    if (isCorner[i2]) {
+      d += `L${p2[0].toFixed(2)},${p2[1].toFixed(2)}`;
+      continue;
+    }
+
+    // Catmull-Rom to cubic bezier
+    const t = tension;
+    const cp1x = p1[0] + (p2[0] - p0[0]) * t;
+    const cp1y = p1[1] + (p2[1] - p0[1]) * t;
+    const cp2x = p2[0] - (p3[0] - p1[0]) * t;
+    const cp2y = p2[1] - (p3[1] - p1[1]) * t;
+
+    d += `C${cp1x.toFixed(2)},${cp1y.toFixed(2)} ${cp2x.toFixed(2)},${cp2y.toFixed(2)} ${p2[0].toFixed(2)},${p2[1].toFixed(2)}`;
+  }
+
+  return d + 'Z';
+}
+
+function polyPath(pts) {
+  return 'M' + pts.map(([x,y]) => x.toFixed(2)+','+y.toFixed(2)).join('L') + 'Z';
+}
+
+function rgbToHex(r, g, b) {
+  return '#' + [r,g,b].map(v => Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+}
+
+function setProgress(pct, label) {
+  const wrap = document.getElementById('progress-wrap');
+  const fill = document.getElementById('progress-bar-fill');
+  const lbl  = document.getElementById('progress-label');
+  wrap.style.display = pct < 100 ? 'block' : 'none';
+  fill.style.width = pct + '%';
+  if (label) lbl.textContent = label;
+}
+
+// ═══════════════════════════════════════════════════
+// MAIN VECTORIZE FUNCTION
+// ═══════════════════════════════════════════════════
+function vectorize() {
+  if (!sourceImg) return;
+  svgDoc?.getElementById('__source_preview__')?.remove();
+
+  const numColors = parseInt(document.getElementById('sl-colors').value);
+  const resLevel  = parseInt(document.getElementById('sl-resolution').value);
+  const smoothAmt = parseInt(document.getElementById('sl-smooth').value);
+  const simplify  = parseFloat(document.getElementById('sl-simplify').value);
+  const minBlobPx = parseInt(document.getElementById('sl-minblob').value);
+  const edgeEnh   = parseInt(document.getElementById('sl-edge').value);
+  const stackLayers = document.getElementById('stack-layers').checked;
+  const tolMerge    = document.getElementById('tol-merge').checked;
+  const superSample = document.getElementById('supersample').checked;
+
+  // Resolution: 1=200px, 16=3200px (200 + level*200)
+  const maxDim = 200 + resLevel * 200; // up to 3400px at max
+  const aspect = sourceImg.width / sourceImg.height;
+  let W, H;
+  if (aspect >= 1) { W = Math.min(sourceImg.width, maxDim); H = Math.max(1, Math.round(W / aspect)); }
+  else             { H = Math.min(sourceImg.height, maxDim); W = Math.max(1, Math.round(H * aspect)); }
+
+  setProgress(2, 'Preparing canvas…');
+
+  const off = document.createElement('canvas');
+  off.width = W; off.height = H;
+  const ctx = off.getContext('2d');
+
+  if (superSample) {
+    // Draw at 2x then downsample with averaging for higher quality
+    const ss = document.createElement('canvas');
+    ss.width = W*2; ss.height = H*2;
+    const ssctx = ss.getContext('2d');
+    ssctx.imageSmoothingEnabled = true;
+    ssctx.imageSmoothingQuality = 'high';
+    ssctx.drawImage(sourceImg, 0, 0, W*2, H*2);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(ss, 0, 0, W, H);
+  } else {
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(sourceImg, 0, 0, W, H);
+  }
+
+  setTimeout(() => {
+    let rawData = ctx.getImageData(0, 0, W, H);
+    let pixels = rawData.data;
+
+    setProgress(8, 'Edge-preserving blur…');
+
+    // Bilateral blur — preserves edges while smoothing noise
+    const blurRadius = smoothAmt > 0 ? Math.min(4, Math.ceil(smoothAmt * 0.5)) : 0;
+    const sigmaColor = 30 + smoothAmt * 8;
+    pixels = bilateralBlur(pixels, W, H, blurRadius, sigmaColor);
+
+    // Edge enhancement: sharpen slightly after bilateral
+    if (edgeEnh > 0) {
+      const sharpened = sharpenEdges(pixels, W, H, edgeEnh / 10);
+      pixels = sharpened;
+    }
+
+    setProgress(20, 'k-means color quantization…');
+
+    setTimeout(() => {
+      const palette = kmeansQuantize(pixels, numColors, 14);
+
+      setProgress(38, 'Building color map…');
+
+      setTimeout(() => {
+        const minBlob = Math.max(2, Math.floor(W * H * (minBlobPx / 10000)));
+        const colorMap = buildColorMap(pixels, W, H, palette, tolMerge);
+
+        setProgress(48, 'Flood-fill blobs…');
+
+        setTimeout(() => {
+          const blobs = floodFillBlobs(colorMap, W, H, minBlob);
+
+          setProgress(58, 'Tracing contours (marching squares)…');
+
+          setTimeout(() => {
+            const scaleX = sourceImg.width  / W;
+            const scaleY = sourceImg.height / H;
+            const tension = Math.min(0.5, smoothAmt * 0.05);
+
+            // Group blobs by color
+            const colorPaths = palette.map(() => []);
+
+            blobs.forEach(blob => {
+              const pixSet = new Set(blob.pixels);
+              const chains = marchingSquaresContour(pixSet, W, H);
+              if (!chains) return;
+
+              // Find the longest chain (outer boundary)
+              chains.sort((a, b) => b.length - a.length);
+              const longest = chains[0];
+
+              const d = buildPath(longest, tension, scaleX, scaleY, simplify);
+              if (d) colorPaths[blob.colorIdx].push({ d, area: blob.area });
+            });
+
+            setProgress(80, 'Building SVG…');
+
+            setTimeout(() => {
+              buildSVGDoc(sourceImg.width, sourceImg.height, palette, colorPaths, stackLayers);
+              const total = colorPaths.reduce((s, a) => s + a.length, 0);
+              setProgress(100);
+              toast('VECTORIZED — ' + palette.length + ' colors · ' + total + ' paths · ' + W + '×' + H + 'px');
+              document.getElementById('btn-export-svg').disabled = false;
+              document.getElementById('btn-export-png').disabled = false;
+            }, 10);
+          }, 10);
+        }, 10);
+      }, 10);
+    }, 10);
+  }, 10);
+}
+
+// Unsharp mask / edge sharpening
+function sharpenEdges(pixels, W, H, amount) {
+  // Simple laplacian sharpening
+  const out = new Uint8ClampedArray(pixels.length);
+  const stride = 4;
+  const k = amount * 1.5; // sharpening kernel strength
+
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const ci = (y * W + x) * stride;
+      if (pixels[ci+3] < 64) { out[ci]=pixels[ci];out[ci+1]=pixels[ci+1];out[ci+2]=pixels[ci+2];out[ci+3]=pixels[ci+3]; continue; }
+      for (let ch = 0; ch < 3; ch++) {
+        const c = pixels[ci+ch];
+        const n  = y > 0   ? pixels[((y-1)*W+x)*stride+ch] : c;
+        const s  = y < H-1 ? pixels[((y+1)*W+x)*stride+ch] : c;
+        const ww = x > 0   ? pixels[(y*W+x-1)*stride+ch]   : c;
+        const e  = x < W-1 ? pixels[(y*W+x+1)*stride+ch]   : c;
+        const lap = c - 0.25*(n+s+ww+e);
+        out[ci+ch] = Math.max(0, Math.min(255, Math.round(c + k * lap)));
+      }
+      out[ci+3] = pixels[ci+3];
+    }
+  }
+  return out;
+}
+
+function buildSVGDoc(W, H, palette, colorPaths, stackLayers) {
+  pushUndo();
+
+  const ns = 'http://www.w3.org/2000/svg';
+
+  // Build new color entries from this vectorization
+  const colorEntries = palette.map((rgb, i) => ({
+    rgb, i,
+    paths: colorPaths[i] || [],
+    totalArea: (colorPaths[i] || []).reduce((s, p) => s + p.area, 0)
+  })).filter(e => e.paths.length > 0);
+
+  if (stackLayers) {
+    colorEntries.sort((a, b) => b.totalArea - a.totalArea);
+  }
+
+  // If there's an existing canvas, append to it (expand if needed)
+  if (svgDoc) {
+    const existingW = parseInt(svgDoc.getAttribute('width'));
+    const existingH = parseInt(svgDoc.getAttribute('height'));
+    // Expand canvas if new image is larger
+    const newW = Math.max(existingW, W);
+    const newH = Math.max(existingH, H);
+    if (newW !== existingW || newH !== existingH) {
+      svgDoc.setAttribute('width', newW); svgDoc.setAttribute('height', newH);
+      svgDoc.setAttribute('viewBox', `0 0 ${newW} ${newH}`);
+      svgCanvas.style.width = newW + 'px'; svgCanvas.style.height = newH + 'px';
+    }
+    colorEntries.forEach(entry => {
+      const hex = rgbToHex(...entry.rgb);
+      const g = document.createElementNS(ns, 'g');
+      g.setAttribute('fill', hex); g.setAttribute('stroke', 'none'); g.setAttribute('data-color', hex);
+      entry.paths.forEach(({ d }) => {
+        const path = document.createElementNS(ns, 'path');
+        path.setAttribute('d', d);
+        g.appendChild(path);
+      });
+      svgDoc.appendChild(g);
+      shapes.push({ el: g, fill: hex, opacity: 100, blend: 'normal', visible: true });
+    });
+  } else {
+    // No existing canvas — create fresh
+    selectedIdx = -1;
+    selectedSet.clear();
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('xmlns', ns);
+    svg.setAttribute('width', W); svg.setAttribute('height', H);
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.style.display = 'block';
+    colorEntries.forEach(entry => {
+      const hex = rgbToHex(...entry.rgb);
+      const g = document.createElementNS(ns, 'g');
+      g.setAttribute('fill', hex); g.setAttribute('stroke', 'none'); g.setAttribute('data-color', hex);
+      entry.paths.forEach(({ d }) => {
+        const path = document.createElementNS(ns, 'path');
+        path.setAttribute('d', d);
+        g.appendChild(path);
+      });
+      svg.appendChild(g);
+      shapes.push({ el: g, fill: hex, opacity: 100, blend: 'normal', visible: true });
+    });
+    svgCanvas.innerHTML = '';
+    svgCanvas.style.width = W + 'px'; svgCanvas.style.height = H + 'px';
+    svgDoc = svg;
+    svgCanvas.appendChild(svg);
+    svgDoc.addEventListener('pointerdown', e => { if (e.target === svgDoc) selectShape(-1); });
+  }
+
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('btn-export-svg').disabled = false;
+  document.getElementById('btn-export-png').disabled = false;
+  wireShapeHandlers();
+  renderShapeList();
+  updatePropsPanel();
+  fitToView(parseInt(svgDoc.getAttribute('width')), parseInt(svgDoc.getAttribute('height')));
+}
+
+function fitToView(W, H) {
+  const vw = canvasArea.clientWidth - 40;
+  const vh = canvasArea.clientHeight - 40;
+  zoomLevel = Math.min(vw/W, vh/H, 1);
+  panX = 0; panY = 0;
+  applyTransform();
+}
+
+// ═══════════════════════════════════════════════════
+// TRANSFORM SYSTEM
+// ═══════════════════════════════════════════════════
+function getXform(sh) {
+  if (!sh.xform) sh.xform = { tx:0, ty:0, angle:0, sx:1, sy:1 };
+  return sh.xform;
+}
+function applyXform(sh) {
+  const xf = getXform(sh);
+  if (!sh.origBBox) {
+    const saved = sh.el.getAttribute('transform');
+    sh.el.removeAttribute('transform');
+    try { sh.origBBox = sh.el.getBBox(); } catch(e) { sh.origBBox = {x:0,y:0,width:100,height:100}; }
+    if (saved) sh.el.setAttribute('transform', saved);
+  }
+  const bb = sh.origBBox;
+  const cx = bb.x + bb.width / 2, cy = bb.y + bb.height / 2;
+  sh.el.setAttribute('transform',
+    `translate(${(cx+xf.tx).toFixed(3)},${(cy+xf.ty).toFixed(3)}) ` +
+    `rotate(${xf.angle.toFixed(3)}) ` +
+    `scale(${xf.sx.toFixed(4)},${xf.sy.toFixed(4)}) ` +
+    `translate(${(-cx).toFixed(3)},${(-cy).toFixed(3)})`
+  );
+}
+
+function clearHandles() {
+  if (!svgDoc) return;
+  svgDoc.getElementById('__handles__')?.remove();
+  svgDoc.getElementById('__handles_fixed__')?.remove();
+  if (!nodeEditActive) clearNodeHandles();
+}
+
+function drawHandles(idx) {
+  clearHandles();
+  if (idx < 0 || !shapes[idx] || !svgDoc) return;
+  const sh = shapes[idx];
+  if (!sh.origBBox) {
+    const saved = sh.el.getAttribute('transform');
+    sh.el.removeAttribute('transform');
+    try { sh.origBBox = sh.el.getBBox(); } catch(e) { return; }
+    if (saved) sh.el.setAttribute('transform', saved);
+  }
+  const bbox = sh.origBBox;
+  if (!bbox || bbox.width === 0) return;
+  const xf = getXform(sh);
+  const ns = 'http://www.w3.org/2000/svg';
+  const bcx = bbox.x + bbox.width/2, bcy = bbox.y + bbox.height/2;
+  const shapeTransform =
+    `translate(${(bcx+xf.tx).toFixed(3)},${(bcy+xf.ty).toFixed(3)}) ` +
+    `rotate(${xf.angle.toFixed(3)}) ` +
+    `scale(${xf.sx.toFixed(4)},${xf.sy.toFixed(4)}) ` +
+    `translate(${(-bcx).toFixed(3)},${(-bcy).toFixed(3)})`;
+  const hr = Math.max(4, 6/zoomLevel);
+  const sw = Math.max(0.5, 1.5/zoomLevel);
+
+  const gScaled = document.createElementNS(ns, 'g');
+  gScaled.id = '__handles__';
+  gScaled.setAttribute('transform', shapeTransform);
+  const selR = document.createElementNS(ns, 'rect');
+  selR.setAttribute('x', bbox.x); selR.setAttribute('y', bbox.y);
+  selR.setAttribute('width', bbox.width); selR.setAttribute('height', bbox.height);
+  selR.setAttribute('fill', 'none'); selR.setAttribute('stroke', '#e8460a');
+  selR.setAttribute('stroke-width', sw/Math.max(Math.abs(xf.sx),Math.abs(xf.sy)));
+  selR.setAttribute('stroke-dasharray', `${6/zoomLevel},${3/zoomLevel}`);
+  selR.setAttribute('pointer-events', 'none');
+  gScaled.appendChild(selR);
+  svgDoc.appendChild(gScaled);
+
+  const gFixed = document.createElementNS(ns, 'g');
+  gFixed.id = '__handles_fixed__';
+  const ang = xf.angle * Math.PI / 180;
+  const cosA = Math.cos(ang), sinA = Math.sin(ang);
+  function transformPt(lx, ly) {
+    const dx = (lx - bcx)*xf.sx, dy = (ly - bcy)*xf.sy;
+    return { x: cosA*dx - sinA*dy + bcx + xf.tx, y: sinA*dx + cosA*dy + bcy + xf.ty };
+  }
+  const x = bbox.x, y = bbox.y, w = bbox.width, h = bbox.height;
+  const handleDefs = [
+    {id:'nw',lx:x,     ly:y,     cursor:'nwse-resize'},{id:'n', lx:x+w/2,ly:y,     cursor:'ns-resize'},
+    {id:'ne',lx:x+w,   ly:y,     cursor:'nesw-resize'},{id:'e', lx:x+w,  ly:y+h/2, cursor:'ew-resize'},
+    {id:'se',lx:x+w,   ly:y+h,   cursor:'nwse-resize'},{id:'s', lx:x+w/2,ly:y+h,   cursor:'ns-resize'},
+    {id:'sw',lx:x,     ly:y+h,   cursor:'nesw-resize'},{id:'w', lx:x,    ly:y+h/2, cursor:'ew-resize'},
+  ];
+  handleDefs.forEach(hdef => {
+    const p = transformPt(hdef.lx, hdef.ly);
+    const sq = document.createElementNS(ns, 'rect');
+    sq.setAttribute('x', p.x-hr); sq.setAttribute('y', p.y-hr);
+    sq.setAttribute('width', hr*2); sq.setAttribute('height', hr*2);
+    sq.setAttribute('rx', hr*0.4);
+    sq.setAttribute('fill', '#ffffff'); sq.setAttribute('stroke', '#e8460a');
+    sq.setAttribute('stroke-width', sw);
+    sq.style.cursor = hdef.cursor;
+    sq.dataset.handleType = 'scale'; sq.dataset.handleId = hdef.id;
+    gFixed.appendChild(sq);
+  });
+  const topCenter = transformPt(x+w/2, y);
+  const rotOffset = 22/zoomLevel;
+  const rotPt = { x: topCenter.x - sinA*rotOffset, y: topCenter.y - cosA*rotOffset };
+  const rotLine = document.createElementNS(ns, 'line');
+  rotLine.setAttribute('x1', topCenter.x); rotLine.setAttribute('y1', topCenter.y);
+  rotLine.setAttribute('x2', rotPt.x);     rotLine.setAttribute('y2', rotPt.y);
+  rotLine.setAttribute('stroke', '#e8460a'); rotLine.setAttribute('stroke-width', sw);
+  rotLine.setAttribute('pointer-events', 'none');
+  gFixed.appendChild(rotLine);
+  const rotHandle = document.createElementNS(ns, 'circle');
+  rotHandle.setAttribute('cx', rotPt.x); rotHandle.setAttribute('cy', rotPt.y);
+  rotHandle.setAttribute('r', hr); rotHandle.setAttribute('fill', '#e8460a');
+  rotHandle.setAttribute('stroke', '#fff'); rotHandle.setAttribute('stroke-width', sw);
+  rotHandle.style.cursor = 'crosshair'; rotHandle.dataset.handleType = 'rotate';
+  gFixed.appendChild(rotHandle);
+  svgDoc.appendChild(gFixed);
+  wireHandleEvents(gFixed, idx, bbox);
+}
+
+function wireHandleEvents(g, idx, bbox) {
+  const sh = shapes[idx];
+  const xf = getXform(sh);
+  g.querySelectorAll('[data-handle-type="scale"]').forEach(sq => {
+    sq.addEventListener('pointerdown', e => {
+      e.stopPropagation(); e.preventDefault();
+      sq.setPointerCapture(e.pointerId);
+      pushUndo();
+      const hid = sq.dataset.handleId;
+      const startClient = { x: e.clientX, y: e.clientY };
+      const startXf = { ...xf };
+      const origW = bbox.width, origH = bbox.height;
+      const onMove = ev => {
+        const dx = (ev.clientX - startClient.x)/zoomLevel;
+        const dy = (ev.clientY - startClient.y)/zoomLevel;
+        const ar = hid.includes('e'), al = hid.includes('w');
+        const ab = hid.includes('s'), at = hid.includes('n');
+        let dsx=0,dsy=0,dtx=0,dty=0;
+        if (ar) dsx  =  dx/origW; if (al) { dsx=-dx/origW; dtx=dx/2; }
+        if (ab) dsy  =  dy/origH; if (at) { dsy=-dy/origH; dty=dy/2; }
+        xf.sx = Math.max(0.05, startXf.sx + dsx);
+        xf.sy = Math.max(0.05, startXf.sy + dsy);
+        xf.tx = startXf.tx + dtx; xf.ty = startXf.ty + dty;
+        applyXform(sh); drawHandles(idx);
+      };
+      const onUp = () => { document.removeEventListener('pointermove', onMove); document.removeEventListener('pointerup', onUp); };
+      document.addEventListener('pointermove', onMove); document.addEventListener('pointerup', onUp);
+    });
+  });
+  const rotH = g.querySelector('[data-handle-type="rotate"]');
+  if (rotH) {
+    rotH.addEventListener('pointerdown', e => {
+      e.stopPropagation(); e.preventDefault();
+      rotH.setPointerCapture(e.pointerId);
+      pushUndo();
+      const svgRect = svgDoc.getBoundingClientRect();
+      const scaleF  = svgRect.width / parseInt(svgDoc.getAttribute('width'));
+      const bb = sh.origBBox || bbox;
+      const screenCx = svgRect.left + (bb.x + bb.width/2 + xf.tx) * scaleF;
+      const screenCy = svgRect.top  + (bb.y + bb.height/2 + xf.ty) * scaleF;
+      const startAngle = xf.angle;
+      const startMouseAngle = Math.atan2(e.clientY - screenCy, e.clientX - screenCx) * 180/Math.PI;
+      const onMove = ev => {
+        xf.angle = startAngle + (Math.atan2(ev.clientY - screenCy, ev.clientX - screenCx) * 180/Math.PI - startMouseAngle);
+        applyXform(sh); drawHandles(idx);
+      };
+      const onUp = () => { document.removeEventListener('pointermove', onMove); document.removeEventListener('pointerup', onUp); };
+      document.addEventListener('pointermove', onMove); document.addEventListener('pointerup', onUp);
+    });
+  }
+}
+
+function wireShapeHandlers() {
+  if (!svgDoc) return;
+
+  // Clean up previous delegated listeners
+  if (svgDoc._delegatedDown) svgDoc.removeEventListener('pointerdown', svgDoc._delegatedDown);
+  if (svgDoc._delegatedDbl)  svgDoc.removeEventListener('dblclick',    svgDoc._delegatedDbl);
+
+  shapes.forEach((sh, i) => {
+    // Clone to strip old listeners
+    const fresh = sh.el.cloneNode(true);
+    sh.el.replaceWith(fresh);
+    sh.el = fresh;
+
+    // pointer-events: visibleFill — hits ONLY on filled pixels, not the bounding box.
+    // This is the key: overlapping shapes only respond when you click their actual color.
+    fresh.style.pointerEvents = 'visibleFill';
+    fresh.querySelectorAll('path,rect,ellipse,circle,polygon,polyline').forEach(p => {
+      p.style.pointerEvents = 'visibleFill';
+    });
+    fresh.style.cursor = 'move';
+
+    fresh.addEventListener('dblclick', e => {
+      if (drawTool !== 'select') return;
+      e.stopPropagation();
+      enterNodeEdit(i);
+    });
+
+    fresh.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || drawTool !== 'select') return;
+      e.stopPropagation(); // prevents svgDoc fallthrough
+      fresh.setPointerCapture(e.pointerId);
+
+      selectShape(i, e.shiftKey || e.metaKey);
+
+      const toMove = [...selectedSet].map(idx => ({
+        sh: shapes[idx],
+        startXf: { ...getXform(shapes[idx]) }
+      }));
+      const startX = e.clientX, startY = e.clientY;
+      let hasMoved = false;
+
+      const onMove = ev => {
+        const dx = (ev.clientX - startX) / zoomLevel;
+        const dy = (ev.clientY - startY) / zoomLevel;
+        if (!hasMoved && Math.hypot(dx, dy) < 2) return;
+        if (!hasMoved) { pushUndo(); hasMoved = true; }
+        toMove.forEach(({ sh: s, startXf }) => {
+          const xf = getXform(s);
+          xf.tx = startXf.tx + dx;
+          xf.ty = startXf.ty + dy;
+          applyXform(s);
+        });
+        if (selectedSet.size === 1) drawHandles(selectedIdx);
+        else drawMultiSelBox();
+      };
+      const onUp = () => {
+        fresh.removeEventListener('pointermove', onMove);
+        fresh.removeEventListener('pointerup', onUp);
+      };
+      fresh.addEventListener('pointermove', onMove);
+      fresh.addEventListener('pointerup', onUp);
+    });
+  });
+
+  // SVG background: deselect + rubber-band when clicking empty space
+  svgDoc._delegatedDown = e => {
+    if (e.button !== 0 || drawTool !== 'select') return;
+    // Only fires if no shape above caught it (they stopPropagation)
+    selectShape(-1);
+    const ns = 'http://www.w3.org/2000/svg';
+    const startPt = clientToSVG(e.clientX, e.clientY);
+    svgDoc.setPointerCapture(e.pointerId);
+    const bandEl = document.createElementNS(ns, 'rect');
+    bandEl.setAttribute('fill', 'rgba(232,70,10,0.08)');
+    bandEl.setAttribute('stroke', '#e8460a');
+    bandEl.setAttribute('stroke-width', Math.max(0.5, 1 / zoomLevel));
+    bandEl.setAttribute('stroke-dasharray', `${4/zoomLevel},${2/zoomLevel}`);
+    bandEl.setAttribute('pointer-events', 'none');
+    svgDoc.appendChild(bandEl);
+    let didMove = false;
+    const onMove = ev => {
+      const cur = clientToSVG(ev.clientX, ev.clientY);
+      bandEl.setAttribute('x', Math.min(startPt.x, cur.x));
+      bandEl.setAttribute('y', Math.min(startPt.y, cur.y));
+      bandEl.setAttribute('width',  Math.abs(cur.x - startPt.x));
+      bandEl.setAttribute('height', Math.abs(cur.y - startPt.y));
+      didMove = true;
+    };
+    const onUp = ev => {
+      svgDoc.removeEventListener('pointermove', onMove);
+      svgDoc.removeEventListener('pointerup', onUp);
+      bandEl.remove();
+      if (!didMove) return;
+      const cur = clientToSVG(ev.clientX, ev.clientY);
+      const bx0 = Math.min(startPt.x, cur.x), by0 = Math.min(startPt.y, cur.y);
+      const bx1 = bx0 + Math.abs(cur.x - startPt.x), by1 = by0 + Math.abs(cur.y - startPt.y);
+      const caught = new Set();
+      shapes.forEach((sh, i) => {
+        try {
+          const bb = sh.el.getBBox();
+          if (bb.x < bx1 && bb.x + bb.width > bx0 && bb.y < by1 && bb.y + bb.height > by0) caught.add(i);
+        } catch(_) {}
+      });
+      if (caught.size === 0) return;
+      selectedSet = caught; selectedIdx = [...caught].at(-1);
+      renderShapeList(); updatePropsPanel();
+      if (caught.size === 1) drawHandles(selectedIdx); else drawMultiSelBox();
+      toast(caught.size + ' SELECTED');
+    };
+    svgDoc.addEventListener('pointermove', onMove);
+    svgDoc.addEventListener('pointerup', onUp);
+  };
+
+  svgDoc._delegatedDbl = e => {
+    if (drawTool !== 'select') return;
+    // Only fires on empty space (shapes stopPropagation their own dblclick)
+  };
+
+  svgDoc.addEventListener('pointerdown', svgDoc._delegatedDown);
+  svgDoc.addEventListener('dblclick',    svgDoc._delegatedDbl);
+}
+
+function selectShape(idx, additive) {
+  if (nodeEditActive && idx !== nodeEditShapeIdx) exitNodeEdit();
+  if (idx < 0) { selectedIdx = -1; selectedSet.clear(); }
+  else if (additive) {
+    if (selectedSet.has(idx)) { selectedSet.delete(idx); selectedIdx = selectedSet.size > 0 ? [...selectedSet].at(-1) : -1; }
+    else { selectedSet.add(idx); selectedIdx = idx; }
+  } else { selectedIdx = idx; selectedSet = new Set([idx]); }
+  renderShapeList(); updatePropsPanel(); clearHandles();
+  if (selectedSet.size === 1 && drawTool === 'select') drawHandles(selectedIdx);
+  else if (selectedSet.size > 1) drawMultiSelBox();
+}
+
+function drawMultiSelBox() {
+  clearHandles();
+  if (selectedSet.size < 2 || !svgDoc) return;
+  let minX=Infinity, minY=Infinity, maxX=-Infinity, maxY=-Infinity;
+  selectedSet.forEach(i => {
+    if (!shapes[i]) return;
+    try { const bb=shapes[i].el.getBBox(); minX=Math.min(minX,bb.x); minY=Math.min(minY,bb.y); maxX=Math.max(maxX,bb.x+bb.width); maxY=Math.max(maxY,bb.y+bb.height); } catch(e){}
+  });
+  if (!isFinite(minX)) return;
+  const ns='http://www.w3.org/2000/svg', g=document.createElementNS(ns,'g'); g.id='__handles__';
+  const sw=Math.max(0.5,1.5/zoomLevel), r=document.createElementNS(ns,'rect');
+  r.setAttribute('x',minX-3); r.setAttribute('y',minY-3);
+  r.setAttribute('width',maxX-minX+6); r.setAttribute('height',maxY-minY+6);
+  r.setAttribute('fill','none'); r.setAttribute('stroke','#e8460a');
+  r.setAttribute('stroke-width',sw); r.setAttribute('stroke-dasharray',`${5/zoomLevel},${3/zoomLevel}`);
+  r.setAttribute('pointer-events','none');
+  g.appendChild(r); svgDoc.appendChild(g);
+}
+
+// ═══════════════════════════════════════════════════
+// PROPERTIES PANEL
+// ═══════════════════════════════════════════════════
+function updatePropsPanel() {
+  const panel = document.getElementById('props-panel');
+  const noSel = document.getElementById('no-selection');
+  const label = document.getElementById('multi-sel-label');
+  const fillRow = document.getElementById('fill-row');
+  if (selectedSet.size === 0) { panel.style.display='none'; noSel.style.display='block'; label.textContent=''; return; }
+  panel.style.display='block'; noSel.style.display='none';
+  if (selectedSet.size > 1) {
+    label.textContent = selectedSet.size + ' selected';
+    fillRow.style.display='none'; document.getElementById('multi-fill-row').style.display='';
+  } else {
+    label.textContent=''; fillRow.style.display=''; document.getElementById('multi-fill-row').style.display='none';
+    const sh = shapes[selectedIdx]; if (!sh) return;
+    document.getElementById('fill-preview').style.background = sh.fill;
+    document.getElementById('fill-hex').value = sh.fill.toUpperCase();
+    document.getElementById('fill-color-native').value = sh.fill;
+    document.getElementById('sl-opacity').value = sh.opacity;
+    document.getElementById('v-opacity').textContent = sh.opacity;
+    document.getElementById('sel-blend').value = sh.blend;
+  }
+  document.getElementById('sl-hue').value = 0; document.getElementById('v-hue').textContent = '0°';
+  document.getElementById('sl-light').value = 0; document.getElementById('v-light').textContent = '0%';
+}
+
+document.getElementById('fill-preview').addEventListener('click', () => document.getElementById('fill-color-native').click());
+document.getElementById('fill-color-native').addEventListener('input', function() { applyFill(this.value); });
+document.getElementById('fill-hex').addEventListener('change', function() {
+  let v = this.value.trim(); if (!v.startsWith('#')) v='#'+v;
+  if (/^#[0-9a-fA-F]{6}$/.test(v)) applyFill(v);
+});
+function applyFill(hex) {
+  if (selectedSet.size === 0) return;
+  pushUndo();
+  const targets = selectedSet.size === 1 ? [selectedIdx] : [...selectedSet];
+  targets.forEach(i => {
+    const sh = shapes[i]; if (!sh) return;
+    sh.fill = hex; sh.el.setAttribute('fill', hex); sh.el.setAttribute('data-color', hex);
+    sh.el.querySelectorAll('[fill]:not([fill="none"])').forEach(c => c.setAttribute('fill', hex));
+  });
+  if (selectedSet.size === 1) {
+    document.getElementById('fill-preview').style.background = hex;
+    document.getElementById('fill-hex').value = hex.toUpperCase();
+    document.getElementById('fill-color-native').value = hex;
+  }
+  renderShapeList();
+}
+document.getElementById('multi-fill-preview').addEventListener('click', () => document.getElementById('multi-fill-native').click());
+document.getElementById('multi-fill-native').addEventListener('input', function() {
+  const hex = this.value;
+  document.getElementById('multi-fill-preview').style.background = hex;
+  document.getElementById('multi-fill-hex').value = hex.toUpperCase();
+  applyFill(hex);
+});
+document.getElementById('multi-fill-hex').addEventListener('change', function() {
+  let v = this.value.trim(); if (!v.startsWith('#')) v='#'+v;
+  if (/^#[0-9a-fA-F]{6}$/.test(v)) { document.getElementById('multi-fill-native').value=v; document.getElementById('multi-fill-preview').style.background=v; applyFill(v); }
+});
+
+function hexToHsl(hex) {
+  let r=parseInt(hex.slice(1,3),16)/255, g=parseInt(hex.slice(3,5),16)/255, b=parseInt(hex.slice(5,7),16)/255;
+  const max=Math.max(r,g,b), min=Math.min(r,g,b), l=(max+min)/2;
+  let h=0, s=0;
+  if(max!==min){const d=max-min; s=l>0.5?d/(2-max-min):d/(max+min); if(max===r) h=(g-b)/d+(g<b?6:0); else if(max===g) h=(b-r)/d+2; else h=(r-g)/d+4; h/=6;}
+  return [h*360, s*100, l*100];
+}
+function hslToHex(h,s,l) {
+  h/=360; s/=100; l/=100;
+  let r,g,b;
+  if(s===0){r=g=b=l;}else{const q=l<0.5?l*(1+s):l+s-l*s,p=2*l-q,hue2rgb=(p,q,t)=>{if(t<0)t+=1;if(t>1)t-=1;if(t<1/6)return p+(q-p)*6*t;if(t<1/2)return q;if(t<2/3)return p+(q-p)*(2/3-t)*6;return p;};r=hue2rgb(p,q,h+1/3);g=hue2rgb(p,q,h);b=hue2rgb(p,q,h-1/3);}
+  return '#'+[r,g,b].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('');
+}
+function shiftHue(hex, deg) { const [h,s,l]=hexToHsl(hex); return hslToHex(((h+deg)%360+360)%360,s,l); }
+function shiftLight(hex, pct) { const [h,s,l]=hexToHsl(hex); return hslToHex(h,s,Math.max(0,Math.min(100,l+pct))); }
+
+document.getElementById('sl-hue').addEventListener('input', function() {
+  const deg=parseInt(this.value); document.getElementById('v-hue').textContent=(deg>=0?'+':'')+deg+'°';
+  selectedSet.forEach(i => { if(shapes[i]) shapes[i].el.style.filter=deg!==0?`hue-rotate(${deg}deg)`:''; });
+});
+document.getElementById('btn-hue-apply').addEventListener('click', () => {
+  const deg=parseInt(document.getElementById('sl-hue').value); if(deg===0) return;
+  pushUndo();
+  selectedSet.forEach(i => {
+    const sh=shapes[i]; if(!sh) return; sh.el.style.filter='';
+    const nf=shiftHue(sh.fill,deg); sh.fill=nf; sh.el.setAttribute('fill',nf); sh.el.setAttribute('data-color',nf);
+    sh.el.querySelectorAll('[fill]:not([fill="none"])').forEach(c=>c.setAttribute('fill',shiftHue(c.getAttribute('fill'),deg)));
+  });
+  document.getElementById('sl-hue').value=0; document.getElementById('v-hue').textContent='0°';
+  renderShapeList(); updatePropsPanel(); toast('HUE SHIFTED');
+});
+document.getElementById('btn-hue-reset').addEventListener('click', () => {
+  document.getElementById('sl-hue').value=0; document.getElementById('v-hue').textContent='0°';
+  selectedSet.forEach(i=>{if(shapes[i]) shapes[i].el.style.filter='';});
+});
+document.getElementById('sl-light').addEventListener('input', function() {
+  const pct=parseInt(this.value); document.getElementById('v-light').textContent=(pct>=0?'+':'')+pct+'%';
+  const b=1+pct/100;
+  selectedSet.forEach(i=>{if(shapes[i]) shapes[i].el.style.filter=pct!==0?`brightness(${b})`:'' ;});
+});
+document.getElementById('btn-light-apply').addEventListener('click', () => {
+  const pct=parseInt(document.getElementById('sl-light').value); if(pct===0) return;
+  pushUndo();
+  selectedSet.forEach(i=>{
+    const sh=shapes[i]; if(!sh) return; sh.el.style.filter='';
+    const nf=shiftLight(sh.fill,pct); sh.fill=nf; sh.el.setAttribute('fill',nf); sh.el.setAttribute('data-color',nf);
+    sh.el.querySelectorAll('[fill]:not([fill="none"])').forEach(c=>c.setAttribute('fill',shiftLight(c.getAttribute('fill'),pct)));
+  });
+  document.getElementById('sl-light').value=0; document.getElementById('v-light').textContent='0%';
+  renderShapeList(); updatePropsPanel(); toast('LIGHTNESS SHIFTED');
+});
+document.getElementById('btn-light-reset').addEventListener('click', () => {
+  document.getElementById('sl-light').value=0; document.getElementById('v-light').textContent='0%';
+  selectedSet.forEach(i=>{if(shapes[i]) shapes[i].el.style.filter='';});
+});
+document.getElementById('sl-opacity').addEventListener('input', function() {
+  const v=parseInt(this.value); document.getElementById('v-opacity').textContent=v;
+  pushUndo();
+  selectedSet.forEach(i=>{if(!shapes[i]) return; shapes[i].opacity=v; shapes[i].el.style.opacity=v/100;});
+});
+document.getElementById('sel-blend').addEventListener('change', function() {
+  const val=this.value;
+  pushUndo();
+  selectedSet.forEach(i=>{if(!shapes[i]) return; shapes[i].blend=val; shapes[i].el.style.mixBlendMode=val==='normal'?'':val;});
+});
+document.getElementById('btn-bring-front').addEventListener('click', () => {
+  if (selectedIdx<0||!svgDoc) return;
+  pushUndo();
+  const sh=shapes[selectedIdx]; svgDoc.appendChild(sh.el); shapes.splice(selectedIdx,1); shapes.push(sh);
+  selectedIdx=shapes.length-1; renderShapeList(); drawHandles(selectedIdx);
+});
+document.getElementById('btn-send-back').addEventListener('click', () => {
+  if (selectedIdx<0||!svgDoc) return;
+  pushUndo();
+  const sh=shapes[selectedIdx]; svgDoc.insertBefore(sh.el, svgDoc.firstChild); shapes.splice(selectedIdx,1); shapes.unshift(sh);
+  selectedIdx=0; renderShapeList(); drawHandles(selectedIdx);
+});
+document.getElementById('btn-del-shape').addEventListener('click', () => { if(selectedIdx>=0) deleteShape(selectedIdx); });
+document.getElementById('btn-break-apart').addEventListener('click', () => { if(selectedIdx>=0) breakApart(selectedIdx); });
+document.getElementById('btn-merge-paths').addEventListener('click', mergePaths);
+
+// ═══════════════════════════════════════════════════
+// MERGE PATHS
+// ═══════════════════════════════════════════════════
+function mergePaths() {
+  if (selectedSet.size < 2) { toast('SELECT 2+ SHAPES TO MERGE'); return; }
+  if (!svgDoc) return;
+  pushUndo();
+  const ns = 'http://www.w3.org/2000/svg';
+  const idxArr = [...selectedSet].sort((a,b) => a-b);
+  const firstSh = shapes[idxArr[0]];
+  const fill = firstSh.fill;
+  const opacity = firstSh.opacity;
+  const blend = firstSh.blend;
+
+  // Collect all path d strings, applying transform baking
+  const allD = [];
+  idxArr.forEach(i => {
+    const sh = shapes[i];
+    const xf = getXform(sh);
+    const paths = sh.el.tagName === 'path' ? [sh.el] : [...sh.el.querySelectorAll('path,rect,ellipse,circle,polygon,polyline')];
+    paths.forEach(p => {
+      let d = null;
+      const tag = p.tagName.toLowerCase();
+      if (tag === 'path') {
+        d = p.getAttribute('d');
+      } else if (tag === 'rect') {
+        const rx = parseFloat(p.getAttribute('x')||0), ry = parseFloat(p.getAttribute('y')||0);
+        const rw = parseFloat(p.getAttribute('width')||0), rh = parseFloat(p.getAttribute('height')||0);
+        d = `M${rx},${ry} L${rx+rw},${ry} L${rx+rw},${ry+rh} L${rx},${ry+rh} Z`;
+      } else if (tag === 'ellipse' || tag === 'circle') {
+        const cx = parseFloat(p.getAttribute('cx')||0), cy = parseFloat(p.getAttribute('cy')||0);
+        const rx2 = parseFloat(p.getAttribute('rx')||p.getAttribute('r')||0);
+        const ry2 = parseFloat(p.getAttribute('ry')||p.getAttribute('r')||0);
+        d = `M${cx-rx2},${cy} C${cx-rx2},${cy-ry2*0.552} ${cx-rx2*0.552},${cy-ry2} ${cx},${cy-ry2} C${cx+rx2*0.552},${cy-ry2} ${cx+rx2},${cy-ry2*0.552} ${cx+rx2},${cy} C${cx+rx2},${cy+ry2*0.552} ${cx+rx2*0.552},${cy+ry2} ${cx},${cy+ry2} C${cx-rx2*0.552},${cy+ry2} ${cx-rx2},${cy+ry2*0.552} ${cx-rx2},${cy} Z`;
+      }
+      if (!d) return;
+
+      // Bake transform into path coords
+      if (xf.tx !== 0 || xf.ty !== 0 || xf.angle !== 0 || xf.sx !== 1 || xf.sy !== 1) {
+        try {
+          // Get the element's BBox for the center of rotation
+          const saved = sh.el.getAttribute('transform');
+          sh.el.removeAttribute('transform');
+          let bb;
+          try { bb = sh.el.getBBox(); } catch(e) { bb = {x:0,y:0,width:100,height:100}; }
+          if (saved) sh.el.setAttribute('transform', saved);
+          const bcx = bb.x + bb.width/2, bcy = bb.y + bb.height/2;
+          const ang = xf.angle * Math.PI/180;
+          const cosA = Math.cos(ang), sinA = Math.sin(ang);
+          const segs = parsePath(d);
+          segs.forEach(s => {
+            if (s.type === 'Z') return;
+            for (let ii = 0; ii < s.args.length-1; ii+=2) {
+              const lx = s.args[ii], ly = s.args[ii+1];
+              const dx2 = (lx - bcx)*xf.sx, dy2 = (ly - bcy)*xf.sy;
+              s.args[ii]   = cosA*dx2 - sinA*dy2 + bcx + xf.tx;
+              s.args[ii+1] = sinA*dx2 + cosA*dy2 + bcy + xf.ty;
+            }
+          });
+          d = segsToD(segs);
+        } catch(e) { /* use raw d */ }
+      }
+      allD.push(d);
+    });
+  });
+
+  if (allD.length === 0) { toast('NOTHING TO MERGE'); return; }
+
+  // Build merged group
+  const g = document.createElementNS(ns,'g');
+  g.setAttribute('fill', fill); g.setAttribute('stroke','none'); g.setAttribute('data-color', fill);
+  g.style.opacity = opacity/100;
+  if (blend !== 'normal') g.style.mixBlendMode = blend;
+  g.style.cursor = 'pointer';
+
+  const mergedPath = document.createElementNS(ns,'path');
+  mergedPath.setAttribute('d', allD.join(' '));
+  g.appendChild(mergedPath);
+
+  // Insert at position of first shape
+  const insertRef = shapes[idxArr[0]].el;
+  svgDoc.insertBefore(g, insertRef);
+
+  // Remove old shapes (reverse order to keep indices stable)
+  [...idxArr].reverse().forEach(i => { shapes[i].el.remove(); shapes.splice(i,1); });
+
+  // Insert merged shape at correct position
+  const insertPos = idxArr[0];
+  shapes.splice(insertPos, 0, {el:g, fill, opacity, blend, visible:true});
+
+  wireShapeHandlers();
+  selectedSet = new Set([insertPos]);
+  selectedIdx = insertPos;
+  renderShapeList(); updatePropsPanel(); drawHandles(insertPos);
+  toast(`MERGED ${allD.length} PATHS`);
+}
+
+// ═══════════════════════════════════════════════════
+// SVG IMPORT
+// ═══════════════════════════════════════════════════
+const svgDropZone = document.getElementById('svg-drop-zone');
+const svgFileInput = document.getElementById('svg-file-input');
+
+svgDropZone.addEventListener('click', () => svgFileInput.click());
+svgFileInput.addEventListener('change', e => { [...e.target.files].forEach(importSVGFile); e.target.value=''; });
+svgDropZone.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); svgDropZone.classList.add('dragover'); });
+svgDropZone.addEventListener('dragleave', () => svgDropZone.classList.remove('dragover'));
+svgDropZone.addEventListener('drop', e => {
+  e.preventDefault(); e.stopPropagation();
+  svgDropZone.classList.remove('dragover');
+  [...e.dataTransfer.files].filter(f => f.type === 'image/svg+xml' || f.name.endsWith('.svg')).forEach(importSVGFile);
+});
+
+// Also intercept global drop for SVGs
+const _origGlobalDrop = document.ondrop;
+document.addEventListener('drop', e => {
+  const files = [...(e.dataTransfer?.files || [])];
+  const svgFiles = files.filter(f => f.type === 'image/svg+xml' || f.name.endsWith('.svg'));
+  if (svgFiles.length > 0) {
+    e.preventDefault();
+    e.stopPropagation();
+    document.getElementById('drop-overlay').classList.remove('visible');
+    svgFiles.forEach(importSVGFile);
+  }
+}, true); // capture phase so it runs before the raster drop
+
+function importSVGFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => importSVGText(e.target.result, file.name);
+  reader.readAsText(file);
+}
+
+function importSVGText(svgText, filename) {
+  ensureSVG();
+  const ns = 'http://www.w3.org/2000/svg';
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(svgText, 'image/svg+xml');
+  const root = doc.documentElement;
+  if (root.tagName !== 'svg') { toast('INVALID SVG'); return; }
+
+  // Inject into hidden DOM so getComputedStyle can resolve CSS class fills
+  const hiddenHost = document.createElement('div');
+  hiddenHost.style.cssText = 'position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;visibility:hidden;pointer-events:none;';
+  // Import the node into the live document
+  const liveRoot = document.importNode(root, true);
+  hiddenHost.appendChild(liveRoot);
+  document.body.appendChild(hiddenHost);
+
+  // Get source viewBox / dimensions to compute scale to current canvas
+  const svgW = parseInt(svgDoc.getAttribute('width')) || 800;
+  const svgH = parseInt(svgDoc.getAttribute('height')) || 600;
+
+  let srcW = parseFloat(liveRoot.getAttribute('width')) || 0;
+  let srcH = parseFloat(liveRoot.getAttribute('height')) || 0;
+  const vb = liveRoot.getAttribute('viewBox');
+  if (vb) {
+    const parts = vb.trim().split(/[\s,]+/).map(Number);
+    if (parts.length >= 4) { srcW = parts[2]; srcH = parts[3]; }
+  }
+  if (!srcW || !srcH) { srcW = svgW; srcH = svgH; }
+
+  const scaleX = svgW / srcW;
+  const scaleY = svgH / srcH;
+
+  // Collect all drawable elements from the live DOM (so getComputedStyle works)
+  const drawables = [...liveRoot.querySelectorAll('path,rect,ellipse,circle,polygon,polyline')];
+
+  if (drawables.length === 0) { document.body.removeChild(hiddenHost); toast('NO PATHS IN SVG'); return; }
+
+  pushUndo();
+  let imported = 0;
+  drawables.forEach(el => {
+    // Resolve fill — try getComputedStyle first (handles CSS classes), then walk attributes
+    function resolveFill(node, stopAt) {
+      // getComputedStyle gives us the fully computed fill including CSS classes
+      try {
+        const cs = window.getComputedStyle(node);
+        const cf = cs.fill || cs.getPropertyValue('fill');
+        if (cf && cf !== 'none' && cf !== '' && cf !== 'rgb(0, 0, 0)' /* default black may be wrong */) {
+          // It's meaningful if it's not just the browser default
+          // We return it and let the normalizer handle the format
+        }
+      } catch(e) {}
+
+      // Walk up the ancestor chain checking presentation attributes and style
+      while (node && node !== stopAt) {
+        let f = null;
+        // Inline style takes priority
+        if (node.style && node.style.fill) f = node.style.fill;
+        // Then presentation attribute
+        if (!f) f = node.getAttribute('fill');
+        if (f && f !== 'inherit' && f !== '') {
+          if (f === 'none') return null;
+          return f;
+        }
+        node = node.parentElement;
+      }
+      // Fall back to getComputedStyle on original element
+      try {
+        const cs = window.getComputedStyle(el);
+        const cf = cs.fill || cs.getPropertyValue('fill');
+        if (cf && cf !== 'none' && cf !== '') return cf;
+      } catch(e) {}
+      return null;
+    }
+
+    let fill = resolveFill(el, liveRoot.parentElement) || '#888888';
+
+    // Skip elements with fill:none (invisible)
+    if (fill === 'none') return;
+
+    // Handle url() gradients/patterns — fall back to gray
+    if (fill.startsWith('url') || fill === 'currentColor') fill = '#888888';
+
+    // Normalize shorthand hex: #rgb → #rrggbb
+    if (/^#[0-9a-fA-F]{3}$/.test(fill)) {
+      fill = '#' + fill[1]+fill[1]+fill[2]+fill[2]+fill[3]+fill[3];
+    }
+    // Bare hex without #
+    if (/^[0-9a-fA-F]{6}$/.test(fill)) fill = '#' + fill;
+
+    // Handle rgb(r,g,b) notation
+    const rgbMatch = fill.match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/i);
+    if (rgbMatch) fill = rgbToHex(parseInt(rgbMatch[1]), parseInt(rgbMatch[2]), parseInt(rgbMatch[3]));
+
+    // Validate — if still not a 6-digit hex, resolve via canvas (handles named colors)
+    if (!/^#[0-9a-fA-F]{6}$/.test(fill)) {
+      try {
+        const tc = document.createElement('canvas'); tc.width=1; tc.height=1;
+        const tx = tc.getContext('2d'); tx.fillStyle = fill; tx.fillRect(0,0,1,1);
+        const id = tx.getImageData(0,0,1,1).data;
+        fill = rgbToHex(id[0],id[1],id[2]);
+      } catch(ex) { fill = '#888888'; }
+    }
+
+    // Convert element to path d string
+    let d = null;
+    const tag = el.tagName.toLowerCase();
+    if (tag === 'path') {
+      d = el.getAttribute('d');
+    } else if (tag === 'rect') {
+      const x=parseFloat(el.getAttribute('x')||0), y=parseFloat(el.getAttribute('y')||0);
+      const w=parseFloat(el.getAttribute('width')||0), h=parseFloat(el.getAttribute('height')||0);
+      if (w===0||h===0) return;
+      d = `M${x},${y} L${x+w},${y} L${x+w},${y+h} L${x},${y+h} Z`;
+    } else if (tag === 'ellipse' || tag === 'circle') {
+      const cx=parseFloat(el.getAttribute('cx')||0), cy=parseFloat(el.getAttribute('cy')||0);
+      const rx=parseFloat(el.getAttribute('rx')||el.getAttribute('r')||0);
+      const ry=parseFloat(el.getAttribute('ry')||el.getAttribute('r')||0);
+      if (rx===0||ry===0) return;
+      const k=0.5523;
+      d = `M${cx-rx},${cy} C${cx-rx},${cy-ry*k} ${cx-rx*k},${cy-ry} ${cx},${cy-ry} C${cx+rx*k},${cy-ry} ${cx+rx},${cy-ry*k} ${cx+rx},${cy} C${cx+rx},${cy+ry*k} ${cx+rx*k},${cy+ry} ${cx},${cy+ry} C${cx-rx*k},${cy+ry} ${cx-rx},${cy+ry*k} ${cx-rx},${cy} Z`;
+    } else if (tag === 'polygon' || tag === 'polyline') {
+      const pts = (el.getAttribute('points')||'').trim().split(/[\s,]+/).map(Number);
+      if (pts.length < 4) return;
+      const pairs = [];
+      for (let i=0;i<pts.length-1;i+=2) pairs.push([pts[i],pts[i+1]]);
+      d = 'M' + pairs.map(p=>p[0]+','+p[1]).join(' L') + (tag==='polygon'?'Z':'');
+    }
+    if (!d) return;
+
+    // Apply inherited transforms and scale to canvas
+    // Gather transform chain (element + ancestors up to liveRoot)
+    let matrix = {a:scaleX, b:0, c:0, d:scaleY, e:0, f:0}; // start with scale
+    const ancestors = [];
+    let node = el;
+    while (node && node !== liveRoot) { ancestors.unshift(node); node = node.parentElement; }
+    ancestors.forEach(n => {
+      const t = n.getAttribute('transform');
+      if (t) matrix = multiplyMatrix(parseTransform(t), matrix);
+    });
+
+    // Apply matrix to path
+    const segs = parsePath(d);
+    segs.forEach(s => {
+      if (s.type === 'Z') return;
+      for (let ii=0;ii<s.args.length-1;ii+=2) {
+        const px=s.args[ii], py=s.args[ii+1];
+        s.args[ii]   = matrix.a*px + matrix.c*py + matrix.e;
+        s.args[ii+1] = matrix.b*px + matrix.d*py + matrix.f;
+      }
+    });
+    d = segsToD(segs);
+
+    const g = document.createElementNS(ns,'g');
+    g.setAttribute('fill', fill); g.setAttribute('stroke','none'); g.setAttribute('data-color', fill);
+    g.style.cursor = 'pointer';
+    const path = document.createElementNS(ns,'path');
+    path.setAttribute('d', d);
+    g.appendChild(path);
+    svgDoc.appendChild(g);
+    shapes.push({el:g, fill, opacity:100, blend:'normal', visible:true});
+    imported++;
+  });
+
+  // Clean up hidden DOM
+  document.body.removeChild(hiddenHost);
+
+  if (imported === 0) { toast('NO IMPORTABLE SHAPES'); return; }
+
+  wireShapeHandlers();
+  renderShapeList(); updatePropsPanel();
+  document.getElementById('btn-export-svg').disabled = false;
+  document.getElementById('btn-export-png').disabled = false;
+  document.getElementById('empty-state').style.display = 'none';
+  toast(`SVG: ${imported} PATH${imported>1?'S':''} IMPORTED`);
+}
+
+// Simple SVG transform parser
+function parseTransform(t) {
+  let m = {a:1,b:0,c:0,d:1,e:0,f:0};
+  if (!t) return m;
+  const ops = t.match(/(matrix|translate|scale|rotate|skewX|skewY)\s*\([^)]*\)/gi) || [];
+  ops.forEach(op => {
+    const name = op.match(/^\w+/)[0].toLowerCase();
+    const nums = (op.match(/\([^)]*\)/)[0].slice(1,-1).trim().split(/[\s,]+/).map(Number));
+    let nm = {a:1,b:0,c:0,d:1,e:0,f:0};
+    if (name==='matrix' && nums.length>=6) {
+      nm = {a:nums[0],b:nums[1],c:nums[2],d:nums[3],e:nums[4],f:nums[5]};
+    } else if (name==='translate') {
+      nm.e = nums[0]||0; nm.f = nums[1]||0;
+    } else if (name==='scale') {
+      nm.a = nums[0]||1; nm.d = nums.length>1?nums[1]:nums[0]||1;
+    } else if (name==='rotate') {
+      const ang=(nums[0]||0)*Math.PI/180, cx=nums[1]||0, cy=nums[2]||0;
+      const co=Math.cos(ang), si=Math.sin(ang);
+      nm = {a:co, b:si, c:-si, d:co, e:cx-cx*co+cy*si, f:cy-cx*si-cy*co};
+    }
+    m = multiplyMatrix(m, nm);
+  });
+  return m;
+}
+function multiplyMatrix(a, b) {
+  return {
+    a: a.a*b.a + a.c*b.b,
+    b: a.b*b.a + a.d*b.b,
+    c: a.a*b.c + a.c*b.d,
+    d: a.b*b.c + a.d*b.d,
+    e: a.a*b.e + a.c*b.f + a.e,
+    f: a.b*b.e + a.d*b.f + a.f,
+  };
+}
+
+function deleteShape(idx) {
+  if (idx<0||!shapes[idx]) return;
+  pushUndo();
+  shapes[idx].el.remove(); shapes.splice(idx,1);
+  const newSet=new Set();
+  selectedSet.forEach(i=>{if(i<idx) newSet.add(i); else if(i>idx) newSet.add(i-1);});
+  selectedSet=newSet; selectedIdx=newSet.size>0?[...newSet].at(-1):-1;
+  clearHandles(); renderShapeList(); updatePropsPanel(); toast('DELETED');
+}
+
+function breakApart(idx) {
+  if (idx<0||!shapes[idx]||!svgDoc) return;
+  const sh=shapes[idx];
+  const paths=[...sh.el.querySelectorAll('path')];
+  if (paths.length<=1) { toast('ALREADY A SINGLE PATH'); return; }
+  pushUndo();
+  const ns='http://www.w3.org/2000/svg';
+  const fill=sh.fill, opacity=sh.opacity, blend=sh.blend;
+  const insertBefore=sh.el.nextSibling;
+  sh.el.remove(); shapes.splice(idx,1);
+  const newShapes=[];
+  paths.forEach(p=>{
+    const g=document.createElementNS(ns,'g');
+    g.setAttribute('fill',fill); g.setAttribute('stroke','none'); g.setAttribute('data-color',fill);
+    g.style.opacity=opacity/100; if(blend!=='normal') g.style.mixBlendMode=blend;
+    g.style.cursor='pointer';
+    const np=document.createElementNS(ns,'path'); np.setAttribute('d',p.getAttribute('d'));
+    g.appendChild(np); svgDoc.insertBefore(g,insertBefore||null);
+    newShapes.push({el:g,fill,opacity,blend,visible:true});
+  });
+  shapes.splice(idx,0,...newShapes);
+  wireShapeHandlers(); selectedIdx=-1; clearHandles(); renderShapeList(); updatePropsPanel();
+  toast(`BROKEN INTO ${newShapes.length} PATHS`);
+}
+
+// ═══════════════════════════════════════════════════
+// SHAPE LIST
+// ═══════════════════════════════════════════════════
+function renderShapeList() {
+  const list=document.getElementById('shape-list');
+  if (!shapes.length) { list.innerHTML='<div style="font-size:8px;color:var(--text);letter-spacing:0.08em;">No shapes yet</div>'; return; }
+  list.innerHTML='';
+  [...shapes].reverse().forEach((sh,revI)=>{
+    const i=shapes.length-1-revI;
+    const item=document.createElement('div');
+    item.className='shape-item'+(i===selectedIdx?' active':selectedSet.has(i)?' in-selection':'');
+    const swatch=document.createElement('div'); swatch.className='shape-swatch'; swatch.style.background=sh.fill; swatch.style.opacity=sh.opacity/100;
+    const name=document.createElement('div'); name.className='shape-name'; name.textContent='shape '+(i+1);
+    const blend=document.createElement('div'); blend.className='shape-blend'; blend.textContent=sh.blend!=='normal'?sh.blend:'';
+    const vis=document.createElement('div'); vis.className='shape-vis'+(sh.visible?'':' hidden'); vis.textContent=sh.visible?'●':'○';
+    vis.addEventListener('click',e=>{e.stopPropagation();sh.visible=!sh.visible;sh.el.style.display=sh.visible?'':'none';vis.className='shape-vis'+(sh.visible?'':' hidden');vis.textContent=sh.visible?'●':'○';});
+    const del=document.createElement('div'); del.className='shape-del'; del.textContent='×';
+    del.addEventListener('click',e=>{e.stopPropagation();deleteShape(i);});
+    item.appendChild(swatch); item.appendChild(name); item.appendChild(blend); item.appendChild(vis); item.appendChild(del);
+    item.addEventListener('click',e=>selectShape(i,e.shiftKey||e.metaKey));
+    list.appendChild(item);
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// BUTTONS & SLIDERS
+// ═══════════════════════════════════════════════════
+document.getElementById('btn-vectorize').addEventListener('click', vectorize);
+document.getElementById('btn-clear').addEventListener('click', () => {
+  undoStack = [];
+  sourceImg=null; shapes=[]; selectedIdx=-1; selectedSet.clear();
+  svgCanvas.innerHTML=''; svgDoc=null;
+  document.getElementById('btn-vectorize').disabled=true;
+  document.getElementById('btn-clear').disabled=true;
+  document.getElementById('btn-export-svg').disabled=true;
+  document.getElementById('btn-export-png').disabled=true;
+  document.getElementById('empty-state').style.display='';
+  document.getElementById('hud-size').textContent='—';
+  renderShapeList(); updatePropsPanel(); toast('CLEARED');
+});
+[['sl-colors','v-colors'],['sl-resolution','v-resolution'],['sl-simplify','v-simplify'],['sl-smooth','v-smooth'],['sl-minblob','v-minblob'],['sl-edge','v-edge']].forEach(([id,vid])=>{
+  document.getElementById(id).addEventListener('input',()=>{ document.getElementById(vid).textContent=document.getElementById(id).value; });
+});
+
+// Background
+function applyBg() { document.getElementById('bg-preview').style.background=bgColor; }
+document.getElementById('bg-preview').addEventListener('click',()=>document.getElementById('bg-color-native').click());
+document.getElementById('bg-color-native').addEventListener('input',function(){bgColor=this.value;document.getElementById('bg-hex').value=this.value.toUpperCase();applyBg();});
+document.getElementById('bg-hex').addEventListener('change',function(){
+  let v=this.value.trim(); if(!v.startsWith('#')) v='#'+v;
+  if(/^#[0-9a-fA-F]{6}$/.test(v)){bgColor=v;document.getElementById('bg-color-native').value=v;document.getElementById('bg-preview').style.background=v;}
+});
+document.getElementById('bg-transparent').addEventListener('change',function(){bgTransparent=this.checked;});
+
+// ═══════════════════════════════════════════════════
+// EXPORT
+// ═══════════════════════════════════════════════════
+document.getElementById('btn-export-svg').addEventListener('click', () => {
+  if (!svgDoc) return;
+  clearHandles();
+  const clone=svgDoc.cloneNode(true);
+  clone.querySelectorAll('#__handles__,#__handles_fixed__,.__pen_dot__,#__source_preview__,#__node_handles__').forEach(e=>e.remove());
+  if (!bgTransparent) {
+    const bgRect=document.createElementNS('http://www.w3.org/2000/svg','rect');
+    bgRect.setAttribute('x','0'); bgRect.setAttribute('y','0');
+    bgRect.setAttribute('width',clone.getAttribute('width')); bgRect.setAttribute('height',clone.getAttribute('height'));
+    bgRect.setAttribute('fill',bgColor); clone.insertBefore(bgRect,clone.firstChild);
+  }
+  const blob=new Blob([new XMLSerializer().serializeToString(clone)],{type:'image/svg+xml'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download='vecta_'+Date.now()+'.svg'; a.click(); URL.revokeObjectURL(url);
+  toast('SVG EXPORTED');
+});
+
+document.getElementById('btn-export-png').addEventListener('click', () => {
+  if (!svgDoc) return;
+  const W=parseInt(svgDoc.getAttribute('width')), H=parseInt(svgDoc.getAttribute('height'));
+  const scale=parseFloat(document.getElementById('png-scale').value);
+  const outW=Math.round(W*scale), outH=Math.round(H*scale);
+  clearHandles();
+  const clone=svgDoc.cloneNode(true);
+  clone.querySelectorAll('#__handles__,#__handles_fixed__,.__pen_dot__,#__source_preview__,#__node_handles__').forEach(e=>e.remove());
+  if (!bgTransparent) {
+    const bgRect=document.createElementNS('http://www.w3.org/2000/svg','rect');
+    bgRect.setAttribute('x','0'); bgRect.setAttribute('y','0');
+    bgRect.setAttribute('width',W); bgRect.setAttribute('height',H);
+    bgRect.setAttribute('fill',bgColor); clone.insertBefore(bgRect,clone.firstChild);
+  }
+  const blob=new Blob([new XMLSerializer().serializeToString(clone)],{type:'image/svg+xml'});
+  const url=URL.createObjectURL(blob);
+  const img=new Image();
+  img.onload=()=>{
+    const cnv=document.createElement('canvas'); cnv.width=outW; cnv.height=outH;
+    const ctx=cnv.getContext('2d');
+    if(!bgTransparent){ctx.fillStyle=bgColor;ctx.fillRect(0,0,outW,outH);}
+    ctx.drawImage(img,0,0,outW,outH); URL.revokeObjectURL(url);
+    const a=document.createElement('a'); a.href=cnv.toDataURL('image/png'); a.download='vecta_'+outW+'x'+outH+'_'+Date.now()+'.png'; a.click();
+    toast('PNG '+outW+'×'+outH+' EXPORTED');
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);toast('PNG ERROR');};
+  img.src=url;
+});
+
+// ═══════════════════════════════════════════════════
+// NODE EDITOR
+// ═══════════════════════════════════════════════════
+function parsePath(d) {
+  const segs=[]; const re=/([MmLlCcQqZzHhVvSsTtAa])([^MmLlCcQqZzHhVvSsTtAa]*)/g; let m;
+  while((m=re.exec(d))!==null){
+    const type=m[1].toUpperCase();
+    const nums=(m[2].match(/-?[0-9]*\.?[0-9]+(?:e[-+]?[0-9]+)?/gi)||[]).map(Number);
+    segs.push({type,args:nums});
+  }
+  return normalizeSegs(segs);
+}
+function normalizeSegs(segs){
+  const out=[]; let cx=0,cy=0,startX=0,startY=0,prevType='',prevCp2x=0,prevCp2y=0;
+  segs.forEach(s=>{
+    const a=s.args;
+    switch(s.type){
+      case 'M':out.push({type:'M',args:[a[0],a[1]]});cx=a[0];cy=a[1];startX=cx;startY=cy;break;
+      case 'L':out.push({type:'L',args:[a[0],a[1]]});cx=a[0];cy=a[1];break;
+      case 'C':out.push({type:'C',args:[a[0],a[1],a[2],a[3],a[4],a[5]]});prevCp2x=a[2];prevCp2y=a[3];cx=a[4];cy=a[5];break;
+      case 'Q':out.push({type:'Q',args:[a[0],a[1],a[2],a[3]]});cx=a[2];cy=a[3];break;
+      case 'Z':out.push({type:'Z',args:[]});cx=startX;cy=startY;break;
+      case 'H':out.push({type:'L',args:[a[0],cy]});cx=a[0];break;
+      case 'V':out.push({type:'L',args:[cx,a[0]]});cy=a[0];break;
+      case 'S':{const cp1x=prevType==='C'?2*cx-prevCp2x:cx,cp1y=prevType==='C'?2*cy-prevCp2y:cy;out.push({type:'C',args:[cp1x,cp1y,a[0],a[1],a[2],a[3]]});prevCp2x=a[0];prevCp2y=a[1];cx=a[2];cy=a[3];break;}
+    }
+    prevType=s.type;
+  });
+  return out;
+}
+function segsToD(segs){return segs.map(s=>s.type==='Z'?'Z':s.type+s.args.map(n=>(+n.toFixed(3))).join(',')).join(' ');}
+function getAnchors(segs){
+  const pts=[];
+  segs.forEach((s,si)=>{
+    if(s.type==='M'||s.type==='L') pts.push({x:s.args[0],y:s.args[1],segIdx:si,argOff:0});
+    else if(s.type==='C') pts.push({x:s.args[4],y:s.args[5],segIdx:si,argOff:4});
+    else if(s.type==='Q') pts.push({x:s.args[2],y:s.args[3],segIdx:si,argOff:2});
+  });
+  return pts;
+}
+function getCtrlHandles(segs){
+  const handles=[]; let prevX=0,prevY=0;
+  segs.forEach((s,si)=>{
+    if(s.type==='M'||s.type==='L'){prevX=s.args[0];prevY=s.args[1];}
+    else if(s.type==='C'){
+      handles.push({x:s.args[0],y:s.args[1],segIdx:si,argOff:0,anchorX:prevX,anchorY:prevY});
+      handles.push({x:s.args[2],y:s.args[3],segIdx:si,argOff:2,anchorX:s.args[4],anchorY:s.args[5]});
+      prevX=s.args[4];prevY=s.args[5];
+    }else if(s.type==='Q'){
+      handles.push({x:s.args[0],y:s.args[1],segIdx:si,argOff:0,anchorX:s.args[2],anchorY:s.args[3]});
+      prevX=s.args[2];prevY=s.args[3];
+    }
+  });
+  return handles;
+}
+function enterNodeEdit(shapeIdx){
+  if(nodeEditActive) exitNodeEdit();
+  const sh=shapes[shapeIdx]; if(!sh) return;
+  const pathEl=sh.el.querySelector('path')||(sh.el.tagName==='PATH'?sh.el:null);
+  if(!pathEl){toast('NO PATH TO EDIT');return;}
+  const xf=getXform(sh);
+  const bb=sh.origBBox||(()=>{const saved=sh.el.getAttribute('transform');sh.el.removeAttribute('transform');let b;try{b=sh.el.getBBox();}catch(e){b={x:0,y:0,width:0,height:0};}if(saved)sh.el.setAttribute('transform',saved);return b;})();
+  const bcx=bb.x+bb.width/2,bcy=bb.y+bb.height/2;
+  const ang=xf.angle*Math.PI/180,cosA=Math.cos(ang),sinA=Math.sin(ang);
+  function bakePoint(lx,ly){const dx=(lx-bcx)*xf.sx,dy=(ly-bcy)*xf.sy;return{x:cosA*dx-sinA*dy+bcx+xf.tx,y:sinA*dx+cosA*dy+bcy+xf.ty};}
+  const rawSegs=parsePath(pathEl.getAttribute('d')||'');
+  rawSegs.forEach(s=>{if(s.type==='Z') return;for(let i=0;i<s.args.length-1;i+=2){const p=bakePoint(s.args[i],s.args[i+1]);s.args[i]=p.x;s.args[i+1]=p.y;}});
+  xf.tx=0;xf.ty=0;xf.angle=0;xf.sx=1;xf.sy=1;sh.origBBox=null;applyXform(sh);
+  nodeEditActive=true;nodeEditShapeIdx=shapeIdx;nodeEditPath=pathEl;nodeEditSegs=rawSegs;nodeSelIdx=-1;
+  nodeEditPath.setAttribute('d',segsToD(nodeEditSegs));
+  clearHandles();buildNodeHandles();
+  toast('NODE EDIT · drag anchors · Esc exit');
+  svgDoc.addEventListener('dblclick',_nodeExitOnBg);
+}
+function _nodeExitOnBg(e){if(!e.target.dataset.nodeType) exitNodeEdit();}
+function exitNodeEdit(){
+  if(!nodeEditActive) return;
+  pushUndo();
+  nodeEditActive=false;
+  svgDoc.removeEventListener('dblclick',_nodeExitOnBg);
+  clearNodeHandles();
+  const sh=shapes[nodeEditShapeIdx];
+  if(sh){sh.origBBox=null;sh.el.style.opacity=sh.opacity/100;drawHandles(nodeEditShapeIdx);}
+  nodeEditShapeIdx=-1;nodeEditPath=null;nodeEditSegs=[];nodeSelIdx=-1;
+  toast('SELECT MODE');
+}
+function clearNodeHandles(){svgDoc?.getElementById('__node_handles__')?.remove();}
+function buildNodeHandles(){
+  clearNodeHandles();if(!svgDoc||!nodeEditActive) return;
+  const ns='http://www.w3.org/2000/svg',g=document.createElementNS(ns,'g');g.id='__node_handles__';
+  const anchors=getAnchors(nodeEditSegs),ctrls=getCtrlHandles(nodeEditSegs);
+  const ar=5/zoomLevel,hr=3.5/zoomLevel,sw=1/zoomLevel;
+  ctrls.forEach(h=>{const line=document.createElementNS(ns,'line');line.setAttribute('x1',h.x);line.setAttribute('y1',h.y);line.setAttribute('x2',h.anchorX);line.setAttribute('y2',h.anchorY);line.setAttribute('stroke','#4a8fc4');line.setAttribute('stroke-width',sw);line.setAttribute('opacity','0.5');line.setAttribute('pointer-events','none');g.appendChild(line);});
+  ctrls.forEach((h,hi)=>{const d=document.createElementNS(ns,'rect');d.setAttribute('x',h.x-hr);d.setAttribute('y',h.y-hr);d.setAttribute('width',hr*2);d.setAttribute('height',hr*2);d.setAttribute('transform',`rotate(45,${h.x},${h.y})`);d.setAttribute('fill','#4a8fc4');d.setAttribute('stroke','#fff');d.setAttribute('stroke-width',sw);d.style.cursor='crosshair';d.dataset.nodeType='ctrl';d.dataset.ni=hi;g.appendChild(d);});
+  anchors.forEach((a,ai)=>{const c=document.createElementNS(ns,'circle');c.setAttribute('cx',a.x);c.setAttribute('cy',a.y);c.setAttribute('r',ar);c.setAttribute('fill',ai===nodeSelIdx?'#e8460a':'#fff');c.setAttribute('stroke','#e8460a');c.setAttribute('stroke-width',sw*1.5);c.style.cursor='grab';c.dataset.nodeType='anchor';c.dataset.ni=ai;g.appendChild(c);});
+  svgDoc.appendChild(g);wireNodeEvents(g);
+}
+function wireNodeEvents(g){
+  g.querySelectorAll('[data-node-type]').forEach(el=>{
+    el.addEventListener('pointerdown',e=>{
+      if(e.button!==0) return;
+      e.stopPropagation();e.preventDefault();el.setPointerCapture(e.pointerId);
+      const isAnchor=el.dataset.nodeType==='anchor',ni=parseInt(el.dataset.ni);
+      if(isAnchor){nodeSelIdx=ni;buildNodeHandles();}
+      const svgPt0=clientToSVG(e.clientX,e.clientY);
+      const anchors=getAnchors(nodeEditSegs),ctrls=getCtrlHandles(nodeEditSegs);
+      const target=isAnchor?anchors[ni]:ctrls[ni];if(!target) return;
+      const snapArgs=nodeEditSegs.map(s=>({...s,args:[...s.args]}));
+      const startX=target.x,startY=target.y;
+      el.style.cursor='grabbing';
+      const onMove=ev=>{
+        const svgPt=clientToSVG(ev.clientX,ev.clientY);
+        const dx=svgPt.x-svgPt0.x,dy=svgPt.y-svgPt0.y;
+        nodeEditSegs.forEach((s,si)=>{s.args=[...snapArgs[si].args];});
+        const seg=nodeEditSegs[target.segIdx];
+        seg.args[target.argOff]=startX+dx;seg.args[target.argOff+1]=startY+dy;
+        if(isAnchor){
+          const prevSeg=nodeEditSegs[target.segIdx-1];
+          if(prevSeg&&prevSeg.type==='C'){prevSeg.args[2]+=dx;prevSeg.args[3]+=dy;}
+          if(seg.type==='C'){seg.args[0]+=dx;seg.args[1]+=dy;}
+          else if(seg.type==='Q'){seg.args[0]+=dx;seg.args[1]+=dy;}
+        }
+        nodeEditPath.setAttribute('d',segsToD(nodeEditSegs));buildNodeHandles();
+      };
+      const onUp=()=>{el.style.cursor=isAnchor?'grab':'crosshair';document.removeEventListener('pointermove',onMove);document.removeEventListener('pointerup',onUp);};
+      document.addEventListener('pointermove',onMove);document.addEventListener('pointerup',onUp);
+    });
+  });
+}
+
+applyTransform();
+applyBg();
+toast('vecta pro 2 — drop raster to vectorize · drop SVG to import');
+
+// ═══════════════════════════════════════════════════
+// ANIMATION SYSTEM
+// ═══════════════════════════════════════════════════
+// animTracks: Map<shapeIdx, Track[]>
+// Track: { type, keyframes: [{t, v, v2?, easing}] }
+// types: 'translateX','translateY','rotate','scaleX','scaleY','opacity','fill'
+
+let animTracks = new Map(); // shapeIdx → [{type, keyframes:[{t,v,v2,easing}]}]
+let animDuration = 2;
+let animLoopCount = 'indefinite';
+let animPlaying = false;
+let animTime = 0;
+let animRAF = null;
+let animLastTs = null;
+let animPanelOpen = false;
+let activeTrackInfo = null; // {shapeIdx, trackIdx}
+let kfEditing = null; // {shapeIdx, trackIdx, kfIdx} or null (new)
+
+const ANIM_TYPES = [
+  { id:'translateX', label:'Move X',    unit:'px',   default:0  },
+  { id:'translateY', label:'Move Y',    unit:'px',   default:0  },
+  { id:'rotate',     label:'Rotate',    unit:'°',    default:0  },
+  { id:'scaleX',     label:'Scale X',   unit:'×',    default:1  },
+  { id:'scaleY',     label:'Scale Y',   unit:'×',    default:1  },
+  { id:'opacity',    label:'Opacity',   unit:'',     default:1  },
+  { id:'fill',       label:'Fill',      unit:'',     default:'#888888', isColor:true },
+];
+
+// ── Panel toggle ──
+document.getElementById('btn-anim-toggle').addEventListener('click', () => {
+  animPanelOpen = !animPanelOpen;
+  const panel = document.getElementById('anim-panel');
+  const btn = document.getElementById('btn-anim-toggle');
+  panel.classList.toggle('open', animPanelOpen);
+  document.getElementById('canvas-area').style.paddingBottom = animPanelOpen ? '220px' : '0';
+  btn.style.color = animPanelOpen ? 'var(--accent-hi)' : '';
+  btn.style.borderColor = animPanelOpen ? 'var(--accent)' : '';
+  if (animPanelOpen) renderAnimPanel();
+});
+
+// ── Duration / loop ──
+document.getElementById('anim-duration').addEventListener('input', function() {
+  animDuration = Math.max(0.1, parseFloat(this.value) || 2);
+  renderAnimPanel();
+});
+document.getElementById('anim-loop').addEventListener('change', function() {
+  animLoopCount = this.value;
+});
+
+// ── Scrubber ──
+document.getElementById('anim-scrubber').addEventListener('input', function() {
+  animTime = (parseInt(this.value) / 1000) * animDuration;
+  document.getElementById('anim-time-display').textContent = animTime.toFixed(2) + 's';
+  applyAnimFrame(animTime);
+  renderAnimPlayhead();
+});
+
+// ── Play / Stop ──
+document.getElementById('btn-anim-play').addEventListener('click', () => {
+  if (animPlaying) {
+    animPlaying = false;
+    cancelAnimationFrame(animRAF);
+    document.getElementById('btn-anim-play').textContent = '▶';
+    return;
+  }
+  animPlaying = true;
+  animLastTs = null;
+  document.getElementById('btn-anim-play').textContent = '⏸';
+  function tick(ts) {
+    if (!animPlaying) return;
+    if (animLastTs !== null) {
+      animTime += (ts - animLastTs) / 1000;
+      if (animTime > animDuration) animTime = animTime % animDuration;
+    }
+    animLastTs = ts;
+    applyAnimFrame(animTime);
+    const pct = animTime / animDuration;
+    document.getElementById('anim-scrubber').value = Math.round(pct * 1000);
+    document.getElementById('anim-time-display').textContent = animTime.toFixed(2) + 's';
+    renderAnimPlayhead();
+    animRAF = requestAnimationFrame(tick);
+  }
+  animRAF = requestAnimationFrame(tick);
+});
+
+document.getElementById('btn-anim-stop').addEventListener('click', () => {
+  animPlaying = false;
+  cancelAnimationFrame(animRAF);
+  animTime = 0;
+  animLastTs = null;
+  document.getElementById('btn-anim-play').textContent = '▶';
+  document.getElementById('anim-scrubber').value = 0;
+  document.getElementById('anim-time-display').textContent = '0.00s';
+  applyAnimFrame(0);
+  renderAnimPlayhead();
+});
+
+// ── Add track ──
+document.getElementById('btn-anim-add-track').addEventListener('click', () => {
+  if (selectedIdx < 0) { toast('SELECT A SHAPE FIRST'); return; }
+  showAddTrackMenu();
+});
+
+document.getElementById('btn-anim-clear-shape').addEventListener('click', () => {
+  if (selectedIdx < 0) return;
+  animTracks.delete(selectedIdx);
+  renderAnimPanel();
+  toast('TRACKS CLEARED');
+});
+
+function showAddTrackMenu() {
+  // Simple: cycle through types and add the first missing one
+  const existing = (animTracks.get(selectedIdx) || []).map(t => t.type);
+  const available = ANIM_TYPES.filter(t => !existing.includes(t.id));
+  if (available.length === 0) { toast('ALL TRACKS ADDED'); return; }
+
+  // Build a tiny menu
+  let menu = document.getElementById('__anim_type_menu__');
+  if (menu) menu.remove();
+  menu = document.createElement('div');
+  menu.id = '__anim_type_menu__';
+  menu.style.cssText = 'position:fixed;z-index:300;background:var(--surface2);border:1px solid var(--border3);border-radius:var(--radius);padding:4px 0;box-shadow:0 8px 24px rgba(0,0,0,0.6);';
+  const btn = document.getElementById('btn-anim-add-track');
+  const r = btn.getBoundingClientRect();
+  menu.style.left = r.left + 'px';
+  menu.style.bottom = (window.innerHeight - r.top + 4) + 'px';
+  available.forEach(t => {
+    const item = document.createElement('div');
+    item.textContent = t.label;
+    item.style.cssText = 'padding:5px 14px;font-size:8px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-hi);cursor:pointer;font-family:var(--mono);white-space:nowrap;';
+    item.addEventListener('mouseenter', () => item.style.background = 'var(--surface3)');
+    item.addEventListener('mouseleave', () => item.style.background = '');
+    item.addEventListener('click', () => {
+      addTrack(selectedIdx, t.id);
+      menu.remove();
+    });
+    menu.appendChild(item);
+  });
+  document.body.appendChild(menu);
+  setTimeout(() => document.addEventListener('click', () => menu.remove(), { once: true }), 50);
+}
+
+function addTrack(shapeIdx, type) {
+  if (!animTracks.has(shapeIdx)) animTracks.set(shapeIdx, []);
+  const tracks = animTracks.get(shapeIdx);
+  if (tracks.find(t => t.type === type)) return;
+  const def = ANIM_TYPES.find(t => t.id === type);
+  // Seed with two keyframes: start and end at default value
+  const sh = shapes[shapeIdx];
+  let startVal = def.default;
+  if (type === 'opacity') startVal = (sh ? sh.opacity / 100 : 1);
+  if (type === 'fill') startVal = sh ? sh.fill : '#888888';
+  if (type === 'translateX') startVal = sh ? getXform(sh).tx : 0;
+  if (type === 'translateY') startVal = sh ? getXform(sh).ty : 0;
+  if (type === 'rotate') startVal = sh ? getXform(sh).angle : 0;
+  if (type === 'scaleX') startVal = sh ? getXform(sh).sx : 1;
+  if (type === 'scaleY') startVal = sh ? getXform(sh).sy : 1;
+  tracks.push({ type, keyframes: [
+    { t: 0, v: startVal, easing: 'ease-in-out' },
+    { t: animDuration, v: def.isColor ? '#ff6a30' : (startVal + (type === 'rotate' ? 360 : type.includes('scale') ? 0.5 : type.includes('translate') ? 100 : 0)), easing: 'ease-in-out' },
+  ]});
+  renderAnimPanel();
+  toast('TRACK: ' + def.label.toUpperCase());
+}
+
+// ── Interpolation ──
+function lerp(a, b, t) { return a + (b - a) * t; }
+function lerpColor(a, b, t) {
+  const ah = a.replace('#',''), bh = b.replace('#','');
+  const ar=parseInt(ah.slice(0,2),16), ag=parseInt(ah.slice(2,4),16), ab2=parseInt(ah.slice(4,6),16);
+  const br=parseInt(bh.slice(0,2),16), bg=parseInt(bh.slice(2,4),16), bb2=parseInt(bh.slice(4,6),16);
+  return rgbToHex(Math.round(lerp(ar,br,t)), Math.round(lerp(ag,bg,t)), Math.round(lerp(ab2,bb2,t)));
+}
+function easingT(t, easing) {
+  if (easing === 'linear') return t;
+  if (easing === 'ease-in') return t * t;
+  if (easing === 'ease-out') return t * (2 - t);
+  if (easing === 'ease-in-out') return t < 0.5 ? 2*t*t : -1+(4-2*t)*t;
+  if (easing === 'ease') return t < 0.5 ? 2*t*t : -1+(4-2*t)*t;
+  return t; // step / default
+}
+function evalTrack(track, t) {
+  const kfs = [...track.keyframes].sort((a,b) => a.t - b.t);
+  if (kfs.length === 0) return null;
+  if (t <= kfs[0].t) return kfs[0].v;
+  if (t >= kfs[kfs.length-1].t) return kfs[kfs.length-1].v;
+  for (let i = 0; i < kfs.length - 1; i++) {
+    if (t >= kfs[i].t && t <= kfs[i+1].t) {
+      const span = kfs[i+1].t - kfs[i].t;
+      const raw = span > 0 ? (t - kfs[i].t) / span : 0;
+      const et = easingT(raw, kfs[i].easing);
+      const def = ANIM_TYPES.find(tp => tp.id === track.type);
+      if (def?.isColor) return lerpColor(kfs[i].v, kfs[i+1].v, et);
+      return lerp(kfs[i].v, kfs[i+1].v, et);
+    }
+  }
+  return kfs[kfs.length-1].v;
+}
+
+function applyAnimFrame(t) {
+  animTracks.forEach((tracks, si) => {
+    const sh = shapes[si]; if (!sh) return;
+    const xf = getXform(sh);
+    let txSet=false, tySet=false, rotSet=false, sxSet=false, sySet=false;
+    tracks.forEach(track => {
+      const v = evalTrack(track, t);
+      if (v === null) return;
+      switch (track.type) {
+        case 'translateX': xf.tx = v; txSet=true; break;
+        case 'translateY': xf.ty = v; tySet=true; break;
+        case 'rotate':     xf.angle = v; rotSet=true; break;
+        case 'scaleX':     xf.sx = v; sxSet=true; break;
+        case 'scaleY':     xf.sy = v; sySet=true; break;
+        case 'opacity':    sh.el.style.opacity = v; break;
+        case 'fill':
+          sh.el.setAttribute('fill', v);
+          sh.el.querySelectorAll('[fill]:not([fill="none"])').forEach(c => c.setAttribute('fill', v));
+          break;
+      }
+    });
+    applyXform(sh);
+    if (selectedIdx === si) drawHandles(si);
+  });
+}
+
+// ── Render panel ──
+function renderAnimPanel() {
+  if (!animPanelOpen) return;
+  const labelsEl = document.getElementById('anim-tracks-labels');
+  const rowsEl = document.getElementById('anim-kf-rows');
+  labelsEl.innerHTML = '';
+  rowsEl.innerHTML = '';
+
+  const canvasW = document.getElementById('anim-tracks-canvas').clientWidth || 600;
+  const pxPerSec = (canvasW - 20) / animDuration;
+
+  // Ruler
+  drawRuler(canvasW, pxPerSec);
+
+  let rowIndex = 0;
+  animTracks.forEach((tracks, si) => {
+    const sh = shapes[si]; if (!sh) return;
+    tracks.forEach((track, ti) => {
+      const def = ANIM_TYPES.find(t => t.id === track.type);
+
+      // Label row
+      const lrow = document.createElement('div');
+      lrow.className = 'anim-track-row' + (activeTrackInfo?.shapeIdx === si && activeTrackInfo?.trackIdx === ti ? ' active' : '');
+      const swatch = document.createElement('div');
+      swatch.className = 'anim-track-swatch';
+      swatch.style.background = sh.fill;
+      const name = document.createElement('div');
+      name.className = 'anim-track-name';
+      name.textContent = `s${si+1} · ${def?.label || track.type}`;
+      const del = document.createElement('div');
+      del.className = 'anim-track-add';
+      del.textContent = '×';
+      del.title = 'Remove track';
+      del.addEventListener('click', e => { e.stopPropagation(); removeTrack(si, ti); });
+      lrow.appendChild(swatch); lrow.appendChild(name); lrow.appendChild(del);
+      lrow.addEventListener('click', () => {
+        activeTrackInfo = { shapeIdx: si, trackIdx: ti };
+        renderAnimPanel();
+      });
+      labelsEl.appendChild(lrow);
+
+      // KF row
+      const krow = document.createElement('div');
+      krow.className = 'anim-kf-row';
+      krow.style.width = canvasW + 'px';
+
+      // Interpolation line between keyframes
+      const sorted = [...track.keyframes].sort((a,b) => a.t - b.t);
+      for (let ki = 0; ki < sorted.length - 1; ki++) {
+        const x1 = sorted[ki].t * pxPerSec + 10;
+        const x2 = sorted[ki+1].t * pxPerSec + 10;
+        const line = document.createElement('div');
+        line.className = 'anim-kf-line';
+        line.style.left = x1 + 'px';
+        line.style.width = (x2 - x1) + 'px';
+        krow.appendChild(line);
+      }
+
+      // Keyframe diamonds
+      track.keyframes.forEach((kf, ki) => {
+        const x = kf.t * pxPerSec + 10;
+        const diamond = document.createElement('div');
+        diamond.className = 'anim-kf-diamond';
+        diamond.style.left = x + 'px';
+        diamond.title = `t=${kf.t.toFixed(2)}s  v=${def?.isColor ? kf.v : Number(kf.v).toFixed(2)}`;
+        diamond.addEventListener('click', e => {
+          e.stopPropagation();
+          openKfEditor(si, ti, ki, diamond);
+        });
+        // Drag keyframe in time
+        diamond.addEventListener('pointerdown', e => {
+          if (e.button !== 0) return;
+          e.stopPropagation();
+          diamond.setPointerCapture(e.pointerId);
+          const startX = e.clientX;
+          const startT = kf.t;
+          const onMove = ev => {
+            const dx = ev.clientX - startX;
+            kf.t = Math.max(0, Math.min(animDuration, startT + dx / pxPerSec));
+            renderAnimPanel();
+          };
+          const onUp = () => { diamond.removeEventListener('pointermove', onMove); diamond.removeEventListener('pointerup', onUp); };
+          diamond.addEventListener('pointermove', onMove);
+          diamond.addEventListener('pointerup', onUp);
+        });
+        krow.appendChild(diamond);
+      });
+
+      // Click on empty row = add keyframe
+      krow.addEventListener('click', e => {
+        if (e.target !== krow) return;
+        const rect = krow.getBoundingClientRect();
+        const t = Math.max(0, Math.min(animDuration, (e.clientX - rect.left - 10) / pxPerSec));
+        const def2 = ANIM_TYPES.find(tp => tp.id === track.type);
+        const v = def2?.isColor ? sh.fill : evalTrack(track, t) ?? def2?.default ?? 0;
+        track.keyframes.push({ t, v, easing: 'ease-in-out' });
+        renderAnimPanel();
+        toast('KF ADDED');
+      });
+
+      rowsEl.appendChild(krow);
+      rowIndex++;
+    });
+  });
+
+  renderAnimPlayhead();
+}
+
+function drawRuler(W, pxPerSec) {
+  const canvas = document.getElementById('anim-ruler');
+  canvas.width = W; canvas.height = 18;
+  canvas.style.width = W + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, W, 18);
+  ctx.fillStyle = '#2a2824';
+  ctx.fillRect(0, 0, W, 18);
+  ctx.strokeStyle = '#42403c';
+  ctx.fillStyle = '#5a5650';
+  ctx.font = '7px IBM Plex Mono, monospace';
+  const step = animDuration <= 2 ? 0.1 : animDuration <= 5 ? 0.25 : animDuration <= 10 ? 0.5 : 1;
+  for (let t = 0; t <= animDuration + 0.001; t += step) {
+    const x = t * pxPerSec + 10;
+    const isMajor = Math.abs(t % (step * 5)) < 0.001;
+    ctx.beginPath();
+    ctx.moveTo(x, isMajor ? 4 : 10);
+    ctx.lineTo(x, 18);
+    ctx.stroke();
+    if (isMajor) { ctx.fillText(t.toFixed(1) + 's', x + 2, 10); }
+  }
+}
+
+function renderAnimPlayhead() {
+  const ph = document.getElementById('anim-playhead');
+  const canvasEl = document.getElementById('anim-tracks-canvas');
+  const W = canvasEl.clientWidth || 600;
+  const pxPerSec = (W - 20) / animDuration;
+  const x = animTime * pxPerSec + 10;
+  ph.style.left = x + 'px';
+  ph.style.top = '0';
+}
+
+function removeTrack(si, ti) {
+  const tracks = animTracks.get(si);
+  if (!tracks) return;
+  tracks.splice(ti, 1);
+  if (tracks.length === 0) animTracks.delete(si);
+  if (activeTrackInfo?.shapeIdx === si && activeTrackInfo?.trackIdx === ti) activeTrackInfo = null;
+  renderAnimPanel();
+}
+
+// ── Keyframe editor ──
+function openKfEditor(si, ti, ki, anchor) {
+  kfEditing = { si, ti, ki };
+  const track = animTracks.get(si)?.[ti];
+  if (!track) return;
+  const kf = track.keyframes[ki];
+  const def = ANIM_TYPES.find(t => t.id === track.type);
+  const ed = document.getElementById('kf-editor');
+  document.getElementById('kf-editor-title').textContent = `KF · s${si+1} · ${def?.label || track.type}`;
+  document.getElementById('kf-time').value = kf.t.toFixed(3);
+  document.getElementById('kf-easing').value = kf.easing || 'ease-in-out';
+  // Show correct value inputs
+  const isColor = def?.isColor;
+  document.getElementById('kf-val-row').style.display = isColor ? 'none' : '';
+  document.getElementById('kf-color-row').style.display = isColor ? '' : 'none';
+  document.getElementById('kf-val2-row').style.display = 'none';
+  if (isColor) {
+    document.getElementById('kf-color').value = kf.v || '#888888';
+    document.getElementById('kf-color-hex').value = (kf.v || '#888888').toUpperCase();
+  } else {
+    document.getElementById('kf-val-label').textContent = def?.label || 'Value';
+    document.getElementById('kf-val').value = Number(kf.v).toFixed(3);
+  }
+  // Position near anchor
+  const r = anchor.getBoundingClientRect();
+  ed.style.left = Math.min(r.left, window.innerWidth - 230) + 'px';
+  ed.style.top = (r.top - 200) + 'px';
+  ed.classList.add('open');
+}
+
+document.getElementById('kf-color').addEventListener('input', function() {
+  document.getElementById('kf-color-hex').value = this.value.toUpperCase();
+});
+document.getElementById('kf-color-hex').addEventListener('change', function() {
+  let v = this.value.trim(); if (!v.startsWith('#')) v = '#' + v;
+  if (/^#[0-9a-fA-F]{6}$/.test(v)) document.getElementById('kf-color').value = v;
+});
+
+document.getElementById('kf-save').addEventListener('click', () => {
+  if (!kfEditing) return;
+  const { si, ti, ki } = kfEditing;
+  const track = animTracks.get(si)?.[ti];
+  if (!track) return;
+  const kf = track.keyframes[ki];
+  const def = ANIM_TYPES.find(t => t.id === track.type);
+  kf.t = Math.max(0, Math.min(animDuration, parseFloat(document.getElementById('kf-time').value) || 0));
+  kf.easing = document.getElementById('kf-easing').value;
+  if (def?.isColor) {
+    kf.v = document.getElementById('kf-color').value;
+  } else {
+    kf.v = parseFloat(document.getElementById('kf-val').value) || 0;
+  }
+  document.getElementById('kf-editor').classList.remove('open');
+  kfEditing = null;
+  renderAnimPanel();
+});
+document.getElementById('kf-delete').addEventListener('click', () => {
+  if (!kfEditing) return;
+  const { si, ti, ki } = kfEditing;
+  const track = animTracks.get(si)?.[ti];
+  if (!track) return;
+  track.keyframes.splice(ki, 1);
+  document.getElementById('kf-editor').classList.remove('open');
+  kfEditing = null;
+  renderAnimPanel();
+});
+document.getElementById('kf-cancel').addEventListener('click', () => {
+  document.getElementById('kf-editor').classList.remove('open');
+  kfEditing = null;
+});
+
+// Re-render panel on window resize
+window.addEventListener('resize', () => { if (animPanelOpen) renderAnimPanel(); });
+
+// ── Animated SVG export ──
+document.getElementById('btn-export-asvg').addEventListener('click', exportAnimatedSVG);
+
+function exportAnimatedSVG() {
+  if (!svgDoc) return;
+  clearHandles();
+  // Reset to t=0 first
+  applyAnimFrame(0);
+
+  const ns = 'http://www.w3.org/2000/svg';
+  const clone = svgDoc.cloneNode(true);
+  clone.querySelectorAll('#__handles__,#__handles_fixed__,.__pen_dot__,#__source_preview__,#__node_handles__').forEach(e => e.remove());
+  if (!bgTransparent) {
+    const bgRect = document.createElementNS(ns, 'rect');
+    bgRect.setAttribute('x','0'); bgRect.setAttribute('y','0');
+    bgRect.setAttribute('width', clone.getAttribute('width'));
+    bgRect.setAttribute('height', clone.getAttribute('height'));
+    bgRect.setAttribute('fill', bgColor);
+    clone.insertBefore(bgRect, clone.firstChild);
+  }
+
+  const dur = animDuration + 's';
+  const rep = animLoopCount;
+
+  // For each animated shape, inject SMIL animations into its clone element
+  animTracks.forEach((tracks, si) => {
+    const sh = shapes[si]; if (!sh) return;
+    // Find corresponding element in clone (same position in children)
+    const cloneChildren = [...clone.children].filter(el =>
+      el.tagName === 'g' && !['__handles__','__handles_fixed__','__node_handles__'].includes(el.id)
+    );
+    const cloneEl = cloneChildren[si];
+    if (!cloneEl) return;
+
+    // Build sorted keyframe times for each track
+    tracks.forEach(track => {
+      const def = ANIM_TYPES.find(t => t.id === track.type);
+      const sorted = [...track.keyframes].sort((a,b) => a.t - b.t);
+      if (sorted.length < 2) return;
+
+      const keyTimes = sorted.map(k => (k.t / animDuration).toFixed(4)).join(';');
+      const calcMode = sorted[0].easing === 'linear' ? 'linear' : 'spline';
+      const splines = sorted.slice(0,-1).map(k => {
+        if (k.easing === 'linear') return '0 0 1 1';
+        if (k.easing === 'ease-in') return '0.42 0 1 1';
+        if (k.easing === 'ease-out') return '0 0 0.58 1';
+        if (k.easing === 'ease-in-out') return '0.42 0 0.58 1';
+        if (k.easing === 'ease') return '0.25 0.1 0.25 1';
+        return '0 0 1 1';
+      }).join(';');
+
+      if (track.type === 'opacity') {
+        const anim = document.createElementNS(ns, 'animate');
+        anim.setAttribute('attributeName', 'opacity');
+        anim.setAttribute('values', sorted.map(k => k.v).join(';'));
+        anim.setAttribute('keyTimes', keyTimes);
+        anim.setAttribute('dur', dur);
+        anim.setAttribute('repeatCount', rep);
+        anim.setAttribute('calcMode', calcMode);
+        if (calcMode === 'spline') anim.setAttribute('keySplines', splines);
+        cloneEl.appendChild(anim);
+      } else if (track.type === 'fill') {
+        const anim = document.createElementNS(ns, 'animate');
+        anim.setAttribute('attributeName', 'fill');
+        anim.setAttribute('values', sorted.map(k => k.v).join(';'));
+        anim.setAttribute('keyTimes', keyTimes);
+        anim.setAttribute('dur', dur);
+        anim.setAttribute('repeatCount', rep);
+        anim.setAttribute('calcMode', 'linear');
+        cloneEl.appendChild(anim);
+      } else if (['translateX','translateY','rotate','scaleX','scaleY'].includes(track.type)) {
+        // Group translate/rotate/scale into animateTransform
+        // We'll use separate animateTransform elements with additive="sum"
+        const anim = document.createElementNS(ns, 'animateTransform');
+        let atType, values;
+        if (track.type === 'translateX') {
+          atType = 'translate';
+          values = sorted.map(k => `${k.v} 0`).join(';');
+        } else if (track.type === 'translateY') {
+          atType = 'translate';
+          values = sorted.map(k => `0 ${k.v}`).join(';');
+        } else if (track.type === 'rotate') {
+          atType = 'rotate';
+          // Rotate around shape center
+          const bb = sh.origBBox || (() => { try { return sh.el.getBBox(); } catch(e) { return {x:0,y:0,width:0,height:0}; }})();
+          const cx = bb.x + bb.width/2, cy = bb.y + bb.height/2;
+          values = sorted.map(k => `${k.v} ${cx.toFixed(1)} ${cy.toFixed(1)}`).join(';');
+        } else if (track.type === 'scaleX') {
+          atType = 'scale';
+          values = sorted.map(k => `${k.v} 1`).join(';');
+        } else if (track.type === 'scaleY') {
+          atType = 'scale';
+          values = sorted.map(k => `1 ${k.v}`).join(';');
+        }
+        anim.setAttribute('attributeName', 'transform');
+        anim.setAttribute('type', atType);
+        anim.setAttribute('values', values);
+        anim.setAttribute('keyTimes', keyTimes);
+        anim.setAttribute('dur', dur);
+        anim.setAttribute('repeatCount', rep);
+        anim.setAttribute('additive', 'sum');
+        anim.setAttribute('calcMode', calcMode);
+        if (calcMode === 'spline') anim.setAttribute('keySplines', splines);
+        cloneEl.appendChild(anim);
+      }
+    });
+  });
+
+  const svgStr = new XMLSerializer().serializeToString(clone);
+  const blob = new Blob([svgStr], { type: 'image/svg+xml' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'vecta_anim_' + Date.now() + '.svg'; a.click();
+  URL.revokeObjectURL(url);
+  toast('ANIMATED SVG EXPORTED');
+}
+
+// Enable anim export button when there's a doc
+function updateAnimExportBtn() {
+  document.getElementById('btn-export-asvg').disabled = !svgDoc || animTracks.size === 0;
+}
+// Patch renderShapeList to also update anim export btn
+const _origRenderShapeList = renderShapeList;
+renderShapeList = function() { _origRenderShapeList(); updateAnimExportBtn(); if (animPanelOpen) renderAnimPanel(); };
+
+</script>
+</body>
+</html>

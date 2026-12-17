@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>RACK SYNTH</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --ink:#070809;--panel:#111214;--border:#252830;--border2:#1e2126;
+  --accent1:#ff5500;--accent2:#0099ff;--accent3:#cc44ff;--accent4:#00ffaa;--accent5:#ffcc00;
+  --text:#8a9ab0;--text-dim:#3a4a5a;
+  --key-white:#d8dde8;--key-black:#151820;
+  --font-mono:'Share Tech Mono',monospace;--font-disp:'Orbitron',monospace;
+}
+html,body{width:100%;height:100%;background:var(--ink);overflow:hidden;}
+body{display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);
+  background:radial-gradient(ellipse at 50% 30%,#13151c 0%,#060708 100%);}
+
+/* ── RACK SHELL ── */
+.rack-shell{display:flex;align-items:stretch;max-width:1420px;width:99vw;height:97vh;}
+
+/* ── ARROW COLUMN ── */
+.rack-nav{
+  width:30px;flex-shrink:0;background:#0c0d0f;
+  border:1px solid #1a1d22;border-right:none;border-radius:6px 0 0 6px;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  padding:12px 0;box-shadow:inset -1px 0 0 #0a0b0d;
+}
+.nav-btn{
+  width:22px;height:22px;background:#141618;border:1px solid #2a2d34;
+  border-radius:3px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:11px;color:var(--text-dim);transition:all 0.12s;user-select:none;
+}
+.nav-btn:hover{background:#1e2228;color:var(--text);border-color:#44505e;}
+.nav-btn:active{background:#0a0c10;}
+.nav-dots{display:flex;flex-direction:column;gap:6px;align-items:center;}
+.nav-dot{width:5px;height:5px;border-radius:50%;background:#1e2228;transition:background 0.2s;}
+.nav-dot.on{background:var(--accent1);box-shadow:0 0 5px var(--accent1);}
+
+/* ── RACK VIEWPORT ── */
+.rack-viewport{
+  flex:1;overflow:hidden;position:relative;
+  border:1px solid #1a1d22;border-radius:0 6px 6px 0;
+  background:var(--panel);
+  box-shadow:0 4px 40px rgba(0,0,0,0.9),inset 0 1px 0 rgba(255,255,255,0.03);
+}
+.rack-viewport::before{content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(90deg,transparent,rgba(255,255,255,0.004) 1px,transparent 2px);
+  pointer-events:none;z-index:0;}
+
+/* ── RACK SCROLL ── */
+.rack-scroll{position:absolute;inset:0;transition:transform 0.42s cubic-bezier(0.4,0,0.2,1);}
+.rack-row{display:flex;width:100%;height:97vh;border-bottom:3px solid #0a0b0d;position:relative;z-index:1;}
+.rack-row-tag{
+  position:absolute;right:8px;top:8px;
+  font-family:var(--font-disp);font-size:7px;letter-spacing:0.25em;
+  text-transform:uppercase;color:#1e2228;pointer-events:none;
+}
+
+/* ── MODULE ── */
+.module{
+  flex:1;position:relative;z-index:1;
+  padding:15px 16px 13px 28px;
+  display:flex;flex-direction:column;gap:9px;
+  border-right:1px solid var(--border2);
+}
+.module:last-child{border-right:none;}
+
+/* silkscreen side guide */
+.guide{
+  position:absolute;left:0;top:0;bottom:0;width:16px;
+  background:#0b0c0e;border-right:1px solid #181a1e;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+}
+.guide span{
+  font-family:var(--font-disp);font-size:6.5px;letter-spacing:0.2em;
+  text-transform:uppercase;white-space:nowrap;
+  transform:rotate(-90deg);pointer-events:none;
+}
+.drone    .guide span{color:#2a1000;}
+.keyboard .guide span{color:#001020;}
+.seqmod   .guide span{color:#180028;}
+.ringmod  .guide span{color:#001810;}
+.delaymod .guide span{color:#181200;}
+
+/* ── MODULE HEADER ── */
+.mod-hdr{display:flex;align-items:center;justify-content:space-between;padding-bottom:7px;border-bottom:1px solid var(--border2);}
+.mod-title{font-family:var(--font-disp);font-size:7.5px;letter-spacing:0.3em;text-transform:uppercase;color:var(--text-dim);}
+.mod-name{font-family:var(--font-disp);font-size:12px;letter-spacing:0.18em;font-weight:900;text-transform:uppercase;}
+.drone    .mod-name{color:var(--accent1);}
+.keyboard .mod-name{color:var(--accent2);}
+.seqmod   .mod-name{color:var(--accent3);}
+.ringmod  .mod-name{color:var(--accent4);}
+.delaymod .mod-name{color:var(--accent5);}
+
+/* ── LED ── */
+.led-row{display:flex;gap:5px;align-items:center;}
+.led{width:7px;height:7px;border-radius:50%;background:#111418;box-shadow:inset 0 1px 1px rgba(0,0,0,0.8);transition:background 0.06s,box-shadow 0.06s;}
+.led.r.on{background:#ff2a00;box-shadow:0 0 6px #ff2a00,0 0 14px rgba(255,42,0,0.4);}
+.led.b.on{background:#00aaff;box-shadow:0 0 6px #00aaff,0 0 14px rgba(0,170,255,0.4);}
+.led.g.on{background:#00ff88;box-shadow:0 0 6px #00ff88,0 0 14px rgba(0,255,136,0.3);}
+.led.p.on{background:#cc44ff;box-shadow:0 0 6px #cc44ff,0 0 14px rgba(204,68,255,0.3);}
+.led.y.on{background:#ffcc00;box-shadow:0 0 6px #ffcc00,0 0 14px rgba(255,204,0,0.3);}
+
+/* ── SCREW ── */
+.screw{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#2a2e36,#0d0f12);border:1px solid #1e2228;position:relative;flex-shrink:0;}
+.screw::after{content:'';position:absolute;top:50%;left:15%;right:15%;height:1px;background:rgba(255,255,255,0.1);transform:translateY(-50%) rotate(45deg);}
+
+/* ── CTRL ── */
+.ctrl-row{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;}
+.ctrl-group{display:flex;flex-direction:column;align-items:center;gap:5px;}
+.ctrl-lbl{font-size:6.5px;letter-spacing:0.16em;text-transform:uppercase;color:var(--text-dim);text-align:center;font-family:var(--font-disp);}
+.ctrl-val{font-size:7.5px;letter-spacing:0.1em;color:var(--text);text-align:center;min-width:30px;font-family:var(--font-mono);}
+
+/* ── SECTION ── */
+.sec{font-size:6.5px;letter-spacing:0.24em;text-transform:uppercase;color:var(--text-dim);padding:0 0 3px;border-bottom:1px solid var(--border2);font-family:var(--font-disp);margin-bottom:1px;}
+.vdiv{width:1px;background:var(--border2);align-self:stretch;flex-shrink:0;}
+
+/* ── KNOB ── */
+.knob{width:44px;height:44px;position:relative;cursor:pointer;user-select:none;}
+.knob.sm{width:34px;height:34px;}.knob.lg{width:54px;height:54px;}
+.knob-ring{position:absolute;inset:0;border-radius:50%;background:#2a3040;box-shadow:0 2px 8px rgba(0,0,0,0.8),inset 0 1px 0 rgba(255,255,255,0.05);}
+.knob-body{position:absolute;inset:4px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#2c3040,#141820);box-shadow:0 2px 6px rgba(0,0,0,0.9),inset 0 1px 0 rgba(255,255,255,0.07);}
+.knob.sm .knob-body{inset:3px;}.knob.lg .knob-body{inset:5px;}
+.knob-dot{width:3px;height:40%;border-radius:2px;position:absolute;bottom:50%;left:50%;transform-origin:bottom center;transform:translateX(-50%) rotate(0deg);}
+.drone    .knob-dot{background:var(--accent1);}
+.keyboard .knob-dot{background:var(--accent2);}
+.seqmod   .knob-dot{background:var(--accent3);}
+.ringmod  .knob-dot{background:var(--accent4);}
+.delaymod .knob-dot{background:var(--accent5);}
+.knob-arc{position:absolute;inset:0;border-radius:50%;pointer-events:none;}
+
+/* ── TOGGLE ── */
+.tog{width:34px;height:18px;background:#0d0f12;border:1px solid var(--border);border-radius:2px;cursor:pointer;position:relative;box-shadow:inset 0 1px 3px rgba(0,0,0,0.8);}
+.tog-thumb{width:14px;height:14px;background:radial-gradient(circle at 40% 35%,#3a4050,#1a1d24);border-radius:1px;position:absolute;top:1px;left:1px;transition:left 0.1s;}
+.tog.on .tog-thumb{left:18px;}
+.drone    .tog.on .tog-thumb{background:radial-gradient(circle at 40% 35%,#ff6622,#cc3300);}
+.keyboard .tog.on .tog-thumb{background:radial-gradient(circle at 40% 35%,#22aaff,#0066cc);}
+.seqmod   .tog.on .tog-thumb{background:radial-gradient(circle at 40% 35%,#dd66ff,#8800cc);}
+.ringmod  .tog.on .tog-thumb{background:radial-gradient(circle at 40% 35%,#00ffaa,#008855);}
+.delaymod .tog.on .tog-thumb{background:radial-gradient(circle at 40% 35%,#ffdd44,#cc8800);}
+
+/* ── WAVE SEL ── */
+.wave-sel{display:flex;gap:3px;}
+.wave-btn{width:22px;height:22px;background:#0d0f12;border:1px solid var(--border);cursor:pointer;border-radius:2px;display:flex;align-items:center;justify-content:center;transition:border-color 0.1s,background 0.1s;}
+.wave-btn svg{width:14px;height:10px;}
+.drone    .wave-btn.active{background:#1a0e08;border-color:var(--accent1);box-shadow:0 0 6px rgba(255,85,0,0.3);}
+.keyboard .wave-btn.active{background:#081018;border-color:var(--accent2);box-shadow:0 0 6px rgba(0,153,255,0.3);}
+
+/* ── DISPLAY ── */
+.disp{background:#050809;border:1px solid #1a2028;border-radius:3px;padding:4px 8px;font-size:10px;font-family:var(--font-mono);color:#00cc88;letter-spacing:0.12em;text-align:center;box-shadow:inset 0 2px 8px rgba(0,0,0,0.9),0 0 0 1px #0a0c0e;min-width:75px;text-shadow:0 0 6px currentColor;flex-shrink:0;}
+.disp.lg{font-size:12px;min-width:94px;}
+
+/* ── SCOPE ── */
+.scope{background:#050809;border:1px solid #1a2028;border-radius:3px;padding:3px;box-shadow:inset 0 2px 6px rgba(0,0,0,0.9);flex-shrink:0;}
+.scope canvas{display:block;border-radius:2px;}
+
+/* ── KEYBOARD ── */
+.keys-sec{border-top:1px solid var(--border2);padding-top:9px;margin-top:2px;}
+.keys-wrap{position:relative;height:68px;display:flex;gap:2px;padding:0 2px;background:#0a0b0d;border:1px solid var(--border);border-radius:3px;overflow:hidden;box-shadow:inset 0 3px 8px rgba(0,0,0,0.8);}
+.key{flex:1;height:100%;background:linear-gradient(180deg,var(--key-white),#b8c0cc);border-radius:0 0 3px 3px;border:1px solid #9aa0b0;border-top:none;cursor:pointer;position:relative;transition:background 0.04s;}
+.key:hover{background:linear-gradient(180deg,#e8eef8,#c8d0dc);}
+.key.pressed{background:linear-gradient(180deg,#a0c8ff,#80a8e0) !important;}
+.key .note-label{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);font-size:5.5px;color:#7a8090;font-family:var(--font-disp);pointer-events:none;}
+.key.black{position:absolute;top:0;width:5.5%;height:60%;background:linear-gradient(180deg,#252830,#151820);border:1px solid #0a0c10;border-top:none;border-radius:0 0 2px 2px;z-index:2;box-shadow:2px 3px 6px rgba(0,0,0,0.8);}
+.key.black:hover{background:linear-gradient(180deg,#353a48,#1e2230);}
+.key.black.pressed{background:linear-gradient(180deg,#1a4488,#0a2255) !important;}
+
+/* ── STEP SEQ ── */
+.seq-grid{display:flex;gap:5px;flex-wrap:wrap;}
+.seq-step{display:flex;flex-direction:column;align-items:center;gap:3px;background:#0c0e10;border:1px solid var(--border);border-radius:3px;padding:5px 3px 4px;position:relative;transition:border-color 0.1s,background 0.1s;}
+.seq-step.playing{background:#200038;border-color:#ee66ff;}
+.seq-step.playing::after{content:'';position:absolute;top:2px;right:2px;width:5px;height:5px;border-radius:50%;background:#cc44ff;box-shadow:0 0 5px #cc44ff;}
+.seq-gate{width:22px;height:9px;background:#0a0c10;border:1px solid #1e2228;border-radius:2px;cursor:pointer;transition:all 0.1s;}
+.seq-gate.on{background:#440055;border-color:var(--accent3);box-shadow:0 0 4px rgba(204,68,255,0.5);}
+.seq-num{font-size:6.5px;color:var(--text-dim);font-family:var(--font-disp);}
+.seq-ctrl{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:2px;}
+.seq-btn{font-family:var(--font-disp);font-size:7.5px;letter-spacing:0.12em;text-transform:uppercase;background:#0d0f12;color:var(--text-dim);border:1px solid var(--border);padding:4px 9px;cursor:pointer;border-radius:2px;transition:all 0.12s;}
+.seq-btn:hover{color:var(--text);border-color:#44505e;}
+.seq-btn.active{color:var(--accent3);border-color:var(--accent3);background:#1a0030;}
+
+/* ── RING MOD ── */
+.ring-diagram{font-size:8px;color:#1a3020;font-family:var(--font-mono);line-height:1.9;text-align:center;padding:3px 0;}
+
+/* ── DELAY TAP ── */
+.tap-btn{font-family:var(--font-disp);font-size:7.5px;letter-spacing:0.12em;text-transform:uppercase;background:#0d0f12;color:var(--text-dim);border:1px solid var(--border);padding:5px 11px;cursor:pointer;border-radius:2px;transition:all 0.08s;}
+.tap-btn:hover{color:var(--accent5);border-color:var(--accent5);}
+.tap-btn:active{background:#1a1400;color:#ffdd44;}
+</style>
+</head>
+<body>
+<div class="rack-shell">
+
+  <!-- NAV -->
+  <div class="rack-nav">
+    <div class="nav-btn" id="navUp">▲</div>
+    <div class="nav-dots">
+      <div class="nav-dot on" id="dot0"></div>
+      <div class="nav-dot" id="dot1"></div>
+    </div>
+    <div class="nav-btn" id="navDn">▼</div>
+  </div>
+
+  <!-- VIEWPORT -->
+  <div class="rack-viewport">
+    <div class="rack-scroll" id="rackScroll">
+
+      <!-- ═══ ROW 0 : DRONE + KEYS ═══ -->
+      <div class="rack-row" id="row0">
+        <div class="rack-row-tag">row 01 — synthesis</div>
+
+        <!-- DRONE -->
+        <div class="module drone">
+          <div class="guide"><span>DRONE OSCILLATOR · CONTINUOUS TONE · VCO + VCF + LFO + SUB</span></div>
+          <div class="mod-hdr">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="screw"></div>
+              <div><div class="mod-title">module 01</div><div class="mod-name">DRONE</div></div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <div class="disp lg" id="d-freqDisp">—— hz</div>
+              <div class="led-row"><div class="led r" id="d-led"></div><div class="led b" id="d-lfo-led"></div></div>
+              <div class="screw"></div>
+            </div>
+          </div>
+
+          <div class="sec">oscillator</div>
+          <div class="ctrl-row">
+            <div class="ctrl-group">
+              <div class="ctrl-lbl">wave</div>
+              <div class="wave-sel" id="d-wave-sel">
+                <div class="wave-btn active" data-wave="sine"><svg viewBox="0 0 14 10" fill="none" stroke="#8a9ab0" stroke-width="1.2"><path d="M1 5C3 1 5 1 7 5S11 9 13 5"/></svg></div>
+                <div class="wave-btn" data-wave="triangle"><svg viewBox="0 0 14 10" fill="none" stroke="#8a9ab0" stroke-width="1.2"><polyline points="1,8 4,2 7,8 10,2 13,8"/></svg></div>
+                <div class="wave-btn" data-wave="sawtooth"><svg viewBox="0 0 14 10" fill="none" stroke="#8a9ab0" stroke-width="1.2"><polyline points="1,8 7,2 7,8 13,2"/></svg></div>
+                <div class="wave-btn" data-wave="square"><svg viewBox="0 0 14 10" fill="none" stroke="#8a9ab0" stroke-width="1.2"><polyline points="1,8 1,2 7,2 7,8 7,2 13,2 13,8"/></svg></div>
+              </div>
+            </div>
+            <div class="ctrl-group"><div class="ctrl-lbl">freq</div><div class="knob lg" id="d-freq" data-min="40" data-max="800" data-val="110" data-curve="exp"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="54" height="54"></canvas></div><div class="ctrl-val" id="d-freq-v">110</div></div>
+            <div class="ctrl-group"><div class="ctrl-lbl">detune</div><div class="knob" id="d-detune" data-min="-50" data-max="50" data-val="0"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="44" height="44"></canvas></div><div class="ctrl-val" id="d-detune-v">0</div></div>
+            <div class="ctrl-group"><div class="ctrl-lbl">sub</div><div class="knob sm" id="d-sub" data-min="0" data-max="1" data-val="0.3"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="34" height="34"></canvas></div><div class="ctrl-val" id="d-sub-v">0.30</div></div>
+            <div class="vdiv"></div>
+            <div>
+              <div class="sec" style="border:none;padding:0;margin-bottom:5px;">filter</div>
+              <div class="ctrl-row" style="gap:9px;">
+                <div class="ctrl-group"><div class="ctrl-lbl">cutoff</div><div class="knob lg" id="d-filt" data-min="60" data-max="18000" data-val="2000" data-curve="exp"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="54" height="54"></canvas></div><div class="ctrl-val" id="d-filt-v">2.0k</div></div>
+                <div class="ctrl-group"><div class="ctrl-lbl">reso</div><div class="knob" id="d-reso" data-min="0.5" data-max="20" data-val="2"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="44" height="44"></canvas></div><div class="ctrl-val" id="d-reso-v">2.0</div></div>
+                <div class="ctrl-group"><div class="ctrl-lbl">type</div><div class="tog" id="d-ftype" style="width:48px;margin-top:11px;"><div class="tog-thumb"></div></div><div class="ctrl-val" id="d-ftype-v" style="font-size:6.5px;">LP</div></div>
+              </div>
+            </div>
+            <div class="vdiv"></div>
+            <div>
+              <div class="sec" style="border:none;padding:0;margin-bottom:5px;">lfo</div>
+              <div class="ctrl-row" style="gap:9px;">
+                <div class="ctrl-group"><div class="ctrl-lbl">rate</div><div class="knob" id="d-lrate" data-min="0.05" data-max="20" data-val="0.5" data-curve="exp"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="44" height="44"></canvas></div><div class="ctrl-val" id="d-lrate-v">0.5</div></div>
+                <div class="ctrl-group"><div class="ctrl-lbl">depth</div><div class="knob" id="d-ldepth" data-min="0" data-max="1" data-val="0.3"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="44" height="44"></canvas></div><div class="ctrl-val" id="d-ldepth-v">0.30</div></div>
+                <div class="ctrl-group"><div class="ctrl-lbl">target</div><div class="tog" id="d-ltarget" style="margin-top:11px;"><div class="tog-thumb"></div></div><div class="ctrl-val" id="d-ltarget-v" style="font-size:6.5px;">pitch</div></div>
+              </div>
+            </div>
+            <div class="vdiv"></div>
+            <div>
+              <div class="sec" style="border:none;padding:0;margin-bottom:5px;">vca</div>
+              <div class="ctrl-row" style="gap:9px;">
+                <div class="ctrl-group"><div class="ctrl-lbl">vol</div><div class="knob lg" id="d-vol" data-min="0" data-max="1" data-val="0.6"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="54" height="54"></canvas></div><div class="ctrl-val" id="d-vol-v">0.60</div></div>
+                <div class="ctrl-group"><div class="ctrl-lbl">power</div><div class="tog" id="d-power" style="margin-top:11px;"><div class="tog-thumb"></div></div><div class="ctrl-val" id="d-power-v" style="font-size:6.5px;">OFF</div></div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:2px;">
+            <div class="scope"><canvas id="d-scope" width="148" height="36"></canvas></div>
+            <div style="font-size:6.5px;color:var(--text-dim);letter-spacing:0.12em;line-height:1.9;font-family:var(--font-mono);">DRONE<br>SYNTH<br>v1.0</div>
+          </div>
+        </div>
+
+        <!-- KEYS -->
+        <div class="module keyboard">
+          <div class="guide"><span>KEYBOARD SYNTH · POLYPHONIC · ADSR ENVELOPE · FILTER ENV · GLIDE · VCA</span></div>
+          <div class="mod-hdr">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="screw"></div>
+              <div><div class="mod-title">module 02</div><div class="mod-name">KEYS</div></div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <div class="disp lg" id="k-noteDisp">—</div>
+              <div class="led-row"><div class="led b" id="k-led"></div><div class="led g" id="k-env-led"></div></div>
+              <div class="screw"></div>
+            </div>
+          </div>
+          <div class="sec">oscillator</div>
+          <div class="ctrl-row">
+            <div class="ctrl-group"><div class="ctrl-lbl">wave</div>
+              <div class="wave-sel" id="k-wave-sel">
+                <div class="wave-btn active" data-wave="sawtooth"><svg viewBox="0 0 14 10" fill="none" stroke="#8a9ab0" stroke-width="1.2"><polyline points="1,8 7,2 7,8 13,2"/></svg></div>
+                <div class="wave-btn" data-wave="square"><svg viewBox="0 0 14 10" fill="none" stroke="#8a9ab0" stroke-width="1.2"><polyline points="1,8 1,2 7,2 7,8 7,2 13,2 13,8"/></svg></div>
+                <div class="wave-btn" data-wave="triangle"><svg viewBox="0 0 14 10" fill="none" stroke="#8a9ab0" stroke-width="1.2"><polyline points="1,8 4,2 7,8 10,2 13,8"/></svg></div>
+                <div class="wave-btn" data-wave="sine"><svg viewBox="0 0 14 10" fill="none" stroke="#8a9ab0" stroke-width="1.2"><path d="M1 5C3 1 5 1 7 5S11 9 13 5"/></svg></div>
+              </div>
+            </div>
+            <div class="ctrl-group"><div class="ctrl-lbl">octave</div><div class="knob sm" id="k-oct" data-min="1" data-max="6" data-val="4" data-step="1"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="34" height="34"></canvas></div><div class="ctrl-val" id="k-oct-v">4</div></div>
+            <div class="ctrl-group"><div class="ctrl-lbl">detune</div><div class="knob sm" id="k-detune" data-min="-50" data-max="50" data-val="0"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="34" height="34"></canvas></div><div class="ctrl-val" id="k-detune-v">0</div></div>
+            <div class="vdiv"></div>
+            <div>
+              <div class="sec" style="border:none;padding:0;margin-bottom:5px;">filter</div>
+              <div class="ctrl-row" style="gap:9px;">
+                <div class="ctrl-group"><div class="ctrl-lbl">cutoff</div><div class="knob lg" id="k-filt" data-min="60" data-max="18000" data-val="4000" data-curve="exp"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="54" height="54"></canvas></div><div class="ctrl-val" id="k-filt-v">4.0k</div></div>
+                <div class="ctrl-group"><div class="ctrl-lbl">reso</div><div class="knob" id="k-reso" data-min="0.5" data-max="20" data-val="3"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="44" height="44"></canvas></div><div class="ctrl-val" id="k-reso-v">3.0</div></div>
+                <div class="ctrl-group"><div class="ctrl-lbl">env→f</div><div class="knob sm" id="k-envf" data-min="0" data-max="8000" data-val="2000"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="34" height="34"></canvas></div><div class="ctrl-val" id="k-envf-v">2.0k</div></div>
+              </div>
+            </div>
+            <div class="vdiv"></div>
+            <div>
+              <div class="sec" style="border:none;padding:0;margin-bottom:5px;">envelope</div>
+              <div class="ctrl-row" style="gap:7px;">
+                <div class="ctrl-group"><div class="ctrl-lbl">A</div><div class="knob sm" id="k-att" data-min="0.001" data-max="2" data-val="0.01" data-curve="exp"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="34" height="34"></canvas></div><div class="ctrl-val" id="k-att-v">10ms</div></div>
+                <div class="ctrl-group"><div class="ctrl-lbl">D</div><div class="knob sm" id="k-dec" data-min="0.01" data-max="3" data-val="0.3" data-curve="exp"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="34" height="34"></canvas></div><div class="ctrl-val" id="k-dec-v">300ms</div></div>
+                <div class="ctrl-group"><div class="ctrl-lbl">S</div><div class="knob sm" id="k-sus" data-min="0" data-max="1" data-val="0.5"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="34" height="34"></canvas></div><div class="ctrl-val" id="k-sus-v">0.50</div></div>
+                <div class="ctrl-group"><div class="ctrl-lbl">R</div><div class="knob sm" id="k-rel" data-min="0.01" data-max="4" data-val="0.4" data-curve="exp"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="34" height="34"></canvas></div><div class="ctrl-val" id="k-rel-v">400ms</div></div>
+              </div>
+            </div>
+            <div class="vdiv"></div>
+            <div>
+              <div class="sec" style="border:none;padding:0;margin-bottom:5px;">vca</div>
+              <div class="ctrl-row" style="gap:9px;">
+                <div class="ctrl-group"><div class="ctrl-lbl">vol</div><div class="knob lg" id="k-vol" data-min="0" data-max="1" data-val="0.7"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="54" height="54"></canvas></div><div class="ctrl-val" id="k-vol-v">0.70</div></div>
+                <div class="ctrl-group"><div class="ctrl-lbl">glide</div><div class="knob sm" id="k-glide" data-min="0" data-max="0.5" data-val="0"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="34" height="34"></canvas></div><div class="ctrl-val" id="k-glide-v">0</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="scope" style="margin-top:2px;"><canvas id="k-scope" width="148" height="36"></canvas></div>
+          <div class="keys-sec">
+            <div class="sec" style="margin-bottom:6px;">keyboard — A·S·D·F·G·H·J·K  /  W·E·T·Y·U blacks</div>
+            <div class="keys-wrap" id="keyboard"></div>
+          </div>
+        </div>
+      </div><!-- /row0 -->
+
+      <!-- ═══ ROW 1 : EURORACK FX ═══ -->
+      <div class="rack-row" id="row1">
+        <div class="rack-row-tag">row 02 — modulation / fx</div>
+
+        <!-- STEP SEQ -->
+        <div class="module seqmod" style="flex:2;">
+          <div class="guide"><span>8-STEP SEQUENCER · PITCH + GATE PER STEP · SWING · CLOCK · TARGET DRONE OR KEYS</span></div>
+          <div class="mod-hdr">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="screw"></div>
+              <div><div class="mod-title">module 03</div><div class="mod-name">STEP SEQ</div></div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <div class="disp" id="seq-disp" style="color:#cc44ff;text-shadow:0 0 6px #cc44ff;min-width:58px;">STOP</div>
+              <div class="led-row"><div class="led p" id="seq-led1"></div><div class="led p" id="seq-led2"></div></div>
+              <div class="screw"></div>
+            </div>
+          </div>
+          <div class="sec">steps — drag knob = pitch &nbsp;·&nbsp; click bar = gate on/off</div>
+          <div class="seq-grid" id="seq-grid"></div>
+          <div class="seq-ctrl">
+            <div class="ctrl-group"><div class="ctrl-lbl">clock</div><div class="knob sm" id="seq-rate" data-min="0.5" data-max="16" data-val="4" data-curve="exp"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="34" height="34"></canvas></div><div class="ctrl-val" id="seq-rate-v">4.0</div></div>
+            <div class="ctrl-group"><div class="ctrl-lbl">swing</div><div class="knob sm" id="seq-swing" data-min="0" data-max="0.45" data-val="0"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="34" height="34"></canvas></div><div class="ctrl-val" id="seq-swing-v">0%</div></div>
+            <div class="ctrl-group"><div class="ctrl-lbl">range</div><div class="knob sm" id="seq-range" data-min="1" data-max="4" data-val="2" data-step="1"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="34" height="34"></canvas></div><div class="ctrl-val" id="seq-range-v">2oct</div></div>
+            <div class="ctrl-group"><div class="ctrl-lbl">root</div><div class="knob sm" id="seq-root" data-min="0" data-max="11" data-val="0" data-step="1"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="34" height="34"></canvas></div><div class="ctrl-val" id="seq-root-v">C</div></div>
+            <div class="vdiv"></div>
+            <div class="ctrl-group"><div class="ctrl-lbl">target</div><div class="tog" id="seq-target" style="margin-top:11px;"><div class="tog-thumb"></div></div><div class="ctrl-val" id="seq-target-v" style="font-size:6.5px;">drone</div></div>
+            <div style="display:flex;gap:5px;align-self:flex-end;padding-bottom:2px;">
+              <div class="seq-btn" id="seq-play">▶ play</div>
+              <div class="seq-btn" id="seq-stop">■ stop</div>
+              <div class="seq-btn" id="seq-rand">⟳ rand</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RING MOD -->
+        <div class="module ringmod">
+          <div class="guide"><span>RING MODULATOR · AMPLITUDE MOD · CARRIER OSC · DRY/WET · MIX</span></div>
+          <div class="mod-hdr">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="screw"></div>
+              <div><div class="mod-title">module 04</div><div class="mod-name">RING MOD</div></div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <div class="disp" id="rm-disp" style="color:#00ffaa;text-shadow:0 0 6px #00ffaa;">OFF</div>
+              <div class="led-row"><div class="led g" id="rm-led"></div></div>
+              <div class="screw"></div>
+            </div>
+          </div>
+          <div class="ring-diagram">
+            DRONE ──┐<br>
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;× ──▶ OUT<br>
+            CARRIER ┘
+          </div>
+          <div class="sec">ring modulator</div>
+          <div class="ctrl-row">
+            <div class="ctrl-group"><div class="ctrl-lbl">carrier</div><div class="knob lg" id="rm-freq" data-min="20" data-max="2000" data-val="220" data-curve="exp"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="54" height="54"></canvas></div><div class="ctrl-val" id="rm-freq-v">220</div></div>
+            <div class="ctrl-group"><div class="ctrl-lbl">mix</div><div class="knob lg" id="rm-mix" data-min="0" data-max="1" data-val="0.5"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="54" height="54"></canvas></div><div class="ctrl-val" id="rm-mix-v">0.50</div></div>
+            <div class="ctrl-group"><div class="ctrl-lbl">dry/wet</div><div class="knob" id="rm-dw" data-min="0" data-max="1" data-val="0.5"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="44" height="44"></canvas></div><div class="ctrl-val" id="rm-dw-v">0.50</div></div>
+          </div>
+          <div class="ctrl-row" style="margin-top:5px;">
+            <div class="ctrl-group"><div class="ctrl-lbl">enable</div><div class="tog" id="rm-enable" style="margin-top:11px;"><div class="tog-thumb"></div></div><div class="ctrl-val" id="rm-enable-v" style="font-size:6.5px;">OFF</div></div>
+          </div>
+          <div class="scope" style="margin-top:4px;"><canvas id="rm-scope" width="148" height="36"></canvas></div>
+        </div>
+
+        <!-- DELAY -->
+        <div class="module delaymod">
+          <div class="guide"><span>DIGITAL DELAY · TIME · FEEDBACK · DAMPING · TAP TEMPO · DRY/WET MIX</span></div>
+          <div class="mod-hdr">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="screw"></div>
+              <div><div class="mod-title">module 05</div><div class="mod-name">DELAY</div></div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <div class="disp" id="del-disp" style="color:#ffcc00;text-shadow:0 0 6px #ffcc00;">350 ms</div>
+              <div class="led-row"><div class="led y" id="del-led"></div></div>
+              <div class="screw"></div>
+            </div>
+          </div>
+          <div class="sec">delay unit</div>
+          <div class="ctrl-row">
+            <div class="ctrl-group"><div class="ctrl-lbl">time</div><div class="knob lg" id="del-time" data-min="0.01" data-max="1.2" data-val="0.35" data-curve="exp"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="54" height="54"></canvas></div><div class="ctrl-val" id="del-time-v">350ms</div></div>
+            <div class="ctrl-group"><div class="ctrl-lbl">feedback</div><div class="knob lg" id="del-fb" data-min="0" data-max="0.95" data-val="0.4"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="54" height="54"></canvas></div><div class="ctrl-val" id="del-fb-v">0.40</div></div>
+            <div class="ctrl-group"><div class="ctrl-lbl">mix</div><div class="knob" id="del-mix" data-min="0" data-max="1" data-val="0.3"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="44" height="44"></canvas></div><div class="ctrl-val" id="del-mix-v">0.30</div></div>
+            <div class="ctrl-group"><div class="ctrl-lbl">damp</div><div class="knob sm" id="del-damp" data-min="200" data-max="18000" data-val="5000" data-curve="exp"><div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="34" height="34"></canvas></div><div class="ctrl-val" id="del-damp-v">5.0k</div></div>
+          </div>
+          <div class="ctrl-row" style="margin-top:5px;align-items:center;">
+            <div class="ctrl-group"><div class="ctrl-lbl">enable</div><div class="tog" id="del-enable" style="margin-top:11px;"><div class="tog-thumb"></div></div><div class="ctrl-val" id="del-enable-v" style="font-size:6.5px;">OFF</div></div>
+            <button class="tap-btn" id="del-tap" style="align-self:flex-end;margin-bottom:2px;">TAP</button>
+          </div>
+          <div class="scope" style="margin-top:4px;"><canvas id="del-scope" width="148" height="36"></canvas></div>
+        </div>
+
+      </div><!-- /row1 -->
+
+    </div><!-- /rack-scroll -->
+  </div><!-- /rack-viewport -->
+</div><!-- /rack-shell -->
+
+<script>
+// ════════════════════════════════════════════════
+//  RACK NAV
+// ════════════════════════════════════════════════
+let curRow=0;const ROWS=2;
+function goRow(r){
+  curRow=Math.max(0,Math.min(ROWS-1,r));
+  const h=document.getElementById('row0').offsetHeight||window.innerHeight;
+  document.getElementById('rackScroll').style.transform=`translateY(-${curRow*h}px)`;
+  for(let i=0;i<ROWS;i++) document.getElementById('dot'+i).classList.toggle('on',i===curRow);
+}
+document.getElementById('navUp').addEventListener('click',()=>goRow(curRow-1));
+document.getElementById('navDn').addEventListener('click',()=>goRow(curRow+1));
+document.addEventListener('keydown',e=>{
+  if(e.altKey&&e.key==='ArrowUp'){e.preventDefault();goRow(curRow-1);}
+  if(e.altKey&&e.key==='ArrowDown'){e.preventDefault();goRow(curRow+1);}
+});
+window.addEventListener('resize',()=>goRow(curRow));
+
+// ════════════════════════════════════════════════
+//  AUDIO
+// ════════════════════════════════════════════════
+let AC=null,masterGain=null,masterComp=null;
+function getAC(){if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC;}
+function initMaster(){if(masterGain)return;const ac=getAC();masterComp=ac.createDynamicsCompressor();masterComp.threshold.value=-12;masterComp.ratio.value=4;masterGain=ac.createGain();masterGain.gain.value=0.82;masterComp.connect(masterGain);masterGain.connect(ac.destination);}
+
+// ════════════════════════════════════════════════
+//  KNOB ENGINE
+// ════════════════════════════════════════════════
+const KS={};
+const MOD_COLORS={drone:'rgba(255,85,0,0.7)',keyboard:'rgba(0,153,255,0.7)',seqmod:'rgba(204,68,255,0.7)',ringmod:'rgba(0,255,170,0.7)',delaymod:'rgba(255,204,0,0.7)'};
+
+function initKnob(el){
+  const id=el.id;if(!id)return;
+  const min=+el.dataset.min,max=+el.dataset.max,val=+el.dataset.val;
+  const curve=el.dataset.curve==='exp',step=el.dataset.step?+el.dataset.step:null;
+  KS[id]={min,max,val,curve,step};
+  const dot=el.querySelector('.knob-dot'),arc=el.querySelector('.knob-arc');
+  redrawKnob(el,arc,dot,val,min,max,curve);
+  let sY,sV;
+  const dn=e=>{getAC();initMaster();sY=e.clientY??e.touches?.[0]?.clientY??0;sV=KS[id].val;e.preventDefault();window.addEventListener('mousemove',mv);window.addEventListener('touchmove',mv,{passive:false});window.addEventListener('mouseup',up);window.addEventListener('touchend',up);};
+  const mv=e=>{
+    const y=e.clientY??e.touches?.[0]?.clientY??sY,dy=sY-y,rng=max-min;
+    let n=curve?Math.log(sV/min)/Math.log(max/min):(sV-min)/rng;
+    n=Math.max(0,Math.min(1,n+dy/180));
+    let nv=curve?min*Math.pow(max/min,n):min+n*rng;
+    if(step)nv=Math.round(nv/step)*step;
+    nv=Math.max(min,Math.min(max,nv));
+    KS[id].val=nv;redrawKnob(el,arc,dot,nv,min,max,curve);
+    el.dispatchEvent(new CustomEvent('kc',{detail:nv,bubbles:true}));
+  };
+  const up=()=>{window.removeEventListener('mousemove',mv);window.removeEventListener('touchmove',mv);window.removeEventListener('mouseup',up);window.removeEventListener('touchend',up);};
+  el.addEventListener('mousedown',dn);el.addEventListener('touchstart',dn,{passive:false});
+  el.addEventListener('wheel',e=>{
+    e.preventDefault();getAC();initMaster();
+    const {min,max,val,curve,step}=KS[id],rng=max-min;
+    let n=curve?Math.log(val/min)/Math.log(max/min):(val-min)/rng;
+    n=Math.max(0,Math.min(1,n-e.deltaY*0.004));
+    let nv=curve?min*Math.pow(max/min,n):min+n*rng;
+    if(step)nv=Math.round(nv/step)*step;
+    nv=Math.max(min,Math.min(max,nv));
+    KS[id].val=nv;redrawKnob(el,arc,dot,nv,min,max,curve);
+    el.dispatchEvent(new CustomEvent('kc',{detail:nv,bubbles:true}));
+  },{passive:false});
+}
+
+function norm(v,min,max,curve){return curve?Math.log(v/min)/Math.log(max/min):(v-min)/(max-min);}
+function redrawKnob(el,arc,dot,v,min,max,curve){
+  dot.style.transform=`translateX(-50%) rotate(${-150+norm(v,min,max,curve)*300}deg)`;
+  const W=arc.width,H=arc.height,cx=W/2,cy=H/2,r=W/2-3,ctx=arc.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  const s=150*Math.PI/180,sw=norm(v,min,max,curve)*300;
+  ctx.beginPath();ctx.arc(cx,cy,r,s,s+300*Math.PI/180);ctx.strokeStyle='#1e2228';ctx.lineWidth=2;ctx.stroke();
+  if(sw>1){
+    const mod=el.closest('.module');
+    const cls=mod?Array.from(mod.classList).find(c=>MOD_COLORS[c]):null;
+    ctx.beginPath();ctx.arc(cx,cy,r,s,s+sw*Math.PI/180);
+    ctx.strokeStyle=cls?MOD_COLORS[cls]:'rgba(150,150,150,0.5)';ctx.lineWidth=2;ctx.stroke();
+  }
+}
+
+function setKnobVal(id,v){
+  const k=KS[id];if(!k)return;k.val=v;
+  const el=document.getElementById(id);if(!el)return;
+  redrawKnob(el,el.querySelector('.knob-arc'),el.querySelector('.knob-dot'),v,k.min,k.max,k.curve);
+}
+
+function initTog(el,cb){el.addEventListener('click',()=>{getAC();initMaster();el.classList.toggle('on');cb(el.classList.contains('on'));});}
+function initWaveSel(cont,cb){cont.querySelectorAll('.wave-btn').forEach(b=>{b.addEventListener('click',()=>{getAC();initMaster();cont.querySelectorAll('.wave-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');cb(b.dataset.wave);});});}
+
+function drawScope(canvas,analyser,color){
+  const W=canvas.width,H=canvas.height,ctx=canvas.getContext('2d');
+  ctx.fillStyle='#050809';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='#0d1018';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,H/2);ctx.lineTo(W,H/2);ctx.stroke();
+  if(!analyser)return;
+  const buf=new Uint8Array(analyser.fftSize);analyser.getByteTimeDomainData(buf);
+  ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.shadowColor=color;ctx.shadowBlur=4;
+  ctx.beginPath();
+  for(let i=0;i<buf.length;i++){const x=i/buf.length*W,y=(1-(buf[i]/128-1)*0.9)*H/2;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+  ctx.stroke();ctx.shadowBlur=0;
+}
+function disp(id,v){const el=document.getElementById(id);if(el)el.textContent=v;}
+
+// ════════════════════════════════════════════════
+//  DRONE
+// ════════════════════════════════════════════════
+const D={osc:null,subOsc:null,filter:null,gain:null,lfoOsc:null,lfoGain:null,analyser:null,running:false,wave:'sine',freq:110,detune:0,subLevel:0.3,filtFreq:2000,filtQ:2,filtType:'lowpass',lfoRate:0.5,lfoDepth:0.3,lfoTarget:'pitch',vol:0.6};
+
+function droneStart(){
+  const ac=getAC();initMaster();
+  D.analyser=ac.createAnalyser();D.analyser.fftSize=512;
+  D.filter=ac.createBiquadFilter();D.filter.type=D.filtType;D.filter.frequency.value=D.filtFreq;D.filter.Q.value=D.filtQ;
+  D.gain=ac.createGain();D.gain.gain.value=D.vol;
+  D.osc=ac.createOscillator();D.osc.type=D.wave;D.osc.frequency.value=D.freq;D.osc.detune.value=D.detune;
+  D.subOsc=ac.createOscillator();D.subOsc.type='sine';D.subOsc.frequency.value=D.freq/2;
+  const sg=ac.createGain();sg.gain.value=D.subLevel;
+  D.lfoOsc=ac.createOscillator();D.lfoOsc.frequency.value=D.lfoRate;
+  D.lfoGain=ac.createGain();D.lfoGain.gain.value=0;
+  D.osc.connect(D.filter);D.subOsc.connect(sg);sg.connect(D.filter);
+  D.filter.connect(D.gain);D.gain.connect(D.analyser);
+  droneRoute();
+  D.lfoOsc.connect(D.lfoGain);droneLfo();
+  D.osc.start();D.subOsc.start();D.lfoOsc.start();
+  D.running=true;document.getElementById('d-led').classList.add('on');
+}
+function droneStop(){
+  if(!D.running)return;
+  D.gain.gain.setTargetAtTime(0,AC.currentTime,0.05);
+  setTimeout(()=>{try{D.osc.stop();D.subOsc.stop();D.lfoOsc.stop();}catch(e){}D.osc=D.subOsc=D.lfoOsc=D.gain=D.filter=D.lfoGain=D.analyser=null;D.running=false;},200);
+  document.getElementById('d-led').classList.remove('on');
+}
+function droneRoute(){
+  if(!D.analyser)return;
+  try{D.analyser.disconnect();}catch(e){}
+  const next=DEL.enabled&&DEL.inG?DEL.inG:masterComp;
+  D.analyser.connect(next);
+}
+function droneLfo(){
+  if(!D.lfoGain)return;try{D.lfoGain.disconnect();}catch(e){}
+  if(D.lfoTarget==='pitch'){D.lfoGain.gain.value=D.freq*D.lfoDepth*0.5;D.lfoGain.connect(D.osc.frequency);}
+  else{D.lfoGain.gain.value=D.filtFreq*D.lfoDepth*0.8;D.lfoGain.connect(D.filter.frequency);}
+}
+
+document.getElementById('d-vol').addEventListener('kc',e=>{D.vol=e.detail;disp('d-vol-v',D.vol.toFixed(2));if(D.gain)D.gain.gain.setTargetAtTime(D.vol,AC.currentTime,0.01);});
+document.getElementById('d-freq').addEventListener('kc',e=>{D.freq=e.detail;disp('d-freq-v',Math.round(D.freq)+'');document.getElementById('d-freqDisp').textContent=Math.round(D.freq)+' hz';if(D.osc)D.osc.frequency.setTargetAtTime(D.freq,AC.currentTime,0.02);if(D.subOsc)D.subOsc.frequency.setTargetAtTime(D.freq/2,AC.currentTime,0.02);droneLfo();});
+document.getElementById('d-detune').addEventListener('kc',e=>{D.detune=e.detail;disp('d-detune-v',Math.round(D.detune)+'');if(D.osc)D.osc.detune.setTargetAtTime(D.detune,AC.currentTime,0.02);});
+document.getElementById('d-sub').addEventListener('kc',e=>{D.subLevel=e.detail;disp('d-sub-v',D.subLevel.toFixed(2));});
+document.getElementById('d-filt').addEventListener('kc',e=>{D.filtFreq=e.detail;disp('d-filt-v',D.filtFreq>=1000?(D.filtFreq/1000).toFixed(1)+'k':Math.round(D.filtFreq)+'');if(D.filter)D.filter.frequency.setTargetAtTime(D.filtFreq,AC.currentTime,0.02);droneLfo();});
+document.getElementById('d-reso').addEventListener('kc',e=>{D.filtQ=e.detail;disp('d-reso-v',D.filtQ.toFixed(1));if(D.filter)D.filter.Q.setTargetAtTime(D.filtQ,AC.currentTime,0.02);});
+document.getElementById('d-lrate').addEventListener('kc',e=>{D.lfoRate=e.detail;disp('d-lrate-v',D.lfoRate.toFixed(2));if(D.lfoOsc)D.lfoOsc.frequency.setTargetAtTime(D.lfoRate,AC.currentTime,0.02);document.getElementById('d-lfo-led').classList.toggle('on',D.lfoDepth>0.05);});
+document.getElementById('d-ldepth').addEventListener('kc',e=>{D.lfoDepth=e.detail;disp('d-ldepth-v',D.lfoDepth.toFixed(2));droneLfo();document.getElementById('d-lfo-led').classList.toggle('on',D.lfoDepth>0.05);});
+initTog(document.getElementById('d-ftype'),on=>{D.filtType=on?'highpass':'lowpass';disp('d-ftype-v',on?'HP':'LP');if(D.filter)D.filter.type=D.filtType;});
+initTog(document.getElementById('d-ltarget'),on=>{D.lfoTarget=on?'filter':'pitch';disp('d-ltarget-v',on?'filt':'pitch');droneLfo();});
+initTog(document.getElementById('d-power'),on=>{disp('d-power-v',on?'ON':'OFF');on?droneStart():droneStop();});
+initWaveSel(document.getElementById('d-wave-sel'),w=>{D.wave=w;if(D.osc)D.osc.type=w;});
+
+// ════════════════════════════════════════════════
+//  KEYBOARD SYNTH
+// ════════════════════════════════════════════════
+const K={voices:{},mf:null,mg:null,analyser:null,wave:'sawtooth',octave:4,detune:0,filtFreq:4000,filtQ:3,envF:2000,att:0.01,dec:0.3,sus:0.5,rel:0.4,vol:0.7,glide:0,lastFreq:null};
+
+function kInit(){
+  const ac=getAC();initMaster();if(K.analyser)return;
+  K.analyser=ac.createAnalyser();K.analyser.fftSize=512;
+  K.mf=ac.createBiquadFilter();K.mf.type='lowpass';K.mf.frequency.value=K.filtFreq;K.mf.Q.value=K.filtQ;
+  K.mg=ac.createGain();K.mg.gain.value=K.vol;
+  K.mf.connect(K.mg);K.mg.connect(K.analyser);keysRoute();
+}
+function keysRoute(){
+  if(!K.analyser)return;try{K.analyser.disconnect();}catch(e){}
+  const next=DEL.enabled&&DEL.inG?DEL.inG:masterComp;
+  K.analyser.connect(next);
+}
+function noteOn(freq){
+  kInit();const ac=getAC(),t=ac.currentTime;if(K.voices[freq])noteOff(freq);
+  const osc=ac.createOscillator();osc.type=K.wave;
+  if(K.glide>0&&K.lastFreq){osc.frequency.setValueAtTime(K.lastFreq,t);osc.frequency.linearRampToValueAtTime(freq,t+K.glide);}else{osc.frequency.value=freq;}
+  osc.detune.value=K.detune;
+  const eg=ac.createGain();eg.gain.setValueAtTime(0,t);eg.gain.linearRampToValueAtTime(1,t+K.att);eg.gain.linearRampToValueAtTime(K.sus,t+K.att+K.dec);
+  const fe=ac.createBiquadFilter();fe.type='lowpass';fe.frequency.setValueAtTime(K.filtFreq,t);fe.frequency.linearRampToValueAtTime(K.filtFreq+K.envF,t+K.att);fe.frequency.linearRampToValueAtTime(K.filtFreq,t+K.att+K.dec);fe.Q.value=K.filtQ;
+  osc.connect(eg);eg.connect(fe);fe.connect(K.mf);osc.start(t);
+  K.voices[freq]={osc,eg,fe};K.lastFreq=freq;
+  document.getElementById('k-led').classList.add('on');document.getElementById('k-env-led').classList.add('on');
+}
+function noteOff(freq){
+  const v=K.voices[freq];if(!v)return;const t=AC.currentTime;
+  v.eg.gain.cancelScheduledValues(t);v.eg.gain.setTargetAtTime(0,t,K.rel/3);
+  setTimeout(()=>{try{v.osc.stop();}catch(e){}delete K.voices[freq];if(!Object.keys(K.voices).length){document.getElementById('k-led').classList.remove('on');document.getElementById('k-env-led').classList.remove('on');}},( K.rel+0.3)*1000);
+}
+
+document.getElementById('k-vol').addEventListener('kc',e=>{K.vol=e.detail;disp('k-vol-v',K.vol.toFixed(2));if(K.mg)K.mg.gain.setTargetAtTime(K.vol,AC.currentTime,0.01);});
+document.getElementById('k-filt').addEventListener('kc',e=>{K.filtFreq=e.detail;disp('k-filt-v',K.filtFreq>=1000?(K.filtFreq/1000).toFixed(1)+'k':Math.round(K.filtFreq)+'');if(K.mf)K.mf.frequency.setTargetAtTime(K.filtFreq,AC.currentTime,0.02);});
+document.getElementById('k-reso').addEventListener('kc',e=>{K.filtQ=e.detail;disp('k-reso-v',K.filtQ.toFixed(1));if(K.mf)K.mf.Q.setTargetAtTime(K.filtQ,AC.currentTime,0.02);});
+document.getElementById('k-envf').addEventListener('kc',e=>{K.envF=e.detail;disp('k-envf-v',K.envF>=1000?(K.envF/1000).toFixed(1)+'k':Math.round(K.envF)+'');});
+document.getElementById('k-att').addEventListener('kc',e=>{K.att=e.detail;disp('k-att-v',e.detail<0.1?Math.round(e.detail*1000)+'ms':e.detail.toFixed(2)+'s');});
+document.getElementById('k-dec').addEventListener('kc',e=>{K.dec=e.detail;disp('k-dec-v',e.detail<1?Math.round(e.detail*1000)+'ms':e.detail.toFixed(2)+'s');});
+document.getElementById('k-sus').addEventListener('kc',e=>{K.sus=e.detail;disp('k-sus-v',e.detail.toFixed(2));});
+document.getElementById('k-rel').addEventListener('kc',e=>{K.rel=e.detail;disp('k-rel-v',e.detail<1?Math.round(e.detail*1000)+'ms':e.detail.toFixed(2)+'s');});
+document.getElementById('k-oct').addEventListener('kc',e=>{K.octave=Math.round(e.detail);disp('k-oct-v',K.octave+'');renderKeyboard();});
+document.getElementById('k-detune').addEventListener('kc',e=>{K.detune=e.detail;disp('k-detune-v',Math.round(e.detail)+'');});
+document.getElementById('k-glide').addEventListener('kc',e=>{K.glide=e.detail;disp('k-glide-v',e.detail===0?'0':e.detail.toFixed(2));});
+initWaveSel(document.getElementById('k-wave-sel'),w=>{K.wave=w;});
+
+// ── KEYBOARD UI ──────────────────────
+const NOTE_NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const WHITES=[0,2,4,5,7,9,11],BLACKS=[1,3,null,6,8,10];
+const KMAP={'a':0,'w':1,'s':2,'e':3,'d':4,'f':5,'t':6,'g':7,'y':8,'h':9,'u':10,'j':11,'k':12};
+function midiFreq(m){return 440*Math.pow(2,(m-69)/12);}
+
+function renderKeyboard(){
+  const wrap=document.getElementById('keyboard');wrap.innerHTML='';const oct=K.octave;
+  for(let o=0;o<2;o++) WHITES.forEach(s=>{
+    const m=(oct+o)*12+s,f=midiFreq(m),n=NOTE_NAMES[s]+(oct+o);
+    const k=document.createElement('div');k.className='key';k.dataset.freq=f;k.dataset.name=n;
+    k.innerHTML=`<span class="note-label">${n}</span>`;wrap.appendChild(k);
+  });
+  for(let o=0;o<2;o++) BLACKS.forEach((s,bi)=>{
+    if(s===null)return;const m=(oct+o)*12+s,f=midiFreq(m),n=NOTE_NAMES[s]+(oct+o);
+    const wi=o*7+[0,1,null,3,4,5][bi];if(wi===null)return;
+    const k=document.createElement('div');k.className='key black';k.dataset.freq=f;k.dataset.name=n;
+    k.style.left=((wi+0.65)/14*100)+'%';wrap.appendChild(k);
+  });
+  wrap.querySelectorAll('.key').forEach(k=>{
+    const f=+k.dataset.freq,n=k.dataset.name;
+    k.addEventListener('mousedown',e=>{e.preventDefault();getAC();kInit();noteOn(f);k.classList.add('pressed');disp('k-noteDisp',n);});
+    k.addEventListener('mouseup',()=>{noteOff(f);k.classList.remove('pressed');});
+    k.addEventListener('mouseleave',()=>{if(k.classList.contains('pressed')){noteOff(f);k.classList.remove('pressed');}});
+    k.addEventListener('touchstart',e=>{e.preventDefault();getAC();kInit();noteOn(f);k.classList.add('pressed');},{passive:false});
+    k.addEventListener('touchend',()=>{noteOff(f);k.classList.remove('pressed');});
+  });
+}
+const kbActive={};
+document.addEventListener('keydown',e=>{
+  if(e.altKey||e.repeat)return;
+  const s=KMAP[e.key.toLowerCase()];if(s===undefined)return;
+  getAC();kInit();const m=K.octave*12+s,f=midiFreq(m),n=NOTE_NAMES[s%12]+K.octave;
+  if(kbActive[e.key])return;kbActive[e.key]=f;noteOn(f);disp('k-noteDisp',n);
+  document.querySelectorAll(`[data-freq="${f}"]`).forEach(k=>k.classList.add('pressed'));
+});
+document.addEventListener('keyup',e=>{
+  const f=kbActive[e.key];if(!f)return;noteOff(f);delete kbActive[e.key];
+  document.querySelectorAll(`[data-freq="${f}"]`).forEach(k=>k.classList.remove('pressed'));
+});
+
+// ════════════════════════════════════════════════
+//  STEP SEQUENCER
+// ════════════════════════════════════════════════
+const SEQ={steps:8,cur:0,playing:false,timer:null,rate:4,swing:0,range:2,root:0,target:'drone',pitches:Array(8).fill(0.5),gates:Array(8).fill(true)};
+const SNAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+
+function buildSeqGrid(){
+  const g=document.getElementById('seq-grid');g.innerHTML='';
+  for(let i=0;i<SEQ.steps;i++){
+    const s=document.createElement('div');s.className='seq-step';s.id='ss'+i;
+    const num=document.createElement('div');num.className='seq-num';num.textContent=i+1;
+    const kw=document.createElement('div');kw.className='knob sm';kw.id='sq'+i;
+    kw.dataset.min='0';kw.dataset.max='1';kw.dataset.val=SEQ.pitches[i];
+    kw.innerHTML='<div class="knob-ring"></div><div class="knob-body"><div class="knob-dot"></div></div><canvas class="knob-arc" width="34" height="34"></canvas>';
+    const gate=document.createElement('div');gate.className='seq-gate'+(SEQ.gates[i]?' on':'');gate.id='sg'+i;
+    s.appendChild(num);s.appendChild(kw);s.appendChild(gate);g.appendChild(s);
+    initKnob(kw);
+    kw.addEventListener('kc',e=>{SEQ.pitches[i]=e.detail;});
+    gate.addEventListener('click',()=>{SEQ.gates[i]=!SEQ.gates[i];gate.classList.toggle('on',SEQ.gates[i]);});
+  }
+}
+
+function seqFreq(norm){
+  const semis=SEQ.range*12,semi=Math.round(norm*semis);
+  return midiFreq(36+SEQ.root+semi);
+}
+function freqName(f){
+  const m=Math.round(69+12*Math.log2(f/440));
+  return NOTE_NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);
+}
+function seqTick(i){
+  document.querySelectorAll('.seq-step').forEach((s,j)=>s.classList.toggle('playing',j===i));
+  document.getElementById('seq-led1').classList.toggle('on',i%2===0);
+  document.getElementById('seq-led2').classList.toggle('on',i%4===0);
+  const f=seqFreq(SEQ.pitches[i]);
+  if(SEQ.gates[i]){
+    if(SEQ.target==='drone'&&D.running&&D.osc){
+      D.osc.frequency.setTargetAtTime(f,AC.currentTime,0.02);
+      if(D.subOsc)D.subOsc.frequency.setTargetAtTime(f/2,AC.currentTime,0.02);
+      document.getElementById('d-freqDisp').textContent=Math.round(f)+' hz';
+    }else if(SEQ.target==='keys'){getAC();kInit();Object.keys(K.voices).forEach(x=>noteOff(+x));noteOn(f);disp('k-noteDisp',freqName(f));}
+  }
+  disp('seq-disp',freqName(f));
+}
+function seqSched(){
+  if(!SEQ.playing)return;seqTick(SEQ.cur);
+  const base=1000/SEQ.rate,sw=SEQ.cur%2===0?1+SEQ.swing:1-SEQ.swing;
+  SEQ.timer=setTimeout(()=>{SEQ.cur=(SEQ.cur+1)%SEQ.steps;seqSched();},base*sw);
+}
+function seqPlay(){if(SEQ.playing)return;SEQ.playing=true;SEQ.cur=0;document.getElementById('seq-play').classList.add('active');disp('seq-disp','PLAY');seqSched();}
+function seqStop(){SEQ.playing=false;clearTimeout(SEQ.timer);SEQ.cur=0;document.querySelectorAll('.seq-step').forEach(s=>s.classList.remove('playing'));document.getElementById('seq-play').classList.remove('active');disp('seq-disp','STOP');document.getElementById('seq-led1').classList.remove('on');document.getElementById('seq-led2').classList.remove('on');}
+function seqRand(){
+  for(let i=0;i<SEQ.steps;i++){
+    SEQ.pitches[i]=Math.random();SEQ.gates[i]=Math.random()>0.25;
+    const kw=document.getElementById('sq'+i);if(kw){KS['sq'+i].val=SEQ.pitches[i];redrawKnob(kw,kw.querySelector('.knob-arc'),kw.querySelector('.knob-dot'),SEQ.pitches[i],0,1,false);}
+    document.getElementById('sg'+i)?.classList.toggle('on',SEQ.gates[i]);
+  }
+}
+document.getElementById('seq-play').addEventListener('click',()=>{getAC();initMaster();seqPlay();});
+document.getElementById('seq-stop').addEventListener('click',seqStop);
+document.getElementById('seq-rand').addEventListener('click',seqRand);
+document.getElementById('seq-rate').addEventListener('kc',e=>{SEQ.rate=e.detail;disp('seq-rate-v',e.detail.toFixed(1));});
+document.getElementById('seq-swing').addEventListener('kc',e=>{SEQ.swing=e.detail;disp('seq-swing-v',Math.round(e.detail*100)+'%');});
+document.getElementById('seq-range').addEventListener('kc',e=>{SEQ.range=Math.round(e.detail);disp('seq-range-v',SEQ.range+'oct');});
+document.getElementById('seq-root').addEventListener('kc',e=>{SEQ.root=Math.round(e.detail);disp('seq-root-v',SNAMES[SEQ.root]);});
+initTog(document.getElementById('seq-target'),on=>{SEQ.target=on?'keys':'drone';disp('seq-target-v',on?'keys':'drone');});
+
+// ════════════════════════════════════════════════
+//  RING MOD
+// ════════════════════════════════════════════════
+const RM={enabled:false,car:null,ring:null,dry:null,wet:null,analyser:null,mix:0.5,dw:0.5,freq:220};
+function rmInit(){
+  const ac=getAC();initMaster();if(RM.analyser)return;
+  RM.analyser=ac.createAnalyser();RM.analyser.fftSize=512;
+  RM.car=ac.createOscillator();RM.car.frequency.value=RM.freq;
+  RM.ring=ac.createGain();RM.ring.gain.value=0;
+  RM.car.connect(RM.ring);
+  RM.dry=ac.createGain();RM.dry.gain.value=1-RM.dw;
+  RM.wet=ac.createGain();RM.wet.gain.value=RM.dw;
+  RM.ring.connect(RM.wet);RM.dry.connect(RM.analyser);RM.wet.connect(RM.analyser);RM.analyser.connect(masterComp);
+  RM.car.start();
+}
+function rmEnable(on){
+  RM.enabled=on;rmInit();
+  RM.ring.gain.setTargetAtTime(on?RM.mix:0,AC.currentTime,0.05);
+  document.getElementById('rm-led').classList.toggle('on',on);
+  disp('rm-disp',on?'ON':'OFF');
+  if(on){if(D.analyser)D.analyser.connect(RM.dry);if(K.analyser)K.analyser.connect(RM.dry);}
+}
+document.getElementById('rm-freq').addEventListener('kc',e=>{RM.freq=e.detail;disp('rm-freq-v',Math.round(e.detail)+'');if(RM.car)RM.car.frequency.setTargetAtTime(RM.freq,AC.currentTime,0.02);disp('rm-disp',RM.enabled?Math.round(RM.freq)+'hz':'OFF');});
+document.getElementById('rm-mix').addEventListener('kc',e=>{RM.mix=e.detail;disp('rm-mix-v',e.detail.toFixed(2));if(RM.ring&&RM.enabled)RM.ring.gain.setTargetAtTime(RM.mix,AC.currentTime,0.02);});
+document.getElementById('rm-dw').addEventListener('kc',e=>{RM.dw=e.detail;disp('rm-dw-v',e.detail.toFixed(2));if(RM.wet){RM.wet.gain.setTargetAtTime(RM.dw,AC.currentTime,0.02);RM.dry.gain.setTargetAtTime(1-RM.dw,AC.currentTime,0.02);}});
+initTog(document.getElementById('rm-enable'),on=>{disp('rm-enable-v',on?'ON':'OFF');rmEnable(on);});
+
+// ════════════════════════════════════════════════
+//  DELAY
+// ════════════════════════════════════════════════
+const DEL={enabled:false,node:null,fb:null,dry:null,wet:null,damp:null,inG:null,analyser:null,time:0.35,feedback:0.4,mix:0.3,dampFreq:5000,taps:[]};
+function delInit(){
+  const ac=getAC();initMaster();if(DEL.analyser)return;
+  DEL.analyser=ac.createAnalyser();DEL.analyser.fftSize=512;
+  DEL.inG=ac.createGain();
+  DEL.node=ac.createDelay(2.0);DEL.node.delayTime.value=DEL.time;
+  DEL.damp=ac.createBiquadFilter();DEL.damp.type='lowpass';DEL.damp.frequency.value=DEL.dampFreq;
+  DEL.fb=ac.createGain();DEL.fb.gain.value=DEL.feedback;
+  DEL.dry=ac.createGain();DEL.dry.gain.value=1-DEL.mix;
+  DEL.wet=ac.createGain();DEL.wet.gain.value=DEL.mix;
+  DEL.inG.connect(DEL.dry);DEL.inG.connect(DEL.node);
+  DEL.node.connect(DEL.damp);DEL.damp.connect(DEL.fb);DEL.fb.connect(DEL.node);
+  DEL.damp.connect(DEL.wet);
+  DEL.dry.connect(DEL.analyser);DEL.wet.connect(DEL.analyser);DEL.analyser.connect(masterComp);
+}
+function delEnable(on){
+  DEL.enabled=on;delInit();
+  document.getElementById('del-led').classList.toggle('on',on);
+  disp('del-enable-v',on?'ON':'OFF');
+  droneRoute();keysRoute();
+}
+document.getElementById('del-time').addEventListener('kc',e=>{DEL.time=e.detail;const ms=Math.round(e.detail*1000);disp('del-time-v',ms+'ms');disp('del-disp',ms+' ms');if(DEL.node)DEL.node.delayTime.setTargetAtTime(DEL.time,AC.currentTime,0.02);});
+document.getElementById('del-fb').addEventListener('kc',e=>{DEL.feedback=e.detail;disp('del-fb-v',e.detail.toFixed(2));if(DEL.fb)DEL.fb.gain.setTargetAtTime(DEL.feedback,AC.currentTime,0.02);});
+document.getElementById('del-mix').addEventListener('kc',e=>{DEL.mix=e.detail;disp('del-mix-v',e.detail.toFixed(2));if(DEL.wet){DEL.wet.gain.setTargetAtTime(DEL.mix,AC.currentTime,0.02);DEL.dry.gain.setTargetAtTime(1-DEL.mix,AC.currentTime,0.02);}});
+document.getElementById('del-damp').addEventListener('kc',e=>{DEL.dampFreq=e.detail;disp('del-damp-v',e.detail>=1000?(e.detail/1000).toFixed(1)+'k':Math.round(e.detail)+'');if(DEL.damp)DEL.damp.frequency.setTargetAtTime(DEL.dampFreq,AC.currentTime,0.02);});
+initTog(document.getElementById('del-enable'),on=>{delEnable(on);});
+document.getElementById('del-tap').addEventListener('click',()=>{
+  getAC();const now=performance.now();DEL.taps.push(now);if(DEL.taps.length>4)DEL.taps.shift();
+  if(DEL.taps.length>=2){
+    const diffs=[];for(let i=1;i<DEL.taps.length;i++)diffs.push(DEL.taps[i]-DEL.taps[i-1]);
+    const avg=diffs.reduce((a,b)=>a+b)/diffs.length;
+    DEL.time=Math.max(0.01,Math.min(1.2,avg/1000));
+    disp('del-disp',Math.round(DEL.time*1000)+' ms');disp('del-time-v',Math.round(DEL.time*1000)+'ms');
+    if(DEL.node)DEL.node.delayTime.setTargetAtTime(DEL.time,AC.currentTime,0.05);
+    setKnobVal('del-time',DEL.time);
+  }
+  document.getElementById('del-led').classList.add('on');setTimeout(()=>document.getElementById('del-led').classList.remove('on'),120);
+});
+
+// ════════════════════════════════════════════════
+//  RENDER LOOP
+// ════════════════════════════════════════════════
+function loop(){
+  drawScope(document.getElementById('d-scope'),D.analyser,'#ff5500');
+  drawScope(document.getElementById('k-scope'),K.analyser,'#0099ff');
+  drawScope(document.getElementById('rm-scope'),RM.analyser,'#00ffaa');
+  drawScope(document.getElementById('del-scope'),DEL.analyser,'#ffcc00');
+  requestAnimationFrame(loop);
+}
+
+// ════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════
+document.querySelectorAll('.knob').forEach(el=>{if(el.id)initKnob(el);});
+document.querySelectorAll('.knob').forEach(el=>{if(el.id)el.dispatchEvent(new CustomEvent('kc',{detail:+el.dataset.val,bubbles:true}));});
+buildSeqGrid();
+renderKeyboard();
+window.addEventListener('resize',()=>{renderKeyboard();goRow(curRow);});
+loop();
+</script>
+</body>
+</html>

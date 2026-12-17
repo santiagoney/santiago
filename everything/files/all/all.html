@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>all</title>
+<style>
+:root{--ink:#111;--paper:#f3ead8;--y:#ffd23f;--r:#ff5a3c;--b:#3b7dff;--g:#29c46b;--p:#ff8fd0}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font:600 14px/1.3 ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+#app{display:grid;grid-template-columns:330px 1fr;height:100vh}
+#side{border-right:4px solid var(--ink);overflow:auto;padding:14px;background:#fff8ea}
+h1{margin:0 0 4px;font-size:44px;letter-spacing:-1px;line-height:1}
+h1 i{display:inline-block;width:28px;height:14px;border-radius:9px;background:var(--ink);margin-left:6px;vertical-align:middle}
+.sub{margin:0 0 12px;font-weight:500;opacity:.75}
+button,select,input[type=text],input[type=number]{font:inherit;border:3px solid var(--ink);border-radius:999px;padding:7px 14px;background:#fff;color:var(--ink)}
+button{cursor:pointer;background:var(--y);box-shadow:3px 3px 0 var(--ink)}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+button.r{background:var(--r)} button.b{background:var(--b);color:#fff} button.g{background:var(--g)} button.p{background:var(--p)}
+button:disabled{opacity:.5;cursor:wait}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.row label{display:flex;gap:6px;align-items:center}
+fieldset{border:3px solid var(--ink);border-radius:18px;margin:12px 0;padding:8px 10px}
+legend{padding:0 6px;font-weight:800}
+input[type=range]{accent-color:var(--ink);width:120px}
+#tools{display:grid;grid-template-columns:1fr;gap:4px}
+.t{display:grid;grid-template-columns:20px 40px 1fr 28px;gap:6px;align-items:center;padding:3px 4px;border-radius:12px}
+.t:hover{background:#0000000d}
+.t .th{width:40px;height:40px;border:2px solid var(--ink);border-radius:9px;background:#ddd center/cover;}
+.t .st{font-size:11px;font-weight:500;opacity:.7;display:block}
+.t button{padding:0;width:26px;height:26px;font-size:13px;box-shadow:2px 2px 0 var(--ink)}
+.t.ok .th{border-color:var(--g)} .t.bad .nm{text-decoration:line-through;opacity:.5}
+.t.busy .th{background:var(--y)}
+.grp{font-weight:800;margin:10px 0 2px}
+#main{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:20px}
+#out{width:min(100%,calc(100vh - 40px));aspect-ratio:1;height:auto;border:4px solid var(--ink);border-radius:6px;background:#fff;box-shadow:8px 8px 0 var(--ink)}
+#cam{position:absolute;right:16px;bottom:16px;width:240px;height:262px;border:4px solid var(--ink);border-radius:18px;background:#fff;overflow:hidden;display:none;box-shadow:5px 5px 0 var(--ink)}
+#cam.on{display:block}
+#cam .lbl{height:22px;padding:2px 10px;font-size:12px;background:var(--y);border-bottom:3px solid var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#frameHolder{width:1400px;height:1400px;transform:scale(.1686);transform-origin:0 0}
+#frameHolder iframe{width:1400px;height:1400px;border:0;background:#fff}
+#msg{min-height:20px;font-weight:600}
+#bar{height:12px;border:3px solid var(--ink);border-radius:9px;overflow:hidden;background:#fff}
+#bar i{display:block;height:100%;width:0;background:var(--g);transition:width .2s}
+small{font-weight:500;opacity:.7}
+</style>
+</head>
+<body>
+<div id="app">
+ <aside id="side">
+  <h1>all<i></i></h1>
+  <p class="sub">stills from every tool, collaged at 5000 × 5000</p>
+
+  <div class="row">
+   <button class="g" id="bShoot">📷 take stills</button>
+   <button id="bNew">🎲 new collage</button>
+  </div>
+  <div class="row">
+   <button class="b" id="bSave">⬇ download 5000 png</button>
+  </div>
+  <div id="bar"><i></i></div>
+  <div id="msg">press “take stills” — each tool opens, draws, and gets photographed</div>
+
+  <fieldset><legend>collage</legend>
+   <div class="row"><label>layout <select id="layout">
+     <option value="random">random</option>
+     <option value="mosaic">mosaic</option>
+     <option value="cuts">cuts</option>
+     <option value="pile">pile</option>
+     <option value="blobs">blobs</option>
+     <option value="strips">strips</option>
+     <option value="giant">giant + small</option>
+   </select></label></div>
+   <div class="row"><label>cut edges <select id="edges">
+     <option value="random">random</option><option value="straight">straight</option><option value="bezier">bezier (one bend)</option>
+     <option value="curve">curves</option><option value="wavy">wavy</option><option value="organic">organic (hand cut)</option><option value="torn">torn</option>
+   </select></label></div>
+   <div class="row"><label>bend <input type="range" id="bend" min="0" max="200" value="100"><span id="bendV">100%</span></label></div>
+   <div class="row"><label>pieces <input type="range" id="pieces" min="3" max="60" value="14"><span id="piecesV">14</span></label></div>
+   <div class="row"><label>zoom in <input type="range" id="zoom" min="100" max="400" value="170"><span id="zoomV">1.7×</span></label></div>
+   <div class="row"><label>outline <input type="range" id="line" min="0" max="80" value="22"><span id="lineV">22</span></label></div>
+   <div class="row"><label>ground <select id="ground">
+     <option value="art">from the art</option><option value="ink">black</option><option value="paper">paper</option>
+     <option value="y">yellow</option><option value="r">red</option><option value="b">blue</option>
+   </select></label>
+   <label><input type="checkbox" id="tilt"> tilt</label></div>
+   <div class="row"><label>seed <input type="text" id="seed" size="9"></label><button class="p" id="bSeed" title="new seed, same layout">↻</button></div>
+   <div class="row"><label>stills per tool <input type="number" id="per" min="1" max="4" value="1" style="width:64px"></label></div>
+  </fieldset>
+
+  <div class="row"><button id="bAll" style="padding:4px 10px">all on</button><button id="bNone" style="padding:4px 10px">all off</button><small>↻ = re-shoot one tool</small></div>
+  <div id="tools"></div>
+ </aside>
+ <main id="main">
+  <canvas id="out" width="5000" height="5000"></canvas>
+  <div id="cam"><div class="lbl" id="camLbl">…</div><div id="frameHolder"></div></div>
+ </main>
+</div>
+<script src="tools.js"></script>
+<script>
+const S = 5000;
+const $ = id => document.getElementById(id);
+const out = $('out'), ctx = out.getContext('2d');
+const COLORS = {ink:'#111111', paper:'#f3ead8', y:'#ffd23f', r:'#ff5a3c', b:'#3b7dff'};
+const enabled = JSON.parse(localStorage.getItem('all.enabled') || 'null') || {};
+const stills = {};   // id -> [canvas]
+const status = {};   // id -> text
+
+// ── prng ──
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hashSeed(s){let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+let R = Math.random;
+const rnd = (a=1,b) => b===undefined ? R()*a : a+R()*(b-a);
+const pick = arr => arr[Math.floor(R()*arr.length)];
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const newSeed = () => Math.random().toString(36).slice(2,8);
+
+// ── tool list ui ──
+function toolRow(t){
+  if(enabled[t.id]===undefined) enabled[t.id]=true;
+  const d=document.createElement('div'); d.className='t'; d.id='t_'+t.id;
+  d.innerHTML=`<input type="checkbox" ${enabled[t.id]?'checked':''}><div class="th"></div><div><span class="nm">${t.name}</span><span class="st">—</span></div><button title="re-shoot">↻</button>`;
+  d.querySelector('input').onchange=e=>{enabled[t.id]=e.target.checked;localStorage.setItem('all.enabled',JSON.stringify(enabled));render()};
+  d.querySelector('button').onclick=async()=>{await shootOne(t,true);render()};
+  return d;
+}
+function setStatus(t,txt,cls){
+  status[t.id]=txt;const d=$('t_'+t.id);if(!d)return;
+  d.querySelector('.st').textContent=txt;d.classList.remove('ok','bad','busy');if(cls)d.classList.add(cls);
+  const s=stills[t.id];if(s&&s.length){d.querySelector('.th').style.backgroundImage=`url(${thumbURL(s[s.length-1])})`}
+}
+function thumbURL(c){const t=document.createElement('canvas');t.width=t.height=80;const k=Math.max(80/c.width,80/c.height);t.getContext('2d').drawImage(c,(80-c.width*k)/2,(80-c.height*k)/2,c.width*k,c.height*k);return t.toDataURL('image/jpeg',.7)}
+(function buildList(){
+  const box=$('tools');
+  const a=document.createElement('div');a.className='grp';a.textContent='made together';box.appendChild(a);
+  ALL_TOOLS.filter(t=>!t.own).forEach(t=>box.appendChild(toolRow(t)));
+  const b=document.createElement('div');b.className='grp';b.textContent='your own tools';box.appendChild(b);
+  ALL_TOOLS.filter(t=>t.own).forEach(t=>box.appendChild(toolRow(t)));
+})();
+
+// ── shooting a tool ──
+const PRELUDE = `<script>(function(){
+ var g=HTMLCanvasElement.prototype.getContext;
+ HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/i.test(t)){o=Object.assign({},o||{},{preserveDrawingBuffer:true})}return g.call(this,t,o)};
+ window.alert=function(){};window.confirm=function(){return true};window.prompt=function(){return null};window.open=function(){return null};
+ try{var hp=history.pushState,hr=history.replaceState;history.pushState=function(){try{return hp.apply(history,arguments)}catch(e){}};history.replaceState=function(){try{return hr.apply(history,arguments)}catch(e){}}}catch(e){}
+ window.__ALL_ERR=[];window.addEventListener('error',function(e){window.__ALL_ERR.push(String(e.message).slice(0,200))});
+})();<\/script>`;
+const htmlCache = {};
+async function toolHTML(t){
+  if(!htmlCache[t.file]){
+    const r = await fetch('tools/'+t.file); if(!r.ok) throw new Error('missing file');
+    htmlCache[t.file] = await r.text();
+  }
+  const base = `<base href="${new URL('tools/'+t.file, location.href).href}">`;
+  let h = htmlCache[t.file];
+  const m = h.match(/<head[^>]*>/i);
+  return m ? h.replace(m[0], m[0]+base+PRELUDE) : base+PRELUDE+h;
+}
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+function isBlank(c){
+  try{
+    const t=document.createElement('canvas');t.width=t.height=48;const x=t.getContext('2d');
+    x.fillStyle='#808080';x.fillRect(0,0,48,48);x.drawImage(c,0,0,48,48);
+    const d=x.getImageData(0,0,48,48).data;let n=0,s=0,s2=0;const set=new Set();
+    for(let i=0;i<d.length;i+=4){const l=(d[i]*2+d[i+1]*5+d[i+2])/8;s+=l;s2+=l*l;n++;set.add((d[i]>>4)<<8|(d[i+1]>>4)<<4|(d[i+2]>>4))}
+    const sd=Math.sqrt(Math.max(0,s2/n-(s/n)**2));
+    return sd<5 || set.size<3;
+  }catch(e){return true}
+}
+function grabFrom(doc,win){
+  // all canvases (also inside shadow-free nested iframes of the same origin), biggest drawn one wins
+  const cands=[];
+  const scan=(d)=>{
+    d.querySelectorAll('canvas').forEach(c=>{
+      const r=c.getBoundingClientRect(); const vis = r.width>0 && r.height>0;
+      if(c.width*c.height<180*180) return;
+      cands.push({el:c,score:(vis? r.width*r.height : 1) * (vis?1:0.001)});
+    });
+    d.querySelectorAll('iframe').forEach(f=>{try{scan(f.contentDocument)}catch(e){}});
+  };
+  scan(doc);
+  cands.sort((a,b)=>b.score-a.score);
+  for(const c of cands){
+    try{
+      if(isBlank(c.el)) continue;
+      return copyCanvas(c.el);
+    }catch(e){}
+  }
+  return null;
+}
+async function grabSVG(doc){
+  const svgs=[...doc.querySelectorAll('svg')].map(s=>({s,r:s.getBoundingClientRect()})).filter(o=>o.r.width>200&&o.r.height>200).sort((a,b)=>b.r.width*b.r.height-a.r.width*a.r.height);
+  if(!svgs.length) return null;
+  const {s,r}=svgs[0]; const cl=s.cloneNode(true);
+  cl.setAttribute('xmlns','http://www.w3.org/2000/svg'); if(!cl.getAttribute('width')){cl.setAttribute('width',r.width);cl.setAttribute('height',r.height)}
+  const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(cl));
+  const img=new Image(); await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url});
+  const k=Math.min(4, 2000/Math.max(r.width,r.height));
+  const c=document.createElement('canvas');c.width=Math.round(r.width*k);c.height=Math.round(r.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return isBlank(c)?null:c;
+}
+function bgOf(el){const win=el.ownerDocument.defaultView;for(let n=el;n&&n.nodeType===1;n=n.parentElement){const c=win.getComputedStyle(n).backgroundColor;if(c&&!/rgba\(.*,\s*0\)|transparent/.test(c))return c}return '#f3ead8'}
+function copyCanvas(src){
+  const k=Math.min(1, 3200/Math.max(src.width,src.height));
+  const c=document.createElement('canvas');c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);
+  const x=c.getContext('2d');try{x.fillStyle=bgOf(src)}catch(e){x.fillStyle='#f3ead8'}x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);
+  return trimFlat(c);
+}
+// cut away flat empty margins (letterbox bars around the art)
+function trimFlat(c){
+  try{
+    const w=c.width,h=c.height,x=c.getContext('2d'),d=x.getImageData(0,0,w,h).data;
+    const px=(i)=>d[i]<<16|d[i+1]<<8|d[i+2];
+    const bg=px(0); const same=(i)=>{const a=px(i);return Math.abs((a>>16)-(bg>>16))<10&&Math.abs((a>>8&255)-(bg>>8&255))<10&&Math.abs((a&255)-(bg&255))<10};
+    const rowFlat=y=>{for(let X=0;X<w;X+=4)if(!same((y*w+X)*4))return false;return true};
+    const colFlat=X=>{for(let y=0;y<h;y+=4)if(!same((y*w+X)*4))return false;return true};
+    let t=0,b=h-1,l=0,r=w-1;
+    while(t<b&&rowFlat(t))t++;while(b>t&&rowFlat(b))b--;while(l<r&&colFlat(l))l++;while(r>l&&colFlat(r))r--;
+    const nw=r-l+1,nh=b-t+1;
+    if(nw<w*0.25||nh<h*0.25||(nw>w-4&&nh>h-4))return c;
+    const o=document.createElement('canvas');o.width=nw;o.height=nh;o.getContext('2d').drawImage(c,l,t,nw,nh,0,0,nw,nh);return o;
+  }catch(e){return c}
+}
+
+let shooting=false;
+async function shootOne(t,replace){
+  const cam=$('cam'),holder=$('frameHolder');
+  cam.classList.add('on');$('camLbl').textContent='📷 '+t.name;
+  setStatus(t,'opening…','busy');
+  if(replace) stills[t.id]=[];
+  const per = Math.max(1,Math.min(4,+$('per').value||1));
+  let got=0, err='';
+  for(let k=0;k<per;k++){
+    holder.innerHTML='';
+    const f=document.createElement('iframe');
+    f.setAttribute('allow','autoplay');
+    holder.appendChild(f);
+    try{
+      const html=await toolHTML(t);
+      await new Promise(res=>{f.onload=res;f.srcdoc=html;setTimeout(res,15000)});
+      const w=f.contentWindow;
+      if(t.kick){try{w.eval(t.kick)}catch(e){}}
+      // wait, but grab as soon as a drawn canvas exists after the minimum wait
+      await sleep(t.wait||4000);
+      if(t.play){const d=f.contentDocument;for(let i=0;i<40;i++){const b=d.querySelector(t.play);if(b&&!b.disabled){b.click();break}await sleep(500)}await sleep(2500+k*1500)}
+      let c=null;
+      for(let tries=0;tries<6&&!c;tries++){
+        c=grabFrom(f.contentDocument,w);
+        if(!c) c=await grabSVG(f.contentDocument).catch(()=>null);
+        if(!c) await sleep(1500);
+      }
+      if(c){(stills[t.id]=stills[t.id]||[]).push(c);got++}
+      else err=(w.__ALL_ERR&&w.__ALL_ERR[0])||'nothing drawn';
+    }catch(e){err=String(e.message||e)}
+    holder.innerHTML='';
+  }
+  const n=(stills[t.id]||[]).length;
+  if(n) setStatus(t, n+' still'+(n>1?'s':'')+' · '+stills[t.id][n-1].width+'×'+stills[t.id][n-1].height,'ok');
+  else setStatus(t,'no still ('+err.slice(0,60)+')','bad');
+  cam.classList.remove('on');
+  return got;
+}
+async function shootAll(){
+  if(shooting) return; shooting=true; $('bShoot').disabled=true;
+  const list=ALL_TOOLS.filter(t=>enabled[t.id]);
+  let i=0;
+  for(const t of list){
+    $('msg').textContent=`shooting ${t.name} (${i+1}/${list.length})`;
+    $('bar').firstChild.style.width=(100*i/list.length)+'%';
+    await shootOne(t,true); i++;
+    if(i%3===0||i===list.length) render();
+  }
+  $('bar').firstChild.style.width='100%';
+  const ok=list.filter(t=>(stills[t.id]||[]).length).length;
+  $('msg').textContent=`${ok} of ${list.length} tools gave a still`;
+  shooting=false; $('bShoot').disabled=false;
+  render();
+  return ok;
+}
+
+// ── collage ──
+function pool(){
+  const p=[];
+  for(const t of ALL_TOOLS){ if(!enabled[t.id]) continue; for(const c of (stills[t.id]||[])) p.push({t,c}) }
+  return p;
+}
+function avgColor(c){const t=document.createElement('canvas');t.width=t.height=1;const x=t.getContext('2d');x.drawImage(c,0,0,1,1);const d=x.getImageData(0,0,1,1).data;return `rgb(${d[0]},${d[1]},${d[2]})`}
+
+// fill a path with a still: cover the region's box, zoomed in, random offset
+function fillRegion(pathFn, box0, still, opt){
+  const m=WARP?WARP.maxAmp:0, box={x:box0.x-m,y:box0.y-m,w:box0.w+2*m,h:box0.h+2*m};
+  const c=still.c, z=opt.zoom*rnd(.8,1.25);
+  const k=Math.max(box.w/c.width, box.h/c.height)*z;
+  const dw=c.width*k, dh=c.height*k;
+  const dx=box.x-rnd(0,Math.max(0,dw-box.w)), dy=box.y-rnd(0,Math.max(0,dh-box.h));
+  ctx.save(); pathFn(); ctx.clip();
+  if(opt.tilt){const cx=box.x+box.w/2,cy=box.y+box.h/2;ctx.translate(cx,cy);ctx.rotate(rnd(-.12,.12));ctx.translate(-cx,-cy);
+    ctx.drawImage(c,dx-dw*.1,dy-dh*.1,dw*1.2,dh*1.2)} else ctx.drawImage(c,dx,dy,dw,dh);
+  ctx.restore();
+  if(opt.line>0){ctx.save();pathFn();ctx.lineWidth=opt.line;ctx.lineJoin='round';ctx.strokeStyle='#111';ctx.stroke();ctx.restore()}
+}
+// ── curved cuts: one smooth warp field bends every cut the same way, so neighbouring pieces still fit ──
+let WARP=null; // {terms:[{ax,ay,kx,ky,ph,amp}], amp}
+const EDGE_STYLES={ // [waves across the square, amplitude as share of S] per layer
+  bezier:[[0.6,.07],[1.1,.03]],
+  curve:[[1.2,.045],[2.1,.025]],
+  wavy:[[4,.012],[6.5,.008],[1.3,.02]],
+  organic:[[1.4,.03],[3.5,.012],[9,.004],[22,.0018]],
+  torn:[[2,.015],[12,.004],[35,.0022],[80,.0012]],
+};
+function makeWarp(style,seed,bend){
+  if(style==='straight'||bend<=0) return null;
+  const r=mulberry(hashSeed(seed+'·edges'));
+  const terms=[];
+  for(const [waves,amp] of EDGE_STYLES[style]){
+    for(let i=0;i<3;i++){const an=r()*Math.PI*2,k=waves*(0.75+r()*.5)*Math.PI*2/S;
+      terms.push({kx:Math.cos(an)*k,ky:Math.sin(an)*k,ph:r()*6.283,ph2:r()*6.283,amp:amp*S*bend/Math.sqrt(3)*(0.7+r()*.6)})}
+  }
+  const step = style==='torn'?8 : style==='organic'?14 : 30;
+  return {terms,step,maxAmp:terms.reduce((a,t)=>a+t.amp,0)};
+}
+function warpPt(x,y){
+  if(!WARP) return [x,y];
+  let dx=0,dy=0;
+  for(const t of WARP.terms){const u=t.kx*x+t.ky*y; dx+=t.amp*Math.sin(u+t.ph); dy+=t.amp*Math.sin(u*1.13+t.ph2)}
+  // pinned to the frame so cuts still meet the edge of the square
+  // (on the left/right border only vertical slide, on top/bottom only horizontal)
+  const fx=Math.max(0,Math.min(1,Math.min(x,S-x)/(S*.06))), fy=Math.max(0,Math.min(1,Math.min(y,S-y)/(S*.06)));
+  return [x+dx*fx, y+dy*fy];
+}
+function tracePoly(pts){
+  ctx.beginPath();
+  if(!WARP){pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();return}
+  let first=true;
+  for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];
+    const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/WARP.step));
+    for(let j=0;j<n;j++){const t=j/n;const [x,y]=warpPt(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t);
+      if(first){ctx.moveTo(x,y);first=false}else ctx.lineTo(x,y)}}
+  ctx.closePath();
+}
+const rectPath=b=>()=>tracePoly([[b.x,b.y],[b.x+b.w,b.y],[b.x+b.w,b.y+b.h],[b.x,b.y+b.h]]);
+const polyPath=pts=>()=>tracePoly(pts);
+function polyBox(pts){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [x,y] of pts){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}return{x:x0,y:y0,w:x1-x0,h:y1-y0}}
+// deal stills so every tool shows up before any repeats
+function dealer(P){let deck=[];return()=>{if(!deck.length)deck=shuffle(P);return deck.pop()}}
+
+const LAYOUTS={
+  mosaic(P,o){ // uneven guillotine splits, never mirrored halves
+    const cells=[{x:0,y:0,w:S,h:S}];
+    while(cells.length<o.pieces){
+      cells.sort((a,b)=>b.w*b.h-a.w*a.h);
+      const i=Math.floor(R()*Math.min(3,cells.length)); const c=cells.splice(i,1)[0];
+      const v = c.w>c.h*1.3 ? true : c.h>c.w*1.3 ? false : R()<.5;
+      const f=rnd(.22,.78); if(Math.abs(f-.5)<.06) continue;
+      if(v){const a=c.w*f;cells.push({x:c.x,y:c.y,w:a,h:c.h},{x:c.x+a,y:c.y,w:c.w-a,h:c.h})}
+      else{const a=c.h*f;cells.push({x:c.x,y:c.y,w:c.w,h:a},{x:c.x,y:c.y+a,w:c.w,h:c.h-a})}
+    }
+    const deal=dealer(P); for(const c of shuffle(cells)) fillRegion(rectPath(c),c,deal(),o);
+  },
+  cuts(P,o){ // straight knife cuts at any angle through polygons
+    let polys=[[[0,0],[S,0],[S,S],[0,S]]];
+    const area=p=>{let a=0;for(let i=0;i<p.length;i++){const[x1,y1]=p[i],[x2,y2]=p[(i+1)%p.length];a+=x1*y2-x2*y1}return Math.abs(a/2)};
+    let guard=0;
+    while(polys.length<o.pieces&&guard++<500){
+      polys.sort((a,b)=>area(b)-area(a));
+      const p=polys.splice(Math.floor(R()*Math.min(2,polys.length)),1)[0];
+      const b=polyBox(p); const cx=b.x+b.w*rnd(.3,.7), cy=b.y+b.h*rnd(.3,.7), an=rnd(0,Math.PI);
+      const nx=Math.cos(an),ny=Math.sin(an); const side=q=>(q[0]-cx)*nx+(q[1]-cy)*ny;
+      const A=[],B=[];
+      for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length],s1=side(q),s2=side(r);
+        (s1>=0?A:B).push(q);
+        if((s1>=0)!==(s2>=0)){const t=s1/(s1-s2);const m=[q[0]+(r[0]-q[0])*t,q[1]+(r[1]-q[1])*t];A.push(m);B.push(m)}}
+      if(A.length>2&&B.length>2&&area(A)>S*S*.004&&area(B)>S*S*.004) polys.push(A,B); else polys.push(p);
+    }
+    const deal=dealer(P); for(const p of polys) fillRegion(polyPath(p),polyBox(p),deal(),o);
+  },
+  pile(P,o){ // big pieces overlapping, cut by the frame
+    const deal=dealer(P); const n=Math.max(3,Math.round(o.pieces*.6));
+    for(let i=0;i<n;i++){
+      const big=i<3; const w=S*(big?rnd(.55,.95):rnd(.22,.55)), h=w*rnd(.6,1.5);
+      const b={x:rnd(-w*.35,S-w*.65),y:rnd(-h*.35,S-h*.65),w,h};
+      fillRegion(rectPath(b),b,deal(),Object.assign({},o,{zoom:Math.max(1,o.zoom*.8)}));
+    }
+  },
+  blobs(P,o){ // organic cut-outs over a full-bleed ground still
+    const deal=dealer(P); const g={x:0,y:0,w:S,h:S}; fillRegion(rectPath(g),g,deal(),Object.assign({},o,{line:0}));
+    const n=Math.max(2,Math.round(o.pieces*.5));
+    for(let i=0;i<n;i++){
+      const r=S*(i<2?rnd(.22,.4):rnd(.08,.22)), cx=rnd(-r*.2,S+r*.2), cy=rnd(-r*.2,S+r*.2);
+      const m=Math.floor(rnd(6,11)), ph=rnd(0,6.28), pts=[];
+      for(let j=0;j<m;j++){const a=ph+j/m*Math.PI*2+rnd(-.2,.2), rr=r*rnd(.6,1.25);pts.push([cx+Math.cos(a)*rr*rnd(.85,1.15),cy+Math.sin(a)*rr])}
+      const path=()=>{ctx.beginPath();for(let j=0;j<m;j++){const p0=pts[(j-1+m)%m],p1=pts[j],p2=pts[(j+1)%m],p3=pts[(j+2)%m];
+        if(!j)ctx.moveTo(p1[0],p1[1]);
+        ctx.bezierCurveTo(p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6,p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6,p2[0],p2[1])}ctx.closePath()};
+      fillRegion(path,polyBox(pts),deal(),o);
+    }
+  },
+  strips(P,o){
+    const deal=dealer(P); const vert=R()<.5; let pos=0; const n=o.pieces;
+    const ws=Array.from({length:n},()=>rnd(.3,2.2)); const sum=ws.reduce((a,b)=>a+b,0);
+    for(const w0 of ws){const w=w0/sum*S; const b=vert?{x:pos,y:0,w,h:S}:{x:0,y:pos,w:S,h:w};pos+=w;
+      // a strip sometimes breaks in two along its length
+      if(R()<.35){const f=rnd(.25,.75); const b1=vert?{x:b.x,y:0,w:b.w,h:S*f}:{x:0,y:b.y,w:S*f,h:b.h}; const b2=vert?{x:b.x,y:S*f,w:b.w,h:S*(1-f)}:{x:S*f,y:b.y,w:S*(1-f),h:b.h};
+        fillRegion(rectPath(b1),b1,deal(),o);fillRegion(rectPath(b2),b2,deal(),o)}
+      else fillRegion(rectPath(b),b,deal(),o)}
+  },
+  giant(P,o){ // one huge piece cut by the frame, smaller ones crowding an edge
+    const deal=dealer(P); const g={x:0,y:0,w:S,h:S}; fillRegion(rectPath(g),g,deal(),Object.assign({},o,{line:0,zoom:Math.max(o.zoom,1.6)}));
+    const edge=Math.floor(R()*4); const n=Math.max(2,Math.round(o.pieces*.5)); const band=S*rnd(.22,.38);
+    let pos=-rnd(0,S*.1);
+    for(let i=0;i<n&&pos<S;i++){const len=S/n*rnd(.7,1.6), d=band*rnd(.7,1.15);
+      const b= edge===0?{x:pos,y:-d*.1,w:len,h:d}: edge===1?{x:S-d*.9,y:pos,w:d,h:len}: edge===2?{x:pos,y:S-d*.9,w:len,h:d}:{x:-d*.1,y:pos,w:d,h:len};
+      pos+=len*rnd(.85,1.05); fillRegion(rectPath(b),b,deal(),o)}
+  },
+};
+
+let lastLayout='mosaic', lastEdges='straight';
+function render(){
+  const P=pool();
+  const seed=$('seed').value||($('seed').value=newSeed());
+  R=mulberry(hashSeed(seed));
+  const o={pieces:+$('pieces').value, zoom:+$('zoom').value/100, line:+$('line').value, tilt:$('tilt').checked};
+  let L=$('layout').value; if(L==='random') L=pick(Object.keys(LAYOUTS)); lastLayout=L;
+  let E=$('edges').value; if(E==='random'){const r=mulberry(hashSeed(seed+'·style'));const k=Object.keys(EDGE_STYLES);E=r()<.12?'straight':k[Math.floor(r()*k.length)]}
+  WARP = L==='blobs' ? null : makeWarp(E,seed,+$('bend').value/100); lastEdges=E;
+  const gv=$('ground').value;
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle = gv==='art' ? (P.length?avgColor(pick(P).c):COLORS.paper) : COLORS[gv];
+  ctx.fillRect(0,0,S,S);
+  if(!P.length){ctx.fillStyle='#111';ctx.font='bold 220px system-ui';ctx.textAlign='center';ctx.fillText('take stills first',S/2,S/2);return}
+  LAYOUTS[L](P,o);
+  if(o.line>0){ctx.lineWidth=o.line*2;ctx.strokeStyle='#111';ctx.strokeRect(0,0,S,S)}
+  const tools=new Set(P.map(p=>p.t.id)).size;
+  $('msg').textContent=`${L} · ${L==='blobs'?'blob':E} edges · seed ${seed} · ${P.length} stills from ${tools} tools`;
+  document.title='all · '+seed;
+}
+
+// ── controls ──
+[['bend','bendV',v=>v+'%'],['pieces','piecesV',v=>v],['zoom','zoomV',v=>(v/100).toFixed(1)+'×'],['line','lineV',v=>v]].forEach(([i,l,f])=>{
+  $(i).oninput=()=>{$(l).textContent=f($(i).value)}; $(i).onchange=render });
+['layout','edges','ground','tilt'].forEach(i=>$(i).onchange=render);
+$('seed').onchange=render;
+$('bSeed').onclick=()=>{$('seed').value=newSeed();render()};
+$('bNew').onclick=()=>{$('seed').value=newSeed();render()};
+$('bShoot').onclick=shootAll;
+$('bAll').onclick=()=>{ALL_TOOLS.forEach(t=>{enabled[t.id]=true;$('t_'+t.id).querySelector('input').checked=true});localStorage.setItem('all.enabled',JSON.stringify(enabled));render()};
+$('bNone').onclick=()=>{ALL_TOOLS.forEach(t=>{enabled[t.id]=false;$('t_'+t.id).querySelector('input').checked=false});localStorage.setItem('all.enabled',JSON.stringify(enabled));render()};
+$('bSave').onclick=()=>{
+  $('msg').textContent='saving 5000 × 5000…';
+  out.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`all_${lastLayout}-${lastEdges}_${$('seed').value}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('msg').textContent='saved all_'+lastLayout+'_'+$('seed').value+'.png'},'image/png');
+};
+$('seed').value=newSeed(); render();
+
+// test hook: ?auto=1 shoots everything and renders; ?only=a,b limits tools
+(function(){const q=new URLSearchParams(location.search);
+  if(q.get('only')){const s=new Set(q.get('only').split(','));ALL_TOOLS.forEach(t=>enabled[t.id]=s.has(t.id))}
+  if(q.get('auto')){shootAll().then(ok=>{window.__report=ALL_TOOLS.filter(t=>enabled[t.id]).map(t=>({id:t.id,n:(stills[t.id]||[]).length,st:status[t.id]}));document.title='DONE '+ok})}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,340 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Divisionist Landscapes</title>
+<meta name="claude:search" content="A generative painting tool that makes pointillist and divisionist landscapes from code. Choose the terrain, light, brush touch and format, watch the dabs of pure colour build up, and save the picture as a PNG. Resembles neo-impressionism in the manner of Seurat and Signac.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout: painting on a gallery wall, paint-box controls beside it */
+:root{--wall:#dcdfe4;--panel:#eceef1;--ink:#171b2c;--soft:#555d72;--line:#bfc4cf;--blue:#2337a8;--orange:#ee7a1c;--on-blue:#fff;
+--display:"Young Serif",Georgia,serif;--body:"Instrument Sans",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--wall:#171a24;--panel:#212533;--ink:#e8e9ee;--soft:#a2a8ba;--line:#3a4054;--blue:#8c9cf5;--orange:#f59a4a;--on-blue:#10132a;color-scheme:dark}}
+:root[data-theme="dark"]{--wall:#171a24;--panel:#212533;--ink:#e8e9ee;--soft:#a2a8ba;--line:#3a4054;--blue:#8c9cf5;--orange:#f59a4a;--on-blue:#10132a;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--wall);color:var(--ink);font:14px/1.45 var(--body)}
+.app{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:400 26px/1.1 var(--display);margin:0 0 16px;text-wrap:balance}
+aside{background:var(--panel);padding:18px;align-self:start;display:flex;flex-direction:column;gap:12px}
+aside h1{margin:0}
+label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:12px;color:var(--soft)}
+select,input[type=number],button{font:500 14px var(--body);color:var(--ink);background:var(--wall);border:1px solid var(--line);border-radius:2px;padding:7px 9px;width:100%}
+input[type=range]{width:100%;accent-color:var(--blue)}
+button{cursor:pointer}
+button:hover{border-color:var(--blue)}
+button.primary{background:var(--blue);border-color:var(--blue);color:var(--on-blue);font-weight:600}
+button[aria-pressed=true]{border-color:var(--orange);box-shadow:inset 0 0 0 1px var(--orange)}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+main{min-width:0;display:flex;flex-direction:column;align-items:center;gap:14px}
+.frame{background:#f4f2ea;padding:14px;box-shadow:0 14px 34px rgba(10,12,30,.28);max-width:100%}
+canvas{display:block;max-width:100%;max-height:calc(100vh - 190px);width:auto;height:auto;transition:filter .5s}
+canvas.far{filter:blur(2.6px) saturate(1.08)}
+.caption{text-align:center;max-width:65ch}
+.caption b{font:400 18px var(--display);display:block}
+.caption span{color:var(--soft);font-variant-numeric:tabular-nums}
+#pig{display:flex;width:min(560px,100%);height:14px}
+#pig i{display:block;height:100%}
+.msg{color:var(--soft);min-height:1.4em;margin:0;font-size:13px}
+@media (max-width:760px){.app{grid-template-columns:1fr}main{order:-1}canvas{max-height:70vh}}
+@media (prefers-reduced-motion:reduce){canvas{transition:none}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Young+Serif&display=swap">
+
+<div class="app">
+<aside>
+  <h1>Divisionist Landscapes</h1>
+  <button class="primary" id="new">Paint a new one</button>
+  <label>Terrain<select id="terrain">
+    <option value="cuchillas">Cuchillas (rolling hills)</option>
+    <option value="river">River and poplars</option>
+    <option value="coast">Coast with headland</option>
+    <option value="sierra">Sierra</option>
+    <option value="ombu">Plain with a lone ombú</option>
+  </select></label>
+  <label>Light<select id="light">
+    <option value="morning">Morning</option><option value="noon">Noon</option>
+    <option value="evening" selected>Evening</option><option value="dusk">Dusk</option>
+    <option value="winter">Winter overcast</option>
+  </select></label>
+  <label>Touch<select id="touch">
+    <option value="point">Point (after Seurat)</option>
+    <option value="mosaic">Mosaic brick (after Signac)</option>
+    <option value="filament">Filament (after Segantini)</option>
+  </select></label>
+  <label>Format<select id="format">
+    <option value="4x3">Landscape 4:3</option><option value="16x9">Wide 16:9</option>
+    <option value="1x1">Square 1:1</option><option value="4x5">Portrait 4:5</option>
+  </select></label>
+  <label>Dab size<input type="range" id="size" min="3" max="14" step="0.5" value="6.5"></label>
+  <label>Colour division<input type="range" id="div" min="0" max="1" step="0.05" value="0.45"></label>
+  <label>Complementary sparks<input type="range" id="comp" min="0" max="0.3" step="0.01" value="0.09"></label>
+  <label>Bare ground<input type="range" id="bare" min="0" max="0.5" step="0.02" value="0.1"></label>
+  <label>Seed<input type="number" id="seed" min="0" step="1" value="1884"></label>
+  <button id="far" aria-pressed="false">Step back from the canvas</button>
+  <div class="row">
+    <label>PNG size<select id="scale"><option value="1">1600 px</option><option value="2" selected>3200 px</option><option value="3">4800 px</option></select></label>
+    <label>&nbsp;<button id="save">Save PNG</button></label>
+  </div>
+  <p class="msg" id="msg" role="status"></p>
+</aside>
+<main>
+  <div class="frame"><canvas id="c" aria-label="Generated divisionist landscape"></canvas></div>
+  <div id="pig" aria-label="Share of each pigment used"></div>
+  <div class="caption"><b id="name"></b><span id="info"></span></div>
+</main>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x;
+const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
+function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function noiser(seed){
+  const h=(x,y)=>{let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(seed,1442695041);n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296};
+  const n=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);
+    const a=h(i,j),b=h(i+1,j),c=h(i,j+1),d=h(i+1,j+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
+  return(x,y=0)=>(n(x,y)*.57+n(x*2.1,y*2.1)*.29+n(x*4.3,y*4.3)*.14);
+}
+
+/* the paint box: spectral hues, their tints with white, and four deeps */
+const PAL=[];
+[["lemon","#f7e13a"],["cadmium yellow","#f5b61f"],["orange","#ee7a1c"],["vermilion","#dc3d27"],["crimson","#b01e4f"],["violet","#5d2f86"],["ultramarine","#2337a8"],["cobalt","#1f66c2"],["cerulean","#2a9bc8"],["viridian","#0f7d68"],["emerald","#2f9e48"],["yellow green","#9cbc2e"]]
+.forEach(([n,h])=>[0,.35,.65].forEach(t=>PAL.push({n,c:mix(hex(h),hex("#f7f3e6"),t)})));
+PAL.push({n:"white",c:hex("#f7f3e6")});
+[["ultramarine","#151f5c"],["viridian","#083f3a"],["crimson","#571233"],["violet","#2e1a4e"]].forEach(([n,h])=>PAL.push({n,c:hex(h)}));
+PAL.forEach(p=>{p.css=`rgb(${p.c.map(v=>v*255|0)})`;p.chroma=Math.max(...p.c)-Math.min(...p.c)});
+
+const L={
+ morning:{top:"#6f9fd8",hor:"#f6dcc8",sun:"#fff3c4",sx:.18,sy:.7,lit:"#fff0d0",shade:"#5a5fa8",grass:"#a3b85a",grass2:"#d6c46a",tree:"#3f7a52",earth:"#c08a62",haze:"#b9c4e4"},
+ noon:{top:"#2f74c4",hor:"#cfe6ee",sun:"#fffbe0",sx:.62,sy:.12,lit:"#fff8c8",shade:"#34518f",grass:"#77a838",grass2:"#cfbe45",tree:"#216445",earth:"#c9783f",haze:"#a8c8e6"},
+ evening:{top:"#5578bd",hor:"#ffc46b",sun:"#ffe27a",sx:.76,sy:.72,lit:"#ffc24a",shade:"#4a3584",grass:"#97953a",grass2:"#e3a23a",tree:"#35603f",earth:"#c4552f",haze:"#c99ac0"},
+ dusk:{top:"#232c6e",hor:"#e2706a",sun:"#ffb45a",sx:.3,sy:.88,lit:"#e8845a",shade:"#251d5c",grass:"#47654f",grass2:"#8a6258",tree:"#17403f",earth:"#6e3050",haze:"#6a5596"},
+ winter:{top:"#8d9cb8",hor:"#dcd9dc",sun:"#f4eee0",sx:.45,sy:.3,lit:"#e8e0c8",shade:"#4e5a80",grass:"#8c8f66",grass2:"#b8a77c",tree:"#3d5a55",earth:"#8f6a60",haze:"#b8bfd0"}
+};
+
+/* builds a function (x,y) -> {c: colour, a: stroke angle} for one landscape */
+function scene(W,H,kind,lightKey,seed){
+  const R=rng(seed*7+3),N=noiser(seed),N2=noiser(seed+991);
+  const P={};for(const k in L[lightKey])P[k]=typeof L[lightKey][k]=="string"?hex(L[lightKey][k]):L[lightKey][k];
+  const U=Math.min(W,H),sun=[P.sx*W,0];
+  const hz=H*(kind=="ombu"?.66+R()*.06:kind=="sierra"?.58:.48+R()*.1);
+  sun[1]=hz*P.sy;
+  const ridges=[];
+  const addRidge=(base,amp,freq,depth,col,sharp)=>{const off=R()*100;
+    ridges.push({y:x=>{let n=N(x/W*freq+off);if(sharp)n=1-Math.abs(N(x/W*freq+off)-.5)*2.4+(N2(x/W*9)-.5)*.18;return base-(n-.5)*amp},depth,col,amp,i:ridges.length})};
+  const far=mix(P.shade,P.haze,.45);
+  if(kind=="sierra"){addRidge(hz-H*.13,H*.4,2.6,.8,far,true);addRidge(hz-H*.01,H*.24,3,.52,P.tree,true);addRidge(hz+H*.1,H*.13,2,.2,P.grass);addRidge(hz+H*.25,H*.12,1.7,0,P.grass2)}
+  else if(kind=="cuchillas"){addRidge(hz,H*.2,2.4,.7,far);addRidge(hz+H*.08,H*.26,2,.36,P.grass);addRidge(hz+H*.2,H*.28,1.6,.12,P.grass2);addRidge(hz+H*.36,H*.24,1.4,0,P.tree)}
+  else if(kind=="ombu"){addRidge(hz,H*.04,2,.65,far);addRidge(hz+H*.05,H*.03,2.5,.28,P.grass);addRidge(hz+H*.13,H*.05,1.5,0,P.grass2)}
+  else if(kind=="river"){addRidge(hz-H*.06,H*.15,2,.65,far);addRidge(hz-H*.005,H*.04,5,.2,P.grass)}
+  else addRidge(hz-H*.025,H*.05,3,.72,far);
+
+  /* trees as clumps of lit ellipses */
+  const blobs=[],trunks=[],shadows=[];
+  const side=sun[0]>W/2?1:-1;
+  function tree(x,y,h,type,depth){
+    const col=mix(P.tree,P.haze,depth*.65);
+    if(type=="poplar"){trunks.push([x,y,x,y-h*.25,h*.025]);
+      for(let i=0;i<5;i++){const t=i/4;blobs.push({x:x+(R()-.5)*h*.04,y:y-h*(.28+t*.6),rx:h*(.12-.065*t),ry:h*.15,col,vert:1})}}
+    else if(type=="ombu"){for(let i=-2;i<=2;i++)trunks.push([x+i*h*.09,y+h*.02,x+i*h*.03,y-h*.4,h*.07]);
+      for(let i=0;i<34;i++){const a=R()*6.283,r=Math.sqrt(R());blobs.push({x:x+Math.cos(a)*r*h*.65,y:y-h*.62+Math.sin(a)*r*h*.24,rx:h*(.1+R()*.14),ry:h*(.08+R()*.09),col})}
+      blobs.sort((a,b)=>a.y-b.y)}
+    else{trunks.push([x,y,x+(R()-.5)*h*.1,y-h*.5,h*.05]);
+      for(let i=0;i<9;i++)blobs.push({x:x+(R()-.5)*h*.5,y:y-h*(.5+R()*.4),rx:h*(.13+R()*.13),ry:h*(.11+R()*.1),col})}
+    shadows.push({x:x-side*h*(type=="poplar"?.35:.4),y:y+h*.02,rx:h*(type=="poplar"?.45:.65),ry:h*.07});
+  }
+  const ground=(x,i)=>ridges[Math.min(i,ridges.length-1)].y(x);
+  if(kind=="ombu"){const x=W*(.28+R()*.44);tree(x,hz+H*.17,U*(.46+R()*.08),"ombu",0);
+    for(let i=0;i<14;i++){const tx=R()*W;tree(tx,ground(tx,1)+H*.015,U*(.025+R()*.025),"round",.4)}}
+  if(kind=="cuchillas"){for(let g=0;g<3;g++){const cx=W*R(),i=1+(g%2);for(let k=0;k<7;k++){const x=cx+(R()-.5)*W*.16;tree(x,ground(x,i)+H*.025+R()*H*.02,U*(i==1?.07:.12)*(.7+R()*.5),R()<.35?"poplar":"round",i==1?.35:.1)}}}
+  if(kind=="river"){const s=R()<.5?0:1;for(let i=0;i<9;i++){const x=W*(s?1-R()*.46:R()*.46);tree(x,hz+H*.025,U*(.18+R()*.22),"poplar",.12)}
+    for(let i=0;i<10;i++){const x=W*R();tree(x,hz+H*.012,U*(.05+R()*.05),"round",.35)}}
+  if(kind=="sierra"){for(let i=0;i<24;i++){const x=W*R();tree(x,ground(x,2)+H*.05+R()*H*.06,U*(.05+R()*.07),R()<.4?"poplar":"round",.15)}}
+
+  function sky(x,y){
+    const t=clamp(y/hz);let c=mix(P.top,P.hor,Math.pow(t,1.5));
+    const dx=x-sun[0],dy=y-sun[1],d=Math.hypot(dx,dy)/U;
+    c=mix(c,P.sun,clamp(Math.exp(-d*d*9)*.85+Math.exp(-d*5)*.3));
+    const cl=smooth(.52,.74,N(x/U*2.2+N2(x/U*3,y/U*6)*.8,y/U*7))*(1-t*.35);
+    c=mix(c,mix(mix(P.lit,[1,1,1],.25),P.shade,smooth(.45,.65,N2(x/U*4,y/U*11))*.55),cl*(lightKey=="winter"?.95:.75));
+    let a=Math.atan2(dy,dx)+1.5708;
+    if(d>.55)a=mixAngle(a,(N(x/U*3,y/U*3)-.5)*.9,smooth(.55,.9,d));
+    if(cl>.4)a=(N2(x/U*5,y/U*5)-.5)*2.4;
+    if(d<.055)return{c:mix(P.sun,[1,1,.94],.5),a};
+    return{c,a};
+  }
+  function mixAngle(a,b,t){return a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t}
+  function land(r,x,y,top){
+    const slope=(r.y(x+4)-r.y(x-4))/8,facing=clamp(.5-slope*side*2.2),d=y-top;
+    let c=r.col;
+    const fields=N(x/U*3+r.i*17,(y-top)/U*13);
+    c=mix(c,P.grass2,smooth(.52,.62,fields)*.75*(1-r.depth*.6));
+    c=mix(c,P.earth,smooth(.6,.7,N2(x/U*2+r.i*9,(y-top)/U*8))*.65*(1-r.depth*.7));
+    c=mix(c,P.lit,facing*.42*(1-smooth(0,U*.22,d)));
+    c=mix(c,P.shade,(1-facing)*.5+smooth(.45,.75,N2(x/U*4,y/U*9))*.28);
+    c=mix(c,P.haze,r.depth*.68+(r.depth>.4?smooth(0,U*.16,d)*.2:0));
+    let a=Math.atan(slope);
+    if(r.depth<.2)a=mixAngle(a,-1.5708+(N(x/U*9,y/U*9)-.5)*1.6,smooth(H*.8,H,y)*.9);
+    return{c,a};
+  }
+  function front(x,y){
+    for(let i=ridges.length-1;i>=0;i--){const r=ridges[i],top=r.y(x);
+      if(y>=top){const o=land(r,x,y,top);if(i>0&&y-top<U*.022)o.c=mix(o.c,P.lit,.38);
+        if(i<ridges.length-1){const g=ridges[i+1].y(x)-y;if(g<U*.05)o.c=mix(o.c,P.shade,(1-g/(U*.05))*.42)}return o}}
+    const s=sky(x,y),e=ridges[0].y(x)-y;
+    if(e<U*.045)s.c=mix(s.c,[1,.98,.9],(1-e/(U*.045))*.22); /* halo above the ridge */
+    return s;
+  }
+  function trees(x,y){
+    for(let i=blobs.length-1;i>=0;i--){const b=blobs[i],dx=(x-b.x)/b.rx,dy=(y-b.y)/b.ry,d=dx*dx+dy*dy;
+      if(d<1+(N2(x/U*38,y/U*38)-.5)*.9){const l=clamp((dx*side-dy)*.55+.35);
+        let c=mix(b.col,P.shade,(1-l)*.62);c=mix(c,P.lit,smooth(.4,1,l)*.6);
+        return{c,a:b.vert?-1.5708+dx*.4:Math.atan2(dy,dx)+1.5708}}}
+    for(const t of trunks){const[x1,y1,x2,y2,w]=t;if(y>y1||y<y2)continue;const k=(y1-y)/(y1-y2),cx=x1+(x2-x1)*k;
+      if(Math.abs(x-cx)<w*(1-k*.4))return{c:mix(P.shade,P.earth,(x-cx)*side>0?.65:.2),a:Math.atan2(y2-y1,x2-x1)}}
+    return null;
+  }
+  function solid(x,y){
+    const t=trees(x,y);if(t)return t;
+    const o=front(x,y);
+    if(y>ridges[0].y(x))for(const s of shadows){const dx=(x-s.x)/s.rx,dy=(y-s.y)/s.ry;if(dx*dx+dy*dy<1){o.c=mix(o.c,P.shade,.62);o.a=0;break}}
+    return o;
+  }
+  function water(x,y,shore){
+    const d=(y-shore)/(H-shore),w=(N(x/U*7,y/U*55)-.5)*U*.07*(.2+d);
+    const m=solid(x+w,shore-(y-shore)*1.05-2);
+    let c=mix(m.c,P.shade,.16+d*.2);
+    c=mix(c,P.top,.12+d*.18);
+    const g=Math.exp(-Math.pow((x-sun[0])/(U*(.04+d*.14)),2));
+    if(N2(x/U*14,y/U*80)>.6-g*.14)c=mix(c,mix(P.sun,P.lit,.4),g*.85);
+    c=mix(c,P.hor,smooth(.66,.78,N(x/U*3+40,y/U*34))*.5);
+    return{c,a:(N(x/U*4,y/U*9)-.5)*.14};
+  }
+  const bank=x=>H-(H-hz)*(.1+.35*smooth(.35,.75,N(x/W*2.4+7)));
+  const headSide=R()<.5?-1:1;
+  return function(x,y){
+    if(kind=="river"){
+      const shore=hz+H*.03+(N(x/W*6)-.5)*H*.012,near=bank(headSide<0?x:W-x)+H*.06;
+      if(y>near){const e=y-near;let c=mix(P.grass,P.grass2,smooth(.45,.65,N(x/U*8,y/U*8)));
+        c=mix(c,P.shade,smooth(.5,.7,N2(x/U*6,y/U*6))*.55);c=mix(c,P.lit,(1-smooth(0,U*.03,e))*.55);
+        return{c,a:-1.5708+(N(x/U*12,y/U*5)-.5)*1.5}}
+      if(y>shore)return water(x,y,shore);
+    }
+    if(kind=="coast"){
+      const px=headSide<0?x/W:1-x/W;
+      const headland=hz-H*.17*(1-smooth(.12,.46,px))+(N(x/U*7)-.5)*H*.035;
+      const sandTop=H*(.97-.3*Math.pow(1-px,1.7))+(N(x/U*3)-.5)*H*.05;
+      if(y>sandTop){const e=y-sandTop;if(e<U*.025)return{c:mix([1,.99,.94],P.lit,.25),a:Math.atan(-.2*headSide)};
+        let c=mix(P.earth,P.lit,.55+(N(x/U*9,y/U*20)-.5));c=mix(c,P.shade,smooth(.55,.72,N2(x/U*4,y/U*14))*.45);return{c,a:.12*headSide}}
+      if(px<.46&&y>headland&&y<hz+H*.055*(1-smooth(.2,.46,px))){const e=y-headland;
+        let c=e<H*.035?mix(P.grass,P.lit,.35):mix(mix(P.earth,P.shade,smooth(.35,.65,N(x/U*18,y/U*5))),P.haze,.2);return{c,a:e<H*.035?0:1.35}}
+      if(y>hz){const o=water(x,y,hz),d=(y-hz)/(H-hz);o.c=mix(o.c,mix(P.top,hex("#157d86"),.55),.38*smooth(0,.4,d));
+        if(N(x/U*5,y/U*48)>.7&&d>.35)o.c=mix(o.c,[1,.98,.94],.55);return o}
+      if(y>ridges[0].y(x)&&px>.65)return front(x,y);
+      return sky(x,y);
+    }
+    return solid(x,y);
+  };
+}
+
+function paint(ctx,W,H,o){
+  const at=scene(W,H,o.terrain,o.light,o.seed),R=rng(o.seed*13+1);
+  const s=o.size,mode=o.touch;
+  const step=s*(mode=="filament"?.82:mode=="mosaic"?.95:.72);
+  const pts=[];
+  for(let y=0;y<H+step;y+=step)for(let x=0;x<W+step;x+=step)pts.push([x+(R()-.5)*step*.9,y+(R()-.5)*step*.9]);
+  for(let i=pts.length-1;i>0;i--){const j=R()*(i+1)|0;[pts[i],pts[j]]=[pts[j],pts[i]]}
+  const extra=pts.length*.22|0;
+  for(let i=0;i<extra;i++)pts.push([R()*W,R()*H]);
+  const cell=s*3,cols=Math.ceil(W/cell)+4,err=new Float32Array(cols*(Math.ceil(H/cell)+4)*3);
+  const used=new Array(PAL.length).fill(0);
+
+  /* thin underpainting on a warm primed ground */
+  ctx.fillStyle="#ece3cc";ctx.fillRect(0,0,W,H);
+  const u=s*2.2;ctx.globalAlpha=Math.max(0,.82-o.bare*1.5);
+  for(let y=0;y<H;y+=u)for(let x=0;x<W;x+=u){const c=at(x+u/2,y+u/2).c;ctx.fillStyle=`rgb(${c.map(v=>v*255|0)})`;ctx.fillRect(x-1,y-1,u+3,u+3)}
+  ctx.globalAlpha=1;
+
+  function dab(i){
+    const[x,y]=pts[i],q=at(clamp(x,0,W-1),clamp(y,0,H-1));
+    const skip=R()<o.bare*.7;
+    const e=((clamp(Math.floor(y/cell)+2,0,1e6))*cols+clamp(Math.floor(x/cell)+2,0,cols-1))*3;
+    let want=[0,1,2].map(k=>q.c[k]+err[e+k]*.85+(R()-.5)*o.div*.55);
+    const spark=R()<o.comp;
+    if(spark){const m=(q.c[0]+q.c[1]+q.c[2])/3;want=q.c.map(v=>clamp(m-(v-m)*2.2+.04))}
+    let best=0,bd=1e9;
+    for(let p=0;p<PAL.length;p++){const c=PAL[p].c,dr=want[0]-c[0],dg=want[1]-c[1],db=want[2]-c[2];
+      const d=dr*dr*.9+dg*dg*1.2+db*db*.75+o.div*.12*(1-PAL[p].chroma);
+      if(d<bd){bd=d;best=p}}
+    const p=PAL[best];
+    if(!spark)for(let k=0;k<3;k++)err[e+k]=clamp(err[e+k]+(q.c[k]-p.c[k])*.45,-.4,.4);
+    const a=q.a+(R()-.5)*(mode=="point"?.6:.28),k=.8+R()*.45;
+    if(skip)return;
+    used[best]++;
+    const l=s*k*(mode=="filament"?2.5:mode=="mosaic"?1.35:1.02),w=s*k*(mode=="filament"?.38:mode=="mosaic"?.82:.9);
+    ctx.save();ctx.translate(x,y);ctx.rotate(a);
+    const body=(dx,dy)=>{ctx.beginPath();
+      if(mode=="point")ctx.ellipse(dx,dy,l/2,w/2,0,0,6.2832);
+      else ctx.roundRect(dx-l/2,dy-w/2,l,w,mode=="mosaic"?w*.2:w/2);
+      ctx.fill()};
+    ctx.fillStyle="rgba(20,16,50,.2)";body(w*.09,w*.15);   /* raised paint */
+    ctx.fillStyle=p.css;body(0,0);
+    ctx.fillStyle="rgba(255,252,235,.17)";ctx.beginPath();ctx.ellipse(-l*.1,-w*.17,l*.24,w*.14,0,0,6.2832);ctx.fill();
+    ctx.restore();
+  }
+  return{total:pts.length,dab,used};
+}
+
+const FORMATS={"4x3":[1200,900],"16x9":[1280,720],"1x1":[1000,1000],"4x5":[960,1200]};
+const cv=$("c"),ctx=cv.getContext("2d");
+let run=0,current;
+const opts=()=>({terrain:$("terrain").value,light:$("light").value,touch:$("touch").value,format:$("format").value,size:+$("size").value,div:+$("div").value,comp:+$("comp").value,bare:+$("bare").value,seed:Math.abs(parseInt($("seed").value)||0)});
+const text=id=>$(id).selectedOptions[0].textContent.replace(/ \(.*\)/,"");
+
+function render(){
+  const id=++run,o=current=opts();
+  const[W,H]=FORMATS[o.format],k=1600/Math.max(W,H);
+  cv.width=W*k;cv.height=H*k;ctx.setTransform(k,0,0,k,0,0);
+  $("name").textContent=`${text("terrain")}, ${text("light").toLowerCase()}`;
+  $("info").textContent=`Seed ${o.seed} · painting…`;
+  const job=paint(ctx,W,H,o);let i=0;
+  const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  (function frame(){
+    if(id!==run)return;
+    const t=performance.now();
+    do{for(let n=0;n<250&&i<job.total;n++)job.dab(i++)}while(i<job.total&&performance.now()-t<(still?1e4:24));
+    if(i<job.total){requestAnimationFrame(frame);return}
+    const sum={};let all=0;
+    job.used.forEach((n,p)=>{const nm=PAL[p].n;(sum[nm]??=[]).push([p,n]);all+=n});
+    $("pig").replaceChildren(...job.used.map((n,p)=>{const el=document.createElement("i");el.style.cssText=`background:${PAL[p].css};width:${n/all*100}%`;el.title=`${PAL[p].n} ${(n/all*100).toFixed(1)}%`;return el}));
+    $("info").textContent=`Seed ${o.seed} · ${all.toLocaleString("en")} dabs · ${Object.keys(sum).length} pigments`;
+  })();
+}
+
+["terrain","light","touch","format","size","div","comp","bare","seed"].forEach(i=>$(i).addEventListener("change",render));
+$("new").onclick=()=>{$("seed").value=Math.random()*100000|0;render()};
+$("far").onclick=e=>{const on=cv.classList.toggle("far");e.currentTarget.setAttribute("aria-pressed",on)};
+
+let downloads=null;
+if(window.claude?.use)claude.use("downloads").then(d=>downloads=d);
+$("save").onclick=async()=>{
+  const o=current,[W,H]=FORMATS[o.format],k=1600/Math.max(W,H)*+$("scale").value;
+  $("save").disabled=true;$("msg").textContent="Rendering the full-size painting…";
+  await new Promise(r=>setTimeout(r,60));
+  try{
+    const out=document.createElement("canvas");out.width=W*k;out.height=H*k;
+    const g=out.getContext("2d");g.setTransform(k,0,0,k,0,0);
+    const job=paint(g,W,H,o);for(let i=0;i<job.total;i++)job.dab(i);
+    const blob=await new Promise(r=>out.toBlob(r,"image/png"));
+    if(!blob)throw new Error("too big");
+    const filename=`divisionist-${o.terrain}-${o.light}-${o.seed}.png`;
+    if(downloads){await downloads.save({filename,data:blob});$("msg").textContent="Saved."}
+    else if(window.claude?.use){$("msg").textContent="Saving is not available in this view."}
+    else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;a.click();$("msg").textContent=`Saved ${filename}`}
+  }catch(e){$("msg").textContent=e.code=="declined"?"Save cancelled.":"The PNG could not be saved. Try a smaller size."}
+  $("save").disabled=false;
+};
+render();
+</script>
+
+</body></html>

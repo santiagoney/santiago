@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rain Frame</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; font-family: system-ui, sans-serif; color: #eee; overflow: hidden; }
+  canvas#out { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
+  #cam { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+  #panel {
+    position: fixed; top: 10px; left: 10px; width: 296px; max-height: calc(100% - 20px); overflow: auto;
+    background: rgba(10,10,14,.78); backdrop-filter: blur(8px); border: 1px solid #333; border-radius: 10px;
+    padding: 12px; font-size: 13px; z-index: 5;
+  }
+  #panel.hidden { display: none; }
+  h1 { font-size: 14px; margin: 0 0 8px; letter-spacing: .08em; text-transform: uppercase; }
+  details { border-top: 1px solid #2a2a2a; margin-top: 8px; padding-top: 6px; }
+  summary { cursor: pointer; color: #bbb; font-weight: 600; padding: 2px 0; }
+  label { display: block; margin: 8px 0 3px; color: #aaa; }
+  label.inl { display: flex; align-items: center; gap: 6px; margin: 4px 0; color: #ccc; }
+  input[type=file] { width: 100%; font-size: 12px; }
+  input[type=range] { width: 100%; }
+  select { width: 100%; background: #151515; color: #eee; border: 1px solid #444; border-radius: 6px; padding: 5px; }
+  .row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  button {
+    flex: 1; background: #222; color: #eee; border: 1px solid #444; border-radius: 6px;
+    padding: 8px; cursor: pointer; font-size: 12px;
+  }
+  button:hover:not(:disabled) { background: #333; }
+  button:disabled { opacity: .4; cursor: default; }
+  button.big { background: #1d4d2a; border-color: #2e8a46; }
+  button.rec { border-color: #a33; }
+  button.rec.on { background: #a22; }
+  #status { margin-top: 10px; color: #8c8; min-height: 1.2em; line-height: 1.35; }
+  #toggle { position: fixed; top: 10px; right: 10px; z-index: 6; flex: none; width: auto; }
+</style>
+</head>
+<body>
+<canvas id="out"></canvas>
+<video id="cam" playsinline muted></video>
+<audio id="audio" crossorigin="anonymous"></audio>
+<button id="toggle" title="Hide / show panel (H)">☰</button>
+
+<div id="panel">
+  <h1>Rain Frame</h1>
+
+  <div class="row" style="margin-top:0">
+    <button id="camBtn" class="big">▶ Start camera</button>
+    <button id="flipBtn" disabled>⟲ Switch</button>
+  </div>
+  <label class="inl"><input type="checkbox" id="mirror" checked> Mirror camera</label>
+  <label class="inl"><input type="checkbox" id="mic" checked> Record microphone</label>
+  <label>…or use a video file instead</label>
+  <input type="file" id="vidIn" accept="video/*">
+
+  <div class="row">
+    <button id="rec" class="rec">● Record</button>
+    <button id="snap">📷 PNG</button>
+  </div>
+
+  <details open>
+    <summary>Music (optional)</summary>
+    <label>Audio file (mp3…): plays, drives the rain, gets recorded</label>
+    <input type="file" id="audioIn" accept="audio/*">
+    <div class="row"><button id="play" disabled>▶ Play</button></div>
+  </details>
+
+  <details open>
+    <summary>Frame</summary>
+    <label>Palette</label>
+    <select id="pal"></select>
+    <label>Frame thickness <span id="vFs"></span></label>
+    <input type="range" id="fsize" min="4" max="24" value="12">
+    <label>Frame background</label>
+    <select id="band">
+      <option value="0">See-through</option>
+      <option value="1" selected>Dimmed video</option>
+      <option value="2">Solid color</option>
+    </select>
+    <label class="inl"><input type="checkbox" id="lCrt" checked> Creature parade</label>
+    <label class="inl"><input type="checkbox" id="lVine" checked> Vines &amp; leaves</label>
+    <label class="inl"><input type="checkbox" id="lLine" checked> Scribble border</label>
+    <label class="inl"><input type="checkbox" id="lBug" checked> Crawling bugs</label>
+    <label class="inl"><input type="checkbox" id="lPix"> Pixel tiles</label>
+    <div class="row">
+      <button id="shuffle">🎲 New frame</button>
+      <button id="randAll">✨ Randomize all</button>
+    </div>
+  </details>
+
+  <details open>
+    <summary>3D rain</summary>
+    <label>Amount <span id="vDen"></span></label>
+    <input type="range" id="den" min="0" max="120" value="28">
+    <label>Fall speed <span id="vSpd"></span></label>
+    <input type="range" id="spd" min="1" max="30" value="8">
+    <label>Object size <span id="vSize"></span></label>
+    <input type="range" id="size" min="3" max="30" value="11">
+    <label>Edge focus (curtains framing the camera) <span id="vEdge"></span></label>
+    <input type="range" id="edge" min="0" max="100" value="75">
+    <label>Curtain width <span id="vRwid"></span></label>
+    <input type="range" id="rwid" min="10" max="70" value="32">
+    <label>Beat reactivity <span id="vReact"></span></label>
+    <input type="range" id="react" min="0" max="30" value="12">
+    <label class="inl"><input type="checkbox" id="cArt" checked> Artifacts (shapes)</label>
+    <label class="inl"><input type="checkbox" id="cBug" checked> Little bugs</label>
+    <label class="inl"><input type="checkbox" id="cChr" checked> Characters</label>
+    <label class="inl"><input type="checkbox" id="front" checked> Rain in front of frame</label>
+  </details>
+
+  <details>
+    <summary>Output</summary>
+    <label>Aspect ratio</label>
+    <select id="aspect">
+      <option value="16:9">16:9 landscape</option>
+      <option value="9:16">9:16 portrait</option>
+      <option value="1:1">1:1 square</option>
+      <option value="4:3">4:3</option>
+    </select>
+    <label>Resolution</label>
+    <select id="res">
+      <option value="720" selected>720p</option>
+      <option value="1080">1080p</option>
+    </select>
+    <label>Format</label>
+    <select id="fmt">
+      <option value="auto" selected>MP4 if the browser can, else WebM</option>
+      <option value="webm">WebM</option>
+    </select>
+    <label>Bitrate</label>
+    <select id="bitrate">
+      <option value="4">4 Mbps</option>
+      <option value="8" selected>8 Mbps</option>
+      <option value="16">16 Mbps</option>
+    </select>
+  </details>
+
+  <div id="status">Press “Start camera” (or load a video file).</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const TAU = Math.PI * 2;
+  const out = $('out'), octx = out.getContext('2d');
+  const vid = $('cam'), audioEl = $('audio');
+  const status = m => $('status').textContent = m;
+
+  /* =====================================================
+     PALETTES
+  ===================================================== */
+  const PALS = {
+    'Goblin moss':  { bg: '#24351f', ink: '#0e140c', cols: ['#8fcf6a', '#e6aa68', '#d8452b', '#f1e7c8'] },
+    'Acid':         { bg: '#14061f', ink: '#050208', cols: ['#c6ff00', '#ff2bd6', '#00e5ff', '#ffffff'] },
+    'Ink & red':    { bg: '#ece6d6', ink: '#161616', cols: ['#d1342c', '#2d4a8a', '#e8b923', '#ffffff'] },
+    'Candy':        { bg: '#2a1b3d', ink: '#120a1c', cols: ['#ff8fab', '#ffd166', '#7bdff2', '#b8f2e6'] },
+    'Deep sea':     { bg: '#06202e', ink: '#020b11', cols: ['#35e0c2', '#ff7a59', '#f7d154', '#9ad1ff'] },
+  };
+  let pal = PALS['Goblin moss'];
+  const palSel = $('pal');
+  Object.keys(PALS).forEach(k => palSel.add(new Option(k, k)));
+
+  /* =====================================================
+     RNG + helpers
+  ===================================================== */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  const hs = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+  let seed = (Math.random() * 1e9) | 0;
+
+  /* =====================================================
+     OUTPUT SIZE
+  ===================================================== */
+  const SIZES = {
+    '720':  { '16:9': [1280, 720],  '9:16': [720, 1280],  '1:1': [720, 720],   '4:3': [960, 720] },
+    '1080': { '16:9': [1920, 1080], '9:16': [1080, 1920], '1:1': [1080, 1080], '4:3': [1440, 1080] },
+  };
+  if (innerHeight > innerWidth) $('aspect').value = '9:16';
+
+  /* =====================================================
+     THREE.JS (3D rain layer, rendered offscreen with alpha)
+  ===================================================== */
+  const gl = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+  gl.setPixelRatio(1);
+  gl.setClearColor(0x000000, 0);
+  const scene = new THREE.Scene();
+  const FOV = 50, camZ = 30;
+  const camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.1, 200);
+  camera.position.set(0, 0, camZ);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.95); sun.position.set(6, 12, 14); scene.add(sun);
+  const rim = new THREE.PointLight(0xffffff, 1.1, 90); rim.position.set(-14, -6, 14); scene.add(rim);
+
+  const bodyMats = [0, 1, 2, 3].map(() => new THREE.MeshStandardMaterial({ roughness: .5, metalness: .08, flatShading: true }));
+  const whiteM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .3 });
+  const blackM = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: .3 });
+  const creamM = new THREE.MeshStandardMaterial({ color: 0xf3ead3, roughness: .6 });
+  const lineM = new THREE.LineBasicMaterial({ color: 0x111111 });
+
+  const G = {
+    sphere: new THREE.SphereGeometry(1, 14, 10),
+    box: new THREE.BoxGeometry(1, 1, 1),
+    cone: new THREE.ConeGeometry(1, 1, 8),
+    cyl: new THREE.CylinderGeometry(1, 1, 1, 10),
+    cap: new THREE.SphereGeometry(1, 14, 8, 0, TAU, 0, Math.PI / 2),
+  };
+  const M = (g, mat, x, y, z, sx, sy, sz, tint) => {
+    const m = new THREE.Mesh(g, mat);
+    m.position.set(x, y, z);
+    m.scale.set(sx, sy ?? sx, sz ?? sx);
+    if (tint) m.userData.tint = 1;
+    return m;
+  };
+
+  function mkBug() {
+    const g = new THREE.Group();
+    g.add(M(G.sphere, bodyMats[0], 0, 0, 0, 1, .62, .7, 1));
+    g.add(M(G.sphere, blackM, 1.05, 0, 0, .42, .38, .4));
+    g.add(M(G.sphere, whiteM, 1.32, .16, .2, .12));
+    g.add(M(G.sphere, whiteM, 1.32, .16, -.2, .12));
+    [[-.35, .58, .25], [-.35, .58, -.25], [.3, .55, .3], [.3, .55, -.3]]
+      .forEach(p => g.add(M(G.sphere, blackM, p[0], p[1], p[2], .13)));
+    const pts = [];
+    for (let i = 0; i < 3; i++) {
+      const x = -.5 + i * .5;
+      for (const s of [-1, 1]) pts.push(x, -.1, s * .5, x + (i - 1) * .3, -.55, s * 1.35);
+    }
+    pts.push(1.3, .3, .15, 1.9, .95, .5, 1.3, .3, -.15, 1.9, .95, -.5);
+    const lg = new THREE.BufferGeometry();
+    lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    g.add(new THREE.LineSegments(lg, lineM));
+    return g;
+  }
+  function mkBlob() {
+    const g = new THREE.Group();
+    g.add(M(G.sphere, bodyMats[0], 0, 0, 0, 1, .95, 1, 1));
+    const n = 1 + (Math.random() * 3 | 0);
+    for (let k = 0; k < n; k++) {
+      const x = n === 1 ? 0 : (k - (n - 1) / 2) * .62;
+      const y = .25 + (n === 3 && k === 1 ? .35 : 0);
+      g.add(M(G.sphere, whiteM, x, y, .78, .3));
+      g.add(M(G.sphere, blackM, x, y, 1.03, .13));
+    }
+    g.add(M(G.sphere, bodyMats[0], -.45, -.95, .3, .3, .18, .4, 1));
+    g.add(M(G.sphere, bodyMats[0], .45, -.95, .3, .3, .18, .4, 1));
+    return g;
+  }
+  function mkGoblin() {
+    const g = new THREE.Group();
+    g.add(M(G.sphere, bodyMats[0], 0, 0, 0, 1, .95, .9, 1));
+    const e1 = M(G.cone, bodyMats[0], 1.35, .3, 0, .28, 1.2, .12, 1); e1.rotation.z = -1.3;
+    const e2 = M(G.cone, bodyMats[0], -1.35, .3, 0, .28, 1.2, .12, 1); e2.rotation.z = 1.3;
+    g.add(e1, e2);
+    for (const s of [-1, 1]) {
+      g.add(M(G.sphere, whiteM, s * .4, .2, .8, .22));
+      g.add(M(G.sphere, blackM, s * .4, .2, .98, .09, .16, .06));
+    }
+    const nose = M(G.cone, bodyMats[0], 0, -.05, 1.05, .12, .35, .12, 1); nose.rotation.x = Math.PI / 2;
+    g.add(nose);
+    return g;
+  }
+  function mkMush() {
+    const g = new THREE.Group();
+    g.add(M(G.cyl, creamM, 0, -.5, 0, .4, .9, .4));
+    g.add(M(G.cap, bodyMats[0], 0, 0, 0, 1.2, .9, 1.2, 1));
+    [[.7, 0], [.9, 2.2], [.6, 4.1], [1.0, 5.3]].forEach(([th, ph]) => {
+      g.add(M(G.sphere, whiteM, 1.2 * Math.sin(th) * Math.cos(ph) * .98, .9 * Math.cos(th) * .98, 1.2 * Math.sin(th) * Math.sin(ph) * .98, .13));
+    });
+    for (const s of [-1, 1]) {
+      g.add(M(G.sphere, whiteM, s * .15, -.3, .36, .1));
+      g.add(M(G.sphere, blackM, s * .15, -.3, .45, .045));
+    }
+    return g;
+  }
+  function mkRobot() {
+    const g = new THREE.Group();
+    g.add(M(G.box, bodyMats[0], 0, 0, 0, 1.4, 1.2, 1.2, 1));
+    for (const s of [-1, 1]) {
+      g.add(M(G.box, whiteM, s * .35, .15, .62, .4, .4, .1));
+      g.add(M(G.box, blackM, s * .35, .15, .68, .15, .15, .1));
+    }
+    g.add(M(G.cyl, blackM, 0, .85, 0, .05, .5, .05));
+    g.add(M(G.sphere, whiteM, 0, 1.15, 0, .14));
+    return g;
+  }
+  const AG = [
+    new THREE.IcosahedronGeometry(1, 0), new THREE.BoxGeometry(1.5, 1.5, 1.5), new THREE.OctahedronGeometry(1.2),
+    new THREE.TorusGeometry(.9, .35, 10, 20), new THREE.ConeGeometry(.9, 1.8, 6), new THREE.TorusKnotGeometry(.7, .25, 60, 8),
+    new THREE.DodecahedronGeometry(1.1), new THREE.CylinderGeometry(1, 1, .3, 20), new THREE.TetrahedronGeometry(1.3),
+  ];
+
+  const pools = { art: [], bug: [], chr: [] };
+  function addItem(cat, group) {
+    const tl = [];
+    group.traverse(o => { if (o.userData.tint) tl.push(o); });
+    group.visible = false;
+    scene.add(group);
+    pools[cat].push({ g: group, cat, on: false, tl, vel: 1, spin: new THREE.Vector3(), sway: 0, ph: 0, s: 1, z: 0, yaw: 0 });
+  }
+  for (let i = 0; i < 90; i++) {
+    const g = new THREE.Group();
+    g.add(M(AG[i % AG.length], bodyMats[0], 0, 0, 0, 1, 1, 1, 1));
+    addItem('art', g);
+  }
+  for (let i = 0; i < 50; i++) addItem('bug', mkBug());
+  const chrMakers = [mkBlob, mkGoblin, mkMush, mkRobot];
+  for (let i = 0; i < 70; i++) addItem('chr', chrMakers[i % chrMakers.length]());
+  const cursor = { art: 0, bug: 0, chr: 0 };
+
+  const half = z => Math.tan(FOV * Math.PI / 360) * (camZ - z);
+
+  function spawn3d() {
+    const list = [];
+    if ($('cArt').checked) list.push('art', 'art');
+    if ($('cBug').checked) list.push('bug');
+    if ($('cChr').checked) list.push('chr', 'chr');
+    if (!list.length) return;
+    const cat = list[Math.random() * list.length | 0];
+    const pool = pools[cat];
+    let it = null;
+    for (let i = 0; i < pool.length; i++) {
+      const c = pool[(cursor[cat] + i) % pool.length];
+      if (!c.on) { it = c; cursor[cat] = (cursor[cat] + i + 1) % pool.length; break; }
+    }
+    if (!it) return;
+    const z = -8 + Math.random() * 22;
+    const hh = half(z), hw = hh * camera.aspect;
+    let u;
+    if (Math.random() < $('edge').value / 100) {
+      const w = $('rwid').value / 100;
+      u = (Math.random() < .5 ? -1 : 1) * (1 - w * Math.pow(Math.random(), 1.6));
+    } else u = Math.random() * 2 - 1;
+    const s = ($('size').value / 10) * (.55 + Math.random() * .9);
+    const ci = Math.random() * 4 | 0;
+    for (const m of it.tl) m.material = bodyMats[ci];
+    it.g.position.set(u * hw, hh + s * 2.2, z);
+    it.g.scale.setScalar(s);
+    it.s = s; it.z = z;
+    it.vel = (.65 + Math.random() * .7) * (.75 + .5 * (1 - (z + 8) / 22));
+    it.spin.set((Math.random() - .5) * 3, (Math.random() - .5) * 3, (Math.random() - .5) * 3);
+    it.sway = (Math.random() - .5) * 1.6;
+    it.ph = Math.random() * TAU;
+    it.yaw = (Math.random() - .5) * 1.6;
+    if (cat === 'art') it.g.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+    it.on = true; it.g.visible = true;
+  }
+
+  function applyPalette() {
+    bodyMats.forEach((m, i) => m.color.set(pal.cols[i]));
+    rim.color.set(pal.cols[2]);
+  }
+
+  /* =====================================================
+     2D GENERATIVE CREATURES (hand-inked look)
+  ===================================================== */
+  function ell(c, x, y, rx, ry, rot) { c.beginPath(); c.ellipse(x, y, rx, ry, rot || 0, 0, TAU); }
+  function fs(c, fill, ink) { if (fill) { c.fillStyle = fill; c.fill(); } c.strokeStyle = ink; c.stroke(); }
+
+  function dBlob(c, t, ph, col, ink, lk) {
+    c.beginPath();
+    for (let i = 0; i <= 26; i++) {
+      const a = i / 26 * TAU, r = 1 + .07 * Math.sin(a * 3 + t * 2.2 + ph) + .05 * Math.sin(a * 5 - t * 1.7);
+      const x = Math.cos(a) * r, y = Math.sin(a) * r * .9;
+      i ? c.lineTo(x, y) : c.moveTo(x, y);
+    }
+    c.closePath(); fs(c, col, ink);
+    const n = 1 + ((ph * 7) | 0) % 3;
+    for (let k = 0; k < n; k++) {
+      const ex = n === 1 ? 0 : (k - (n - 1) / 2) * .6, ey = -.2 + (n === 3 && k === 1 ? -.28 : 0);
+      ell(c, ex, ey, .26, .26); fs(c, '#fff', ink);
+      ell(c, ex + lk[0] * .09, ey + lk[1] * .09, .1, .1); c.fillStyle = ink; c.fill();
+    }
+    c.beginPath(); c.arc(0, .22, .3, .15 * Math.PI, .85 * Math.PI); c.stroke();
+    ell(c, -.45, .95, .28, .14); fs(c, col, ink);
+    ell(c, .45, .95, .28, .14); fs(c, col, ink);
+  }
+  function dBug(c, t, ph, col, ink) {
+    c.beginPath();
+    for (let i = 0; i < 3; i++) {
+      const x = -.4 + i * .45, sw = Math.sin(t * 10 + i * 2 + ph) * .25;
+      c.moveTo(x, -.5); c.lineTo(x + sw, -1.05);
+      c.moveTo(x, .5); c.lineTo(x - sw, 1.05);
+    }
+    c.stroke();
+    ell(c, -.1, 0, .95, .65); fs(c, col, ink);
+    c.beginPath(); c.moveTo(-.1, -.65); c.lineTo(-.1, .65); c.stroke();
+    c.fillStyle = ink;
+    [[-.5, -.25], [-.5, .25], [.25, -.28], [.25, .28]].forEach(p => { ell(c, p[0], p[1], .12, .12); c.fill(); });
+    ell(c, .95, 0, .38, .34); c.fillStyle = ink; c.fill();
+    const w = Math.sin(t * 6 + ph) * .1;
+    c.beginPath();
+    c.moveTo(1.2, -.15); c.quadraticCurveTo(1.6, -.5 + w, 1.9, -.4);
+    c.moveTo(1.2, .15); c.quadraticCurveTo(1.6, .5 - w, 1.9, .4);
+    c.stroke();
+  }
+  function dGoblin(c, t, ph, col, ink, lk) {
+    c.beginPath(); c.moveTo(-.8, -.1); c.lineTo(-1.7, -.6 + Math.sin(t * 3 + ph) * .1); c.lineTo(-.7, .4); c.closePath(); fs(c, col, ink);
+    c.beginPath(); c.moveTo(.8, -.1); c.lineTo(1.7, -.6 + Math.sin(t * 3 + ph + 1) * .1); c.lineTo(.7, .4); c.closePath(); fs(c, col, ink);
+    ell(c, 0, 0, .95, .9); fs(c, col, ink);
+    [-.38, .38].forEach(x => {
+      ell(c, x, -.15, .24, .17); fs(c, '#ffe14a', ink);
+      ell(c, x + lk[0] * .07, -.15 + lk[1] * .05, .05, .15); c.fillStyle = ink; c.fill();
+    });
+    c.beginPath(); c.moveTo(-.5, .35);
+    for (let i = 0; i <= 5; i++) c.lineTo(-.5 + i * .2, .35 + (i % 2 ? .2 : 0));
+    c.stroke();
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(-.08, .18); c.lineTo(.08, .18); c.stroke();
+  }
+  function dMush(c, t, ph, col, ink, lk) {
+    c.beginPath(); c.moveTo(-.4, .1); c.quadraticCurveTo(-.5, .8, -.35, 1); c.lineTo(.35, 1); c.quadraticCurveTo(.5, .8, .4, .1); c.closePath();
+    fs(c, '#f3ead3', ink);
+    [-.17, .17].forEach(x => {
+      ell(c, x, .45, .1, .12); fs(c, '#fff', ink);
+      ell(c, x + lk[0] * .03, .45 + lk[1] * .03, .04, .04); c.fillStyle = ink; c.fill();
+    });
+    c.beginPath(); c.moveTo(-1.1, .15); c.bezierCurveTo(-1.1, -1.1, 1.1, -1.1, 1.1, .15);
+    c.quadraticCurveTo(0, .3 + Math.sin(t * 2 + ph) * .05, -1.1, .15); c.closePath(); fs(c, col, ink);
+    c.fillStyle = '#fff6df';
+    [[-.5, -.35, .17], [.1, -.6, .2], [.55, -.2, .14]].forEach(p => { ell(c, p[0], p[1], p[2], p[2]); c.fill(); });
+  }
+  function dEye(c, t, ph, col, ink, lk) {
+    const b = Math.sin(t * .9 + ph * 9) > .96 ? .1 : 1;
+    c.save(); c.scale(1, b);
+    ell(c, 0, 0, 1, .8); fs(c, '#fff', ink);
+    const lw = c.lineWidth; c.lineWidth = lw * .6; c.strokeStyle = col; c.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * TAU + ph;
+      c.moveTo(Math.cos(a) * .95, Math.sin(a) * .75); c.lineTo(Math.cos(a) * .6, Math.sin(a) * .45);
+    }
+    c.stroke(); c.lineWidth = lw;
+    ell(c, lk[0] * .25, lk[1] * .2, .42, .42); fs(c, col, ink);
+    ell(c, lk[0] * .3, lk[1] * .24, .2, .2); c.fillStyle = ink; c.fill();
+    ell(c, lk[0] * .3 - .1, lk[1] * .24 - .1, .06, .06); c.fillStyle = '#fff'; c.fill();
+    c.restore();
+  }
+  function dMoth(c, t, ph, col, ink) {
+    const f = Math.sin(t * 9 + ph) * .45 + .55;
+    [-1, 1].forEach(s => {
+      c.save(); c.translate(0, -.1); c.rotate(s * (.35 - f * .5));
+      ell(c, s * .9, -.2, .95, .6, s * .3); fs(c, col, ink);
+      ell(c, s * .7, .5, .6, .4, -s * .3); fs(c, col, ink);
+      c.fillStyle = ink; ell(c, s * 1.05, -.25, .16, .16); c.fill();
+      c.restore();
+    });
+    ell(c, 0, .1, .2, .7); fs(c, ink, ink);
+    c.beginPath(); c.moveTo(-.08, -.55); c.quadraticCurveTo(-.4, -1.1, -.7, -1);
+    c.moveTo(.08, -.55); c.quadraticCurveTo(.4, -1.1, .7, -1); c.stroke();
+  }
+  function dSnail(c, t, ph, col, ink) {
+    ell(c, 0, .75, 1.3, .3); fs(c, '#cfc3a1', ink);
+    ell(c, 1.15, .45, .3, .38); fs(c, '#cfc3a1', ink);
+    const sw = Math.sin(t * 2 + ph) * .1;
+    c.beginPath(); c.moveTo(1.1, .2); c.lineTo(1.0 + sw, -.35); c.moveTo(1.3, .22); c.lineTo(1.45 + sw, -.3); c.stroke();
+    c.fillStyle = ink; ell(c, 1.0 + sw, -.38, .07, .07); c.fill(); ell(c, 1.45 + sw, -.33, .07, .07); c.fill();
+    ell(c, -.1, 0, .75, .75); fs(c, col, ink);
+    c.beginPath();
+    for (let a = 0; a < Math.PI * 6; a += .25) {
+      const r = .7 * (a / (Math.PI * 6));
+      const x = -.1 + Math.cos(a) * r, y = Math.sin(a) * r;
+      a ? c.lineTo(x, y) : c.moveTo(x, y);
+    }
+    c.stroke();
+  }
+  const KINDS = [dBlob, dBug, dGoblin, dMush, dEye, dMoth, dSnail];
+
+  function drawCreature(c, kind, x, y, size, rot, t, ph, col, ink, flip) {
+    c.save(); c.translate(x, y); c.rotate(rot);
+    if (flip) c.scale(-1, 1);
+    c.scale(size, size);
+    c.lineWidth = .07; c.lineJoin = 'round'; c.lineCap = 'round';
+    const dx = FR.W / 2 - x, dy = FR.H / 2 - y, d = Math.hypot(dx, dy) || 1;
+    KINDS[kind](c, t, ph, col, ink, [dx / d, dy / d]);
+    c.restore();
+  }
+
+  /* =====================================================
+     FRAME GENERATION
+  ===================================================== */
+  const FR = { W: 1280, H: 720, T: 80, P: 1, cs: 10, items: [], vines: [], crawl: [], cells: [] };
+
+  function regen() {
+    const W = out.width, H = out.height;
+    const T = Math.round(Math.min(W, H) * $('fsize').value / 100);
+    const rnd = mulberry32(seed);
+    Object.assign(FR, { W, H, T });
+    const w2 = W - T, h2 = H - T, P = 2 * (w2 + h2);
+    FR.P = P;
+    FR.items = [];
+    const step = T * 1.05;
+    for (let s = rnd() * step; s < P; s += step * (.85 + rnd() * .4)) {
+      FR.items.push({ s, off: (rnd() - .5) * T * .18, kind: rnd() * KINDS.length | 0, size: T * (.34 + rnd() * .14), rot: (rnd() - .5) * .5, ph: rnd() * TAU, ci: rnd() * 4 | 0 });
+    }
+    FR.vines = [];
+    for (let i = 0; i < 8; i++) FR.vines.push({ s0: rnd() * P, len: T * (6 + rnd() * 9), ph: rnd() * TAU, amp: .22 + rnd() * .2, ci: rnd() * 4 | 0 });
+    FR.crawl = [];
+    for (let i = 0; i < 7; i++) {
+      FR.crawl.push({ s: rnd() * P, sp: (22 + rnd() * 40) * (rnd() < .5 ? -1 : 1) * (T / 100), kind: rnd() < .6 ? 1 : 6, size: T * (.2 + rnd() * .12), off: (rnd() - .5) * T * .5, ph: rnd() * TAU, ci: rnd() * 4 | 0 });
+    }
+    FR.cells = [];
+    const cs = Math.max(6, Math.round(T / 8)); FR.cs = cs;
+    for (let y = 0; y < H; y += cs) for (let x = 0; x < W; x += cs) {
+      const dist = Math.min(x, y, W - x - cs, H - y - cs);
+      if (dist >= T) continue;
+      if (rnd() < .55 * Math.pow(1 - dist / T, 1.5)) FR.cells.push({ x, y, ci: rnd() * 4 | 0, ph: rnd() * TAU, rate: 1 + rnd() * 3 });
+    }
+  }
+
+  // point on the band centerline: [x, y, tx, ty, nx, ny] (n = inward normal)
+  function pp(s) {
+    const { T, W, H, P } = FR, c = T / 2, w2 = W - T, h2 = H - T;
+    s = ((s % P) + P) % P;
+    if (s < w2) return [c + s, c, 1, 0, 0, 1];
+    s -= w2; if (s < h2) return [W - c, c + s, 0, 1, -1, 0];
+    s -= h2; if (s < w2) return [W - c - s, H - c, -1, 0, 0, -1];
+    s -= w2; return [c, H - c - s, 0, -1, 1, 0];
+  }
+
+  function rectWobble(c, x0, y0, x1, y1, amp, sd) {
+    c.beginPath();
+    let k = 0, first = true;
+    const pt = (x, y) => {
+      const dx = (hs(k * 12.9898 + sd) - .5) * amp * 2, dy = (hs(k * 78.233 + sd) - .5) * amp * 2; k++;
+      first ? c.moveTo(x + dx, y + dy) : c.lineTo(x + dx, y + dy); first = false;
+    };
+    const st = 20;
+    for (let x = x0; x < x1; x += st) pt(x, y0);
+    for (let y = y0; y < y1; y += st) pt(x1, y);
+    for (let x = x1; x > x0; x -= st) pt(x, y1);
+    for (let y = y1; y > y0; y -= st) pt(x0, y);
+    c.closePath(); c.stroke();
+  }
+
+  function drawVines(c, t) {
+    const T = FR.T;
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    for (const v of FR.vines) {
+      const stp = T * .12, n = Math.floor(v.len / stp), pts = [];
+      for (let i = 0; i <= n; i++) {
+        const p = pp(v.s0 + i * stp), o = Math.sin(i * .35 + v.ph + t * 1.1) * T * v.amp;
+        pts.push([p[0] + p[4] * o, p[1] + p[5] * o, p[2], p[3]]);
+      }
+      c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]));
+      c.strokeStyle = pal.ink; c.lineWidth = T * .09; c.stroke();
+      c.strokeStyle = pal.cols[v.ci]; c.lineWidth = T * .045; c.stroke();
+      c.lineWidth = Math.max(1.5, T * .025);
+      for (let i = 2; i < pts.length; i += 3) {
+        const p = pts[i], side = (i / 3 & 1) ? 1 : -1;
+        const px = -p[3] * side, py = p[2] * side, L = T * .13;
+        ell(c, p[0] + px * L, p[1] + py * L, T * .13, T * .065, Math.atan2(py, px));
+        fs(c, pal.cols[(v.ci + i) % 4], pal.ink);
+      }
+    }
+  }
+
+  function drawScribble(c, t) {
+    const { W, H, T } = FR, sd = Math.floor(t * 7);
+    c.lineWidth = Math.max(2, T * .04); c.lineJoin = 'round'; c.lineCap = 'round';
+    c.strokeStyle = pal.cols[1]; rectWobble(c, T, T, W - T, H - T, T * .035, sd * 7);
+    c.strokeStyle = pal.ink;     rectWobble(c, T, T, W - T, H - T, T * .035, sd * 7 + 131);
+    c.strokeStyle = pal.cols[0]; rectWobble(c, T * .1, T * .1, W - T * .1, H - T * .1, T * .03, sd * 7 + 77);
+    c.strokeStyle = pal.ink;     rectWobble(c, T * .1, T * .1, W - T * .1, H - T * .1, T * .03, sd * 7 + 211);
+  }
+
+  let bassS = 0;
+  function drawFrameLayer(c, t) {
+    const { W, H, T } = FR, ink = pal.ink;
+    const mode = +$('band').value;
+    if (mode > 0) {
+      c.beginPath(); c.rect(0, 0, W, H); c.rect(T, T, W - 2 * T, H - 2 * T);
+      c.fillStyle = mode === 1 ? 'rgba(0,0,0,.55)' : pal.bg; c.fill('evenodd');
+    }
+    if ($('lPix').checked) {
+      const cs = FR.cs;
+      for (const k of FR.cells) {
+        c.globalAlpha = .35 + .65 * (.5 + .5 * Math.sin(t * k.rate + k.ph));
+        c.fillStyle = pal.cols[k.ci]; c.fillRect(k.x, k.y, cs - 1, cs - 1);
+      }
+      c.globalAlpha = 1;
+    }
+    if ($('lVine').checked) drawVines(c, t);
+    if ($('lLine').checked) drawScribble(c, t);
+    if ($('lCrt').checked) {
+      for (const it of FR.items) {
+        const p = pp(it.s), bob = Math.sin(t * 2.2 + it.ph) * T * .035 * (1 + bassS * 3);
+        drawCreature(c, it.kind, p[0] + p[4] * it.off, p[1] + p[5] * it.off + bob, it.size * (1 + bassS * .25),
+          it.rot + Math.sin(t * 1.5 + it.ph) * .08, t, it.ph, pal.cols[it.ci], ink, false);
+      }
+    }
+    if ($('lBug').checked) {
+      for (const k of FR.crawl) {
+        const p = pp(k.s);
+        let ang = Math.atan2(p[3], p[2]); if (k.sp < 0) ang += Math.PI;
+        ang = Math.atan2(Math.sin(ang), Math.cos(ang));
+        let flip = false;
+        if (Math.abs(ang) > Math.PI / 2) { ang = ang > 0 ? ang - Math.PI : ang + Math.PI; flip = true; }
+        drawCreature(c, k.kind, p[0] + p[4] * k.off, p[1] + p[5] * k.off, k.size, ang, t, k.ph, pal.cols[k.ci], ink, flip);
+      }
+    }
+  }
+
+  /* =====================================================
+     CAMERA / VIDEO SOURCE
+  ===================================================== */
+  let stream = null, facing = 'user', fileMode = false;
+  function stopStream() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; }
+
+  async function startCam() {
+    stopStream(); fileMode = false;
+    const base = { video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 } } };
+    try {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ ...base, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      } catch (e) {
+        stream = await navigator.mediaDevices.getUserMedia(base);
+      }
+    } catch (e) {
+      status('Camera error: ' + (e.message || e.name) + '. Camera needs https:// or localhost (or opening the file directly in Chrome/Firefox) and your permission.');
+      return;
+    }
+    vid.srcObject = stream; vid.loop = false; vid.muted = true;
+    await vid.play().catch(() => {});
+    initAudio();
+    if (micSrc) { try { micSrc.disconnect(); } catch (e) {} micSrc = null; }
+    if (stream.getAudioTracks().length) {
+      micSrc = actx.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));
+      micSrc.connect(micGain);
+    }
+    $('flipBtn').disabled = false;
+    $('camBtn').textContent = '■ Stop camera';
+    status(stream.getAudioTracks().length ? 'Camera + mic on.' : 'Camera on (no microphone access).');
+  }
+  function stopCam() { stopStream(); vid.srcObject = null; $('camBtn').textContent = '▶ Start camera'; status('Camera stopped.'); }
+  $('camBtn').addEventListener('click', () => stream ? stopCam() : startCam());
+  $('flipBtn').addEventListener('click', () => { facing = facing === 'user' ? 'environment' : 'user'; $('mirror').checked = facing === 'user'; startCam(); });
+  $('vidIn').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    stopStream(); fileMode = true;
+    vid.srcObject = null; vid.src = URL.createObjectURL(f); vid.loop = true; vid.muted = true;
+    vid.play().catch(() => {});
+    $('mirror').checked = false;
+    $('camBtn').textContent = '▶ Start camera';
+    status('Using video file: ' + f.name);
+  });
+  $('mic').addEventListener('change', () => { if (micGain) micGain.gain.value = $('mic').checked ? 1 : 0; });
+
+  function drawCover(c, W, H) {
+    const vw = vid.videoWidth, vh = vid.videoHeight;
+    if (!vw || vid.readyState < 2) return false;
+    const s = Math.max(W / vw, H / vh), dw = vw * s, dh = vh * s;
+    c.save();
+    if ($('mirror').checked) { c.translate(W, 0); c.scale(-1, 1); }
+    c.drawImage(vid, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    c.restore();
+    return true;
+  }
+
+  /* =====================================================
+     AUDIO
+  ===================================================== */
+  let actx, mixer, micGain, analyser, fbuf, recDest, micSrc, mp3Src;
+  function initAudio() {
+    if (actx) return;
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    mixer = actx.createGain();
+    micGain = actx.createGain(); micGain.gain.value = $('mic').checked ? 1 : 0;
+    micGain.connect(mixer);
+    analyser = actx.createAnalyser(); analyser.fftSize = 1024; analyser.smoothingTimeConstant = .78;
+    fbuf = new Uint8Array(analyser.frequencyBinCount);
+    mixer.connect(analyser);
+    recDest = actx.createMediaStreamDestination();
+    mixer.connect(recDest);
+    mp3Src = actx.createMediaElementSource(audioEl);
+    mp3Src.connect(mixer);
+    mp3Src.connect(actx.destination); // speakers: mp3 only, never the mic (no feedback)
+  }
+  let mp3Url;
+  $('audioIn').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    initAudio();
+    if (mp3Url) URL.revokeObjectURL(mp3Url);
+    mp3Url = URL.createObjectURL(f); audioEl.src = mp3Url; audioEl.loop = true;
+    $('play').disabled = false; status('Loaded: ' + f.name);
+  });
+  $('play').addEventListener('click', async () => {
+    await actx.resume();
+    audioEl.paused ? audioEl.play() : audioEl.pause();
+  });
+  audioEl.addEventListener('play', () => $('play').textContent = '⏸ Pause');
+  audioEl.addEventListener('pause', () => $('play').textContent = '▶ Play');
+
+  let bassAvg = 0, lastBeat = 0;
+  function analyse(t) {
+    if (!analyser) { bassS *= .9; return false; }
+    analyser.getByteFrequencyData(fbuf);
+    let s = 0; for (let i = 1; i < 8; i++) s += fbuf[i];
+    const b = s / 7 / 255;
+    bassS += (b - bassS) * .3; bassAvg += (b - bassAvg) * .03;
+    if (b > bassAvg * 1.25 + .05 && t - lastBeat > .2) { lastBeat = t; return true; }
+    return false;
+  }
+
+  /* =====================================================
+     RECORDING (canvas + audio → MP4 / WebM)
+  ===================================================== */
+  let rec = null, chunks = [], recT0 = 0, recTick = null;
+  function pickMime() {
+    const mp4 = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4'];
+    const webm = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    const list = $('fmt').value === 'webm' ? webm : mp4.concat(webm);
+    return list.find(t => MediaRecorder.isTypeSupported(t)) || '';
+  }
+  function setLocked(b) { ['aspect', 'res', 'fmt', 'bitrate'].forEach(id => $(id).disabled = b); }
+  async function startRec() {
+    if (!window.MediaRecorder) { status('This browser has no MediaRecorder.'); return; }
+    initAudio(); await actx.resume();
+    const vs = out.captureStream(30);
+    recDest.stream.getAudioTracks().forEach(t => vs.addTrack(t));
+    const mime = pickMime();
+    rec = new MediaRecorder(vs, mime ? { mimeType: mime, videoBitsPerSecond: +$('bitrate').value * 1e6 } : undefined);
+    chunks = [];
+    rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    rec.onstop = () => {
+      clearInterval(recTick);
+      const type = rec.mimeType || mime || 'video/webm';
+      const isMp4 = type.includes('mp4');
+      const blob = new Blob(chunks, { type });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `rain-frame-${Date.now()}.${isMp4 ? 'mp4' : 'webm'}`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+      status(isMp4 ? 'Saved MP4.' : ($('fmt').value === 'auto'
+        ? 'Saved WebM: this browser can’t write MP4 directly (try recent Chrome / Edge / Safari, or convert with HandBrake / ffmpeg).'
+        : 'Saved WebM.'));
+      $('rec').classList.remove('on'); $('rec').textContent = '● Record'; setLocked(false);
+    };
+    rec.start(500);
+    recT0 = performance.now(); setLocked(true);
+    $('rec').classList.add('on');
+    recTick = setInterval(() => {
+      const s = (performance.now() - recT0) / 1000 | 0;
+      $('rec').textContent = `■ Stop ${String(s / 60 | 0).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }, 500);
+    status('Recording ' + (mime.includes('mp4') ? '(MP4)' : '(WebM)') + '. Keep this tab visible.');
+  }
+  const stopRec = () => rec && rec.state !== 'inactive' && rec.stop();
+  $('rec').addEventListener('click', () => (rec && rec.state === 'recording') ? stopRec() : startRec());
+  $('snap').addEventListener('click', () => {
+    out.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `rain-frame-${Date.now()}.png`; a.click(); }, 'image/png');
+  });
+
+  /* =====================================================
+     UI
+  ===================================================== */
+  function applySize() {
+    const [W, H] = SIZES[$('res').value][$('aspect').value];
+    out.width = W; out.height = H;
+    gl.setSize(W, H, false);
+    camera.aspect = W / H; camera.updateProjectionMatrix();
+    regen();
+  }
+  const bind = (id, vid2, f = v => v) => { const el = $(id), o = $(vid2); const u = () => o.textContent = f(el.value); el.addEventListener('input', u); u(); };
+  bind('fsize', 'vFs', v => v + '%'); bind('den', 'vDen'); bind('spd', 'vSpd');
+  bind('size', 'vSize', v => (v / 10).toFixed(1)); bind('edge', 'vEdge', v => v + '%');
+  bind('rwid', 'vRwid', v => v + '%'); bind('react', 'vReact', v => (v / 10).toFixed(1));
+  $('fsize').addEventListener('input', regen);
+  $('aspect').addEventListener('change', applySize);
+  $('res').addEventListener('change', applySize);
+  palSel.addEventListener('change', () => { pal = PALS[palSel.value]; applyPalette(); });
+  $('shuffle').addEventListener('click', () => { seed = (Math.random() * 1e9) | 0; regen(); });
+  $('randAll').addEventListener('click', () => {
+    const keys = Object.keys(PALS); palSel.value = keys[Math.random() * keys.length | 0];
+    pal = PALS[palSel.value]; applyPalette();
+    seed = (Math.random() * 1e9) | 0; $('fsize').value = 8 + (Math.random() * 12 | 0);
+    $('fsize').dispatchEvent(new Event('input'));
+  });
+  $('toggle').addEventListener('click', () => $('panel').classList.toggle('hidden'));
+  addEventListener('keydown', e => {
+    if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.key === 'h' || e.key === 'H') $('panel').classList.toggle('hidden');
+    if (e.key === 'r' || e.key === 'R') $('rec').click();
+    if (e.key === 'n' || e.key === 'N') $('shuffle').click();
+  });
+
+  /* =====================================================
+     MAIN LOOP
+  ===================================================== */
+  let last = performance.now() / 1000, acc = 0;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const t = now / 1000, dt = Math.min(.05, Math.max(0, t - last)); last = t;
+    const beat = analyse(t);
+    const react = $('react').value / 10;
+    const W = out.width, H = out.height;
+
+    // rain update
+    acc += +$('den').value * dt;
+    while (acc >= 1) { acc--; spawn3d(); }
+    if (beat) { const n = Math.round(3 + bassS * 12 * react); for (let i = 0; i < n; i++) spawn3d(); }
+    const speed = $('spd').value * (1 + bassS * react * 1.1);
+    for (const cat in pools) for (const it of pools[cat]) {
+      if (!it.on) continue;
+      const g = it.g;
+      g.position.y -= it.vel * speed * dt;
+      g.position.x += Math.sin(t * 1.3 + it.ph) * it.sway * dt;
+      if (cat === 'art') {
+        g.rotation.x += it.spin.x * dt; g.rotation.y += it.spin.y * dt; g.rotation.z += it.spin.z * dt;
+      } else {
+        g.rotation.y = it.yaw + Math.sin(t * 1.5 + it.ph) * .9;
+        g.rotation.z = Math.sin(t * 2 + it.ph) * .4;
+        g.rotation.x = Math.sin(t * 1.2 + it.ph) * .3;
+      }
+      g.scale.setScalar(it.s * (1 + bassS * .3 * react));
+      if (g.position.y < -half(it.z) - it.s * 3) { it.on = false; g.visible = false; }
+    }
+    rim.intensity = 1 + bassS * 2.5;
+    gl.render(scene, camera);
+
+    // compose
+    const c = octx;
+    if (!drawCover(c, W, H)) {
+      const gr = c.createLinearGradient(0, 0, W, H);
+      gr.addColorStop(0, pal.bg); gr.addColorStop(1, '#000');
+      c.fillStyle = gr; c.fillRect(0, 0, W, H);
+      c.fillStyle = 'rgba(255,255,255,.5)'; c.font = `${Math.round(H / 28)}px system-ui`; c.textAlign = 'center';
+      c.fillText('Start the camera (or load a video file)', W / 2, H / 2);
+    }
+    for (const k of FR.crawl) k.s += k.sp * dt;
+    if ($('front').checked) { drawFrameLayer(c, t); c.drawImage(gl.domElement, 0, 0, W, H); }
+    else { c.drawImage(gl.domElement, 0, 0, W, H); drawFrameLayer(c, t); }
+  }
+
+  applyPalette();
+  applySize();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

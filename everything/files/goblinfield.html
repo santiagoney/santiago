@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>goblinfield</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#0b0a09;color:#8d877d;font:11px/1.4 ui-monospace,Menlo,Consolas,monospace;overflow:hidden}
+body{display:flex}
+#side{width:230px;flex-shrink:0;height:100vh;overflow-y:auto;border-right:1px solid #1d1b18;padding:12px 11px;display:flex;flex-direction:column;gap:9px;background:#0e0d0b}
+h1{font-size:13px;letter-spacing:.18em;color:#d8d0bf;font-weight:600}
+.sub{font-size:9px;color:#57524a;letter-spacing:.04em;margin-top:-6px}
+.sh{font-size:8.5px;letter-spacing:.2em;text-transform:uppercase;color:#4a463f;border-bottom:1px solid #1d1b18;padding-bottom:3px;margin-top:4px}
+.r{display:flex;flex-direction:column;gap:2px}
+.l{display:flex;justify-content:space-between;font-size:10px}.l span{color:#d8d0bf}
+input[type=range]{width:100%;accent-color:#d6c35a}
+button,select,input[type=number]{background:#15130f;color:#cfc6b4;border:1px solid #2a2722;font:inherit;padding:6px 7px;cursor:pointer;width:100%}
+button:hover{border-color:#6b6455;color:#fff}
+button.go{background:#d6c35a;color:#16130a;border-color:#d6c35a;font-weight:700;letter-spacing:.08em}
+.row{display:flex;gap:5px}
+#palsw{display:flex;height:14px;border:1px solid #2a2722}#palsw div{flex:1}
+#palname{font-size:9.5px;color:#9b937f;min-height:26px}
+#main{flex:1;display:flex;align-items:center;justify-content:center;padding:16px;position:relative}
+#cv{image-rendering:pixelated;image-rendering:crisp-edges;max-width:100%;max-height:100%;box-shadow:0 0 60px #000;cursor:pointer}
+#ov{position:absolute;display:none;pointer-events:none}#ov.on{display:grid;pointer-events:auto}#ov div{border:1px solid rgba(255,255,255,.28);cursor:zoom-in}#ov div:hover{background:rgba(214,195,90,.28);border-color:#d6c35a}
+#grid{position:absolute;inset:0;display:none;grid-template-columns:repeat(3,1fr);gap:8px;padding:16px;background:#0b0a09;overflow:auto}
+#grid canvas{width:100%;image-rendering:pixelated;cursor:pointer;aspect-ratio:1}
+#grid canvas:hover{outline:2px solid #d6c35a}
+#info{position:absolute;bottom:8px;left:16px;font-size:9.5px;color:#4a463f}
+</style>
+</head>
+<body>
+<div id="side">
+  <h1>GOBLINFIELD</h1>
+  <div class="sub">sketch v0.8 · from the hand-made goblincore fields</div>
+  <button class="go" id="bNew">NEW (space)</button>
+  <button id="bGrid">9 VARIATIONS</button>
+  <div class="row"><input type="number" id="seed"><button id="bSeed" style="width:70px">USE</button></div>
+
+  <div class="sh">palette</div>
+  <select id="palSel"></select>
+  <div id="palsw"></div>
+  <div id="palname"></div>
+
+  <div class="sh">canvas</div>
+  <div class="r"><div class="l">pixels <span id="vRes"></span></div><input type="range" id="res" min="240" max="1440" step="40" value="720"></div>
+
+  <div class="r"><div class="l">colours used <span id="vColors"></span></div><input type="range" id="colors" min="2" max="9" value="9"></div>
+  <div class="r"><div class="l">mood (dark ← → light) <span id="vMood"></span></div><input type="range" id="mood" min="-5" max="5" value="0"></div>
+  <div class="sh">composition</div>
+  <select id="layout"><option value="free">layout: free patches</option><option value="bands">layout: horizontal bands</option><option value="columns">layout: columns</option><option value="grid">layout: grid</option></select>
+  <select id="sym"><option value="none">symmetry: none</option><option value="mirror">symmetry: mirror left/right</option><option value="mirrorH">symmetry: mirror top/bottom</option><option value="quad">symmetry: four-way</option></select>
+  <select id="motifs"><option value="all">motifs: all</option><option value="geo">motifs: geometric (stripes, bricks, checks)</option><option value="organic">motifs: organic (scales, glyphs, dither)</option><option value="stripes">motifs: stripes only</option></select>
+  <div class="r"><div class="l">screens <span id="vScreens"></span></div><input type="range" id="screens" min="0" max="10" value="0"></div>
+  <div class="sh">field</div>
+  <div class="r"><div class="l">complexity <span id="vCx"></span></div><input type="range" id="cx" min="1" max="4" step="0.25" value="2"></div>
+  <div class="r"><div class="l">nested patches <span id="vNest"></span></div><input type="range" id="nest" min="0" max="10" value="5"></div>
+  <div class="r"><div class="l">patch density <span id="vDens"></span></div><input type="range" id="dens" min="1" max="10" value="7"></div>
+  <div class="r"><div class="l">odd shapes <span id="vBlobs"></span></div><input type="range" id="blobs" min="0" max="10" value="6"></div>
+  <div class="r"><div class="l">flat shapes <span id="vFlat"></span></div><input type="range" id="flat" min="0" max="10" value="2"></div>
+  <div class="r"><div class="l">cut &amp; paste <span id="vClone"></span></div><input type="range" id="clone" min="0" max="10" value="4"></div>
+
+  <div class="sh">creatures</div>
+  <select id="species"><option value="random">random creature</option><option value="dog">dog</option><option value="horse">horse</option><option value="lizard">lizard</option><option value="squirrel">squirrel</option><option value="dragon">dragon</option><option value="lion">lion head</option><option value="face">face</option></select>
+  <div class="r"><div class="l">how many <span id="vCreat"></span></div><input type="range" id="creat" min="0" max="4" value="0"></div>
+  <div class="r"><div class="l">emerge <span id="vEmerge"></span></div><input type="range" id="emerge" min="0" max="10" value="4"></div>
+  <div class="r"><div class="l">body variety <span id="vVariety"></span></div><input type="range" id="variety" min="0" max="10" value="6"></div>
+  <div id="creatInfo" style="font-size:9.5px;color:#9b937f;min-height:14px"></div>
+
+  <div class="sh">strokes</div>
+  <div class="r"><div class="l">worms <span id="vWorms"></span></div><input type="range" id="worms" min="0" max="10" value="6"></div>
+  <div class="r"><div class="l">loops <span id="vLoops"></span></div><input type="range" id="loops" min="0" max="10" value="4"></div>
+  <div class="r"><div class="l">worm wiggle <span id="vWiggle"></span></div><input type="range" id="wiggle" min="0" max="10" value="5"></div>
+  <div class="r"><div class="l">weight <span id="vWeight"></span></div><input type="range" id="weight" min="1" max="10" value="5"></div>
+
+  <div class="sh">glitch</div>
+  <div class="r"><div class="l">row smear <span id="vGlitch"></span></div><input type="range" id="glitch" min="0" max="10" value="3"></div>
+
+  <div class="sh">zoom</div>
+  <select id="gridSel"><option value="0">grid off</option><option value="2">2×2</option><option value="3">3×3</option><option value="4">4×4</option><option value="5">5×5</option><option value="6">6×6</option><option value="7">7×7</option><option value="8">8×8</option><option value="9">9×9</option><option value="10">10×10</option></select>
+  <div class="r"><div class="l">keep the original <span id="vKeep"></span></div><input type="range" id="keep" min="0" max="10" value="5"></div>
+  <div class="row"><button id="bBack">◀ BACK</button><button id="bTop">TOP</button></div>
+  <div id="path" style="font-size:9.5px;color:#9b937f;min-height:14px"></div>
+
+  <div class="sh">animate</div>
+  <div class="r"><div class="l">frames <span id="vFrames"></span></div><input type="range" id="frames" min="2" max="10" value="4"></div>
+  <div class="r"><div class="l">speed (fps) <span id="vFps"></span></div><input type="range" id="fps" min="1" max="12" value="4"></div>
+  <select id="animMode">
+    <option value="boil">boil — redraw the same portion each frame</option>
+    <option value="deepen">deepen — each frame adds detail to the last</option>
+  </select>
+  <div class="row"><button id="bAnim">▶ ANIMATE</button><button id="bStop">■ STOP</button></div>
+  <button id="bGif">SAVE GIF</button>
+  <div id="animInfo" style="font-size:9.5px;color:#9b937f;min-height:14px"></div>
+
+  <div class="sh">export</div>
+  <select id="exp"><option value="2000">2000 px</option><option value="4000" selected>4000 px</option><option value="6000">6000 px</option></select>
+  <button id="bSave">SAVE PNG</button>
+</div>
+<div id="main">
+  <canvas id="cv"></canvas>
+  <div id="ov"></div>
+  <div id="grid"></div>
+  <div id="info"></div>
+</div>
+<script>
+const PALS=[{"n":"state of goblincore just in this planet","c":["#030206","#c7140f","#785d57","#d4d04b","#4a202e","#f5f1ba","#ae9f48","#f0f144","#110f1f"]},{"n":"a short introduction to nap induced art","c":["#8a0009","#d5d3bc","#72d44e","#c18854","#260b4d","#5c7c4d","#36374f","#1d0054","#a90d1f"]},{"n":"vapor coming from the entertainment industry sha","c":["#ff0000","#000000","#d84220","#919b80","#0003ac","#69e864","#bb0225","#4e3b49","#26044b"]},{"n":"fire pit in my soul bring two forks I want to da","c":["#000000","#da0148","#e4e1a5","#65f539","#a9a568","#7b5c55","#61093e","#040414","#070000"]},{"n":"goblincore lifestyle reflected in the sun and in","c":["#691218","#cd6b1f","#cfb878","#190000","#6a604e","#c6120d","#251c2f","#cda268","#190026"]},{"n":"screenshot of this stage of the NFT civilization","c":["#ef0423","#270000","#d6ee9b","#93da57","#20084f","#9d753e","#0d0000","#690b2a","#74245f"]},{"n":"unreal words","c":["#631420","#170317","#385c32","#a55f52","#1c1d1d","#54ae49","#c29b6e","#921427","#d2e082"]},{"n":"find me here","c":["#68010b","#23044e","#da0107","#f9fe77","#0d021b","#aec968","#000073","#b24132","#2d2338"]},{"n":"hologram card to bullish town","c":["#000000","#e2e4bd","#ff0000","#c8c42c","#93005c","#fe0000","#180018","#924f24","#000003"]},{"n":"fields of the goblincore","c":["#030000","#6d164f","#dd7154","#67634a","#e10d2c","#a5c371","#fde290","#fcb36a","#161723"]},{"n":"third day hiding from everyone please remember m","c":["#010100","#fa020d","#090346","#513853","#fafe71","#570735","#88cd4c","#df5d2e","#f7ba2c"]},{"n":"life of a sound never again did the iron and bub","c":["#1d081b","#7e445d","#2e3858","#c34435","#586f5b","#d3b082","#b6754f","#7abe64","#9c1842"]},{"n":"as I hid I started telling my story to the rocks","c":["#82181f","#7bb45b","#b8722b","#c21d25","#2c0317","#4d655f","#321a3e","#2d3b68","#d5a23b"]},{"n":"no one can tell you what squirrelcore was","c":["#e91211","#e98234","#afc872","#900e39","#010028","#767973","#241541","#f8e945","#3f002f"]},{"n":"from the lake your shadow looks like an arrangem","c":["#e8d460","#ea6a0d","#020000","#9d0c1d","#1e005c","#8ddc33","#fa0c0d","#5e5858","#690826"]},{"n":"lights float in front of me as a seriously influ","c":["#cf5a40","#bd1a24","#651a39","#bf9352","#10001c","#73534c","#e3db8b","#242541","#190d2f"]},{"n":"clay and wire park in the middle of the table as","c":["#000000","#ac0709","#ffeb88","#496844","#4d0b10","#a6c456","#d76e4d","#060000","#010060"]},{"n":"this is the secret story of a pair of shoes that","c":["#f0dd75","#c27130","#100113","#6e4d32","#451320","#1b1645","#acc759","#d00410","#781816"]},{"n":"magic beans for dumb legends","c":["#575c5d","#170120","#6f1823","#b9633b","#c9cb7e","#21203a","#cd9853","#6dad58","#c30116"]},{"n":"only seven times final: a goblincore love story","c":["#6d1a23","#190124","#595f5c","#be151d","#24223b","#cdd085","#98664a","#ca9d5f","#d26636"]},{"n":"song to wake up in the middle of the night for s","c":["#0d0127","#7a1820","#e01118","#182657","#406b57","#b37638","#5fc334","#eebb66","#f0f17e"]},{"n":"several different humans engaged in an outdoor a","c":["#0e0012","#881217","#d80d07","#e17d53","#816d46","#312e4e","#95cf6c","#f2bb6b","#f6e97a"]},{"n":"afternoon standing at the hotel and half hotel c","c":["#0b0000","#dd6928","#602330","#afaea6","#ce1f15","#78666e","#e8ddaa","#e4b054","#201634"]},{"n":"time and repetition and clouds","c":["#090200","#504d60","#c85728","#5c0813","#940808","#0e0b4a","#fce52b","#d4d06e","#c29752"]},{"n":"music from above","c":["#14001a","#60222d","#c0c3aa","#a97e4c","#b6233c","#527846","#22192b","#28e963","#69b65f"]},{"n":"this very night I will rest was my promise","c":["#120a21","#b10728","#1e3d42","#237e4c","#9f8158","#a23e4a","#3fb570","#ccb858","#2fe687"]},{"n":"all I could say was that","c":["#55676b","#c9b18e","#0d0117","#d46f29","#662221","#d21a16","#2c2d59","#90744a","#bd9663"]},{"n":"some thoughts this week","c":["#000000","#b60000","#1d2a46","#ced099","#603b26","#697063","#000102","#c40000","#5e0101"]},{"n":"dates and shapes are one and my only memory is a","c":["#000000","#ec0804","#5cee21","#f1bc1d","#760445","#f7581a","#13043f","#7e6939","#1f0600"]},{"n":"unspecial greatness","c":["#1e0000","#301e7a","#f50128","#e7d797","#ed9e28","#250d7c","#b26f2d","#730845","#94bb55"]},{"n":"not art","c":["#0d0000","#597269","#c3773f","#af1f27","#591b38","#91c164","#e0f15a","#dbad49","#1a005d"]},{"n":"map to everywhere","c":["#0f0326","#f8f1e5","#499068","#d49445","#1c2d51","#b30a1b","#77443e","#d64229","#8bdf69"]},{"n":"goblin call","c":["#000000","#fce0c3","#c8afaf","#762516","#db9a24","#81744d","#130f1f","#001aa9"]},{"n":"this is your mind on goblincore","c":["#aaddac","#363c42","#a72206","#efcb77","#130812","#a35923","#aa9b64","#f8f429","#f9b059"]},{"n":"this is not the last time I lie","c":["#78707e","#ce7c39","#050000","#64203c","#ca1d2e","#f2ea91","#edbd54","#241d3d","#c4ba6a"]},{"n":"this is not the map of a magical creature's secr","c":["#95ab7c","#c96521","#602225","#626263","#090012","#c33a12","#cfb86a","#232b59","#b3180f"]},{"n":"this is not for you","c":["#090024","#4c1c33","#ab1526","#b86e3f","#ecf0bd","#5d5c57","#1e1f40","#b9b77b","#e9bf63"]},{"n":"bad goblin nights anyone","c":["#000000","#efeca6","#c7d343","#707248","#d08439","#000c8f","#e40808","#211641","#941022"]},{"n":"bad morning","c":["#7f2130","#292f32","#110825","#74cc41","#5d7a57","#cf7d48","#d7e1a1","#d8443d","#ceb97e"]},{"n":"music for sand monuments you might not know","c":["#020202","#b0d85b","#d6d0bd","#53654a","#080662","#d40023","#cd0f40","#b5827c","#4e0f5a"]},{"n":"the universe against my car","c":["#606c83","#0e011d","#721336","#b5bca0","#c27a45","#1c2a56","#e5e5b9","#cc272b","#c90050"]},{"n":"goblincore city as seen from above","c":["#11011f","#65263b","#746c61","#c47642","#b52528","#28223a","#ebe99b","#aba571","#b6c75b"]},{"n":"goblin friday chapter nine","c":["#0d0016","#c47447","#57242b","#706959","#e8deb6","#b3ab80","#201f4a","#a63923","#a60811"]},{"n":"this is end of goblincore","c":["#080000","#f1e8aa","#c70c09","#dd9f3e","#d8d955","#998c58","#721820","#0c0065","#1a1332"]},{"n":"mild voice saying save your time and save your h","c":["#3dfd01","#010002","#00007d","#330e28","#a8fd8a","#9d0f1d","#4dff09","#797d50","#95c769"]},{"n":"erased map for a goblincore city","c":["#060005","#c99844","#1a217f","#c50c0d","#e3bea9","#d4af5a","#382164","#eecba1","#5b5479"]},{"n":"can you literally lose your mind thinking of the","c":["#120207","#b4a494","#e4dfd8","#1f0707","#080104","#f4f0e9","#655152","#150702","#e0dcd4"]},{"n":"a very special day for goblincore","c":["#7a1a3c","#db7e3f","#140725","#c71534","#273a87","#adbb8f","#eee8a6","#ebb54f","#6a7485"]},{"n":"nobody knows how to tell you this","c":["#d68f31","#791c2b","#170000","#f3f6c2","#c71920","#7b7662","#c2cf8e","#2a2344","#1a004e"]},{"n":"goblincore tribute to my religious art era","c":["#010000","#e30d2e","#df8944","#c8ce8d","#f7f9b5","#4c143c","#03006a","#f4d354","#7b7e6e"]},{"n":"how can you know this is forever","c":["#010000","#d71536","#d98354","#b8cf71","#7a7766","#601e4c","#f6f59b","#ecd68e","#0a0063"]},{"n":"this is for the culture my neet","c":["#060000","#69131f","#736573","#f4af40","#f0e8b1","#d00f14","#c1be93","#d67a4c","#1e1735"]},{"n":"long life of a robot slug in outer space","c":["#010000","#c2c995","#971123","#f5824d","#f6d056","#aa7c6f","#ed1b58","#070060","#ee003b"]},{"n":"tradition of rest","c":["#060737","#e37731","#d52424","#6f887a","#fbfde0","#16244c","#553050","#b2d273","#c2ab72"]},{"n":"is this image real","c":["#dd192d","#0c022f","#192e64","#3d7765","#762745","#92d446","#b18067","#dcbd86","#e4e88d"]},{"n":"bad news for squirrelcore haters: I woke up","c":["#4e737a","#572538","#b17a48","#bd1f27","#0a0012","#f0e9a4","#100c19","#8abc62","#e6bf6b"]},{"n":"storm","c":["#e6c8aa","#0f020b","#965433","#342c3a","#851a18","#d5a661","#a5916a","#d9c49b","#dfc889"]},{"n":"song written backwards broken after night and da","c":["#29261c","#646049","#0b021d","#9e1d22","#dab375","#75865c","#4f283a","#aa644b","#afaf40"]},{"n":"this is a game","c":["#611516","#b37d31","#150000","#596628","#94d43f","#9d1117","#26211c","#c9bd32","#c0ed3e"]},{"n":"landscape with three JohnTravoltas","c":["#020000","#f7edb3","#d71113","#461b2c","#7ce162","#507550","#c6a182","#bd6d50","#03007a"]},{"n":"i feel like we were all eligible in our own spec","c":["#bfc18d","#1f0020","#86172a","#cf7c44","#3b2060","#846e59","#eec75c","#d12446","#d60139"]},{"n":"when the timemania unlocks you'll be able to say","c":["#e7803d","#0b0000","#de2233","#a7cf8f","#837162","#761f45","#231b31","#f6b75c","#f3e47c"]},{"n":"age of unreason","c":["#080003","#efa510","#010000","#02001b","#5c3640","#f3b12a","#f90029","#b6832e","#f1d289"]},{"n":"age of the magical beans","c":["#15001c","#63232e","#82825d","#c1263f","#d4965c","#d7da86","#271e32","#f6fa92","#f4d95d"]},{"n":"only time I'll say this","c":["#f0dbc4","#d30042","#f47901","#03101f","#f68e0d","#504393","#a1dd43","#ca274d","#2e0624"]},{"n":"community guidelines","c":["#05000b","#fbffb5","#e4100f","#e6974f","#871d39","#8b8a60","#201448","#c2e882","#0c0048"]},{"n":"I will never lie to you twice","c":["#11001f","#6f6a63","#d47337","#7b1d48","#2d1f3a","#f0ec9c","#eab04b","#ce0110","#cc2a27"]},{"n":"art of the year","c":["#13001b","#70132e","#74c237","#536845","#dccd7e","#ce132a","#2a2b42","#bc845d","#c55a3d"]},{"n":"KOL nation","c":["#0a0022","#515d4a","#63152c","#d01018","#7ec055","#1a1840","#dbb691","#af553d","#ac805a"]},{"n":"you can tell me what to do: I won't do it","c":["#070000","#3e6a8c","#f20807","#d8ad36","#611a21","#a5734b","#82c05f","#03006d","#dbe156"]},{"n":"everyone I know from landscape art is retired","c":["#fcefbb","#010000","#6c6d5b","#d30a2a","#531728","#03004b","#c9a35b","#cc7048","#bacc76"]},{"n":"fugutive gray drone that my hands held in the ti","c":["#dc0228","#360100","#b99f36","#56b73c","#38442a","#050100","#7a0215","#12032d","#b34c2e"]},{"n":"tell me the story of your life and tag five stra","c":["#fb802d","#b4dbc1","#000000","#fd0354","#750d21","#0100a5","#f9db91","#030000","#030645"]},{"n":"goblincore cathedral","c":["#1a002e","#576e52","#6d1a46","#ba7640","#6bc441","#251e3e","#d4b24c","#c6021d","#e0e877"]},{"n":"my mind the day after I released the cars collec","c":["#160028","#6f1b31","#756d58","#c47543","#251b47","#e0d694","#97bc61","#c4321f","#d9ad6f"]},{"n":"it's so clear we are back","c":["#100029","#686c51","#661f2f","#d0201c","#f0ecbf","#1b1a3d","#c45f37","#92bc79","#bd8b61"]},{"n":"it's so unclear but we are back","c":["#100029","#686c51","#661f2f","#d0201c","#f0ecbf","#1b1a3d","#c45f37","#92bc79","#bd8b61"]},{"n":"stop blaming goblincore","c":["#87142b","#d07c3e","#eeda72","#587165","#270019","#91ce4d","#e30118","#da2922","#343147"]},{"n":"the meaning of goblincore","c":["#84162d","#d07c42","#dc181d","#23001a","#5b7262","#8fcd54","#f1f486","#ebc266","#363248"]},{"n":"territory of goblinade drinkers","c":["#696534","#d7cd56","#be1238","#5d183e","#bd7e4c","#160d16","#ffff7f","#0e021a","#22242a"]},{"n":"if everything's computer: nothing's computer","c":["#5e1825","#150019","#626a56","#b1764a","#a61d25","#bdbe8a","#241c38","#ecefaa","#79b759"]},{"n":"the fish of peace","c":["#a00418","#02010c","#bf8077","#e6029a","#656544","#dfd6bf","#e5f4e3","#3a1936","#9fc864"]},{"n":"the end of the culture","c":["#070000","#e60e0b","#6b7e4a","#2ce898","#cd863c","#77193b","#b8c13c","#b0e834","#070071"]},{"n":"save my words thank me later","c":["#9b0101","#2fdc1f","#130a42","#4a6635","#880c06","#b5c592","#fb114f","#99653b","#d01242"]},{"n":"smiling at each other saying nothing","c":["#081f0b","#01961b","#fb042c","#640659","#0a351f","#c13c0f","#7d371d","#900c2d","#12a346"]},{"n":"are you here?","c":["#010000","#676b49","#c80d1b","#ebd8c0","#530f2b","#04006a","#ba8563","#fdfde6","#a2c863"]},{"n":"ghiblincore","c":["#000000","#1d1016","#d5d692","#a05319","#8d0534","#afa151","#40341c","#060502","#04000a"]},{"n":"burnout","c":["#e38a23","#050000","#6de798","#fa0a04","#857b5c","#0c006c","#7f1d3b","#d5b963","#d0e950"]},{"n":"map to the upcoming weeks in cryptoart","c":["#020000","#ab8b83","#e40e2a","#2b8654","#47d254","#d8d6c9","#60214c","#eaf5d5","#0a1c2a"]},{"n":"an ordinary scene in every day life","c":["#611a30","#16010c","#40616a","#bd1b56","#b66548","#dc9c48","#799466","#88be6d","#1b253a"]},{"n":"goodbye ghiblify wars week","c":["#b8812e","#010000","#b11323","#13009d","#e3c789","#f4eb94","#4d1b43","#b6b77a","#7d7f41"]},{"n":"shame for the culture","c":["#070015","#501c2b","#ac7b3e","#337843","#f2e688","#7ad077","#14236a","#d62619","#c6081b"]},{"n":"robot cloud","c":["#080209","#44704b","#602737","#ad7d4f","#cd2027","#7fc577","#e7b949","#f0ec87","#140a8b"]},{"n":"state of things everywhere","c":["#000000","#df8616","#fcf7d8","#f40302","#0029b6","#fffff2","#1d1528","#ddd467","#537682"]},{"n":"entering a cave","c":["#000000","#e50000","#f5d2a8","#bf3c23","#5b2a1e","#d27c56","#e90900","#000500","#4f0611"]},{"n":"story with u and me","c":["#a2cba1","#07010f","#497f7f","#5e1b31","#152234","#eff83a","#bc915f","#ab3d3f","#970e37"]},{"n":"I used to feel love","c":["#e3ce8f","#6e685c","#090108","#97281a","#bb662a","#532b2d","#c2af5b","#1a1218","#2d2f3f"]},{"n":"life after they prohibited goblincore","c":["#791d32","#cb1d25","#e8c1ad","#7a7b58","#d3895d","#190024","#eee7ca","#240b22","#35313a"]},{"n":"asleep dragon taking sandwich by pipes in its mi","c":["#390000","#acdf55","#dd381f","#6a0011","#b5934e","#160000","#e50019","#f700bd","#622019"]},{"n":"this is politics","c":["#22090e","#334434","#c40257","#ad886d","#d0bc3c","#0bcdb1","#b3374f","#1a8a82","#5eca47"]},{"n":"ninja","c":["#1b000d","#d27f36","#ca0310","#7f8685","#f1e2bc","#351e59","#9c433a","#e3c899","#95d44c"]},{"n":"art for the right puppies","c":["#08001f","#a91818","#586974","#af7844","#152b75","#75c88d","#531b4e","#d9ca75","#efee7c"]},{"n":"several caves aligned","c":["#8c191b","#a0b07a","#e5110d","#190237","#6e6768","#bb7355","#daaa4e","#1e1270","#e4dd54"]},{"n":"unready for the marina wars again","c":["#413530","#20061e","#887c41","#c58457","#c7bc69","#a0194a","#9f4c46","#acb53f","#f2e966"]},{"n":"unjustifiable behavior","c":["#050000","#770f32","#87bb78","#3c5f62","#d0643c","#e30f5e","#efef42","#ebaf50","#13182c"]},{"n":"happy berry biolence day","c":["#ccc0b2","#880000","#ecebc0","#e6b554","#c6bab0","#d2c9b3","#cac0b7","#ccbfae","#9f552a"]},{"n":"the wrong answer: the right time, newly driven t","c":["#7a1d17","#1e2e69","#1ec2b8","#9c3828","#506135","#b7633e","#c1894f","#380c22","#c7b94c"]},{"n":"survival","c":["#d6c6a5","#818194","#d2576d","#de8180","#4f4384","#9eac93","#eac6bb","#eeaf8d","#edd4a8"]},{"n":"winter feeling","c":["#010213","#033e23","#c7041e","#b0caa5","#c28155","#adf2b7","#65e571","#648e71","#8b5c54"]},{"n":"look in front of you and look in the back where ","c":["#020100","#060348","#ff0100","#ff9b01","#60566b","#fffd02","#e5540a","#93d14e","#8f0325"]},{"n":"goblin tribute to the robin hood","c":["#1e021c","#657874","#c87946","#843f49","#372f50","#d24133","#d2b270","#a90f45","#78b873"]},{"n":"Fri\u0435nd, \u0443\u043eu h\u0430v\u0435 an inter\u0435sting \u0440\u043est. I \u0430ls\u043e \u0440ub","c":["#dac698","#533425","#06020c","#cc8d4b","#8d5231","#212719","#827543","#f3fd60","#8b2e21"]},{"n":"vision I had while wishing I was resting","c":["#080203","#e2d5b5","#9e0219","#4a4a2b","#928034","#93b530","#100445","#58023c","#df0215"]},{"n":"only final art is possible","c":["#c60225","#130033","#9fd33b","#808153","#eae9a1","#af3b35","#d78d4c","#3e3c4a","#eac27d"]},{"n":"goblinvoid","c":["#c6c583","#040000","#eb0b07","#6e6863","#d88348","#0c007f","#671238","#eac255","#141030"]},{"n":"this isn't forever again","c":["#f0b002","#dd0e09","#1a0e27","#797072","#cac989","#7e254f","#352a47","#ce8358","#1d013a"]},{"n":"no one can see this","c":["#010000","#f7cc7a","#e00a13","#6d6f54","#fbf93c","#48153c","#df8b56","#0f0034","#0c1437"]},{"n":"unreal words","c":["#631420","#170317","#385c32","#a55f52","#1c1d1d","#54ae49","#c29b6e","#921427","#d2e082"]},{"n":"news report from the joelmacore headquarters","c":["#687552","#27010b","#9f041d","#ede9cd","#b57a5e","#83333c","#3f242a","#bc3645","#e1c990"]},{"n":"wake up a silver dog standing in the frame of th","c":["#090509","#f60763","#de612a","#595958","#880839","#f8bb0e","#93c848","#f9fa35","#080057"]},{"n":"hand piece 1","c":["#730000","#e9e0cc","#cb0014","#0f1033","#f7c23d","#be7c6f","#cba949","#a4e265","#290087"]},{"n":"hand piece 2","c":["#000000","#e7ebce","#4400f8","#c5e420","#eb0022","#c6b381","#8f9f00","#a3683c","#f9ff30"]}];
+// ---------- rng ----------
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+const $=id=>document.getElementById(id), V=id=>+$(id).value;
+const hex2rgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+
+// ---------- creature shapes (shared) ----------
+const SPECIES={
+    dog:[['e',0,0,.42,.2],['e',.5,-.22,.17,.15],['c',.55,-.2,.74,-.15,.07],['c',.42,-.33,.36,-.5,.055],['c',-.3,.1,-.32,.46,.06],['c',-.15,.1,-.13,.46,.06],['c',.25,.1,.23,.46,.06],['c',.36,.1,.4,.46,.06],['c',-.4,-.05,-.62,-.3,.045],['eye',.53,-.26]],
+    horse:[['e',0,0,.4,.17],['c',.3,-.05,.48,-.42,.09],['c',.48,-.42,.7,-.3,.075],['c',.42,-.5,.4,-.6,.03],['c',-.3,.08,-.33,.62,.05],['c',-.18,.08,-.16,.62,.05],['c',.22,.08,.24,.62,.05],['c',.33,.08,.38,.62,.05],['c',-.4,0,-.56,.38,.05],['eye',.56,-.4]],
+    lizard:[['e',0,0,.3,.085],['e',.38,-.01,.12,.07],['c',-.28,0,-.72,.13,.04],['c',-.72,.13,-.92,.02,.022],['c',.15,.04,.27,.22,.03],['c',.15,-.04,.27,-.22,.03],['c',-.16,.04,-.28,.22,.03],['c',-.16,-.04,-.28,-.22,.03],['eye',.43,-.03]],
+    squirrel:[['e',0,.05,.18,.24],['e',.15,-.25,.12,.1],['c',.12,-.33,.09,-.44,.035],['c',-.12,.25,-.4,.1,.1],['c',-.4,.1,-.46,-.2,.11],['c',-.46,-.2,-.3,-.45,.1],['c',-.3,-.45,-.12,-.42,.08],['c',.05,.25,.18,.33,.05],['c',.12,-.05,.25,.05,.035],['eye',.2,-.27]],
+    dragon:[['e',0,0,.33,.15],['c',.25,-.05,.46,-.36,.07],['e',.53,-.39,.14,.08],['p',[[-.1,-.08],[.15,-.1],[.05,-.6],[-.15,-.5],[-.3,-.62]]],['c',-.3,0,-.7,.2,.07],['c',-.7,.2,-.88,.04,.035],['c',-.15,.1,-.2,.38,.05],['c',.18,.1,.22,.38,.05],['eye',.57,-.41]],
+    lion:[['star',0,0,.5,.36,14],['e',0,.06,.29,.32],['eye',-.12,-.02],['eye',.12,-.02],['m',-.08,.2,.08,.2]],
+    face:[['e',0,0,.3,.42],['eye',-.12,-.08],['eye',.12,-.08],['m',-.11,.2,.11,.18],['c',0,-.02,.02,.1,.025]]
+  };
+// ---------- body plans: every creature gets its own proportions ----------
+const ROLES={
+  dog:['body','head','snout','ear','leg','leg','leg','leg','tail','eye'],
+  horse:['body','neck','head','ear','leg','leg','leg','leg','tail','eye'],
+  lizard:['body','head','tail','tail','leg','leg','leg','leg','eye'],
+  squirrel:['body','head','ear','tail','tail','tail','tail','leg','arm','eye'],
+  dragon:['body','neck','head','wing','tail','tail','leg','leg','eye'],
+  lion:['mane','head','eye','eye','mouth'],
+  face:['head','eye','eye','mouth','nose']};
+const HEADGROUP={head:1,snout:1,ear:1,eye:1,mouth:1,nose:1};
+function varySpecies(sp,r,variety){
+  const v=Math.max(0,Math.min(10,variety))/10,g=(lo,hi)=>1+((lo+(hi-lo)*r())-1)*v;
+  const G={head:g(.62,1.65),legL:g(.5,1.75),legT:g(.6,1.7),bodyL:g(.72,1.32),girth:g(.68,1.45),neck:g(.45,1.9),tail:g(.35,2),ear:g(.45,2.1),eye:g(.55,2.6),wing:g(.5,1.9),snout:g(.35,1.9),fit:1};
+  const src=SPECIES[sp],roles=[...ROLES[sp]];
+  const Bp=(x,y)=>[x*G.bodyL,y*G.girth];
+  let hc=[0,0];const hi=roles.indexOf('head');
+  if(hi>=0){const q=src[hi];hc=q[0]==='c'?[(q[1]+q[3])/2,(q[2]+q[4])/2]:[q[1],q[2]];}
+  let delta=[0,0];const ni=roles.indexOf('neck');let neckNew=null;
+  if(ni>=0){const q=src[ni],a=Bp(q[1],q[2]),b=[a[0]+(q[3]-q[1])*G.neck,a[1]+(q[4]-q[2])*G.neck];neckNew=[...a,...b];delta=[b[0]-q[3],b[1]-q[4]];}
+  else if(roles[0]==='body')delta=[Bp(...hc)[0]-hc[0],Bp(...hc)[1]-hc[1]];
+  const H=(x,y)=>[hc[0]+delta[0]+(x-hc[0])*G.head,hc[1]+delta[1]+(y-hc[1])*G.head];
+  const out=[];let pEo=null,pEn=null;
+  src.forEach((q,i)=>{const role=roles[i];let o;
+    if(role==='body')o=['e',q[1],q[2],q[3]*G.bodyL,q[4]*G.girth];
+    else if(role==='neck')o=['c',...neckNew,q[5]*Math.sqrt(G.girth)];
+    else if(role==='mane'){const c=H(q[1],q[2]),k=G.head*Math.sqrt(G.ear);o=['star',c[0],c[1],q[3]*k,q[4]*G.head,q[5]];}
+    else if(HEADGROUP[role]){
+      if(q[0]==='e'){const c=H(q[1],q[2]);o=['e',c[0],c[1],q[3]*G.head*(sp==='face'?G.girth:1),q[4]*G.head];}
+      else if(q[0]==='c'){const a=H(q[1],q[2]);let b=H(q[3],q[4]);const k=role==='snout'?G.snout:(role==='ear'?G.ear:1);b=[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];
+        o=['c',...a,...b,q[5]*G.head*(role==='ear'?Math.sqrt(G.ear):1)];}
+      else if(q[0]==='eye'){const c=H(q[1],q[2]);o=['eye',c[0],c[1]];}
+      else if(q[0]==='m'){const a=H(q[1],q[2]),b=H(q[3],q[4]);o=['m',...a,...b];}
+      else o=q;}
+    else if(role==='leg'||role==='arm'){const a=Bp(q[1],q[2]);o=['c',...a,a[0]+(q[3]-q[1])*G.legL,a[1]+(q[4]-q[2])*G.legL,q[5]*G.legT];}
+    else if(role==='tail'){const near=pEo&&Math.hypot(q[1]-pEo[0],q[2]-pEo[1])<.02;const a=near?pEn:Bp(q[1],q[2]);
+      const b=[a[0]+(q[3]-q[1])*G.tail,a[1]+(q[4]-q[2])*G.tail];o=['c',...a,...b,q[5]*Math.sqrt(G.girth)];pEo=[q[3],q[4]];pEn=b;}
+    else if(role==='wing'){const P=q[1],rt=[(P[0][0]+P[1][0])/2,(P[0][1]+P[1][1])/2],rn=Bp(...rt);o=['p',P.map(pt=>[rn[0]+(pt[0]-rt[0])*G.wing,rn[1]+(pt[1]-rt[1])*G.wing])];}
+    else o=q;
+    out.push(o);});
+  // high variety: a few hybrid oddities (extra eye, wings on walkers)
+  if(v>.6&&r()<(v-.5)*.9&&hi>=0){const hq=out[roles.indexOf('head')];const hr=hq[0]==='e'?Math.min(hq[3],hq[4]):hq[5];const c=hq[0]==='e'?[hq[1],hq[2]]:[(hq[1]+hq[3])/2,(hq[2]+hq[4])/2];
+    out.push(['eye',c[0]+(r()-.5)*hr*.9,c[1]-hr*(.2+r()*.4)]);roles.push('eye');}
+  if(v>.6&&!roles.includes('wing')&&roles[0]==='body'&&r()<(v-.55)*.8){const b=out[0],ry=b[4],w=G.wing*(.7+r()*.5);
+    out.push(['p',[[-.08,-ry*.6],[.14,-ry*.6],[.06,-ry-.42*w],[-.12,-ry-.34*w],[-.28,-ry-.45*w]]]);roles.push('wing');}
+  // keep it inside its frame
+  let ext=0;const ex=(x,y,rr)=>{ext=Math.max(ext,Math.abs(x)+rr,Math.abs(y)+rr);};
+  for(const q of out){if(q[0]==='e')ex(q[1],q[2],Math.max(q[3],q[4]));else if(q[0]==='c'){ex(q[1],q[2],q[5]);ex(q[3],q[4],q[5]);}else if(q[0]==='p')q[1].forEach(pt=>ex(pt[0],pt[1],0));else if(q[0]==='star')ex(q[1],q[2],q[3]);else if(q[0]==='eye')ex(q[1],q[2],.03);else if(q[0]==='m'){ex(q[1],q[2],0);ex(q[3],q[4],0);}}
+  if(ext>.95){const f=.95/ext;G.fit=f;for(let i=0;i<out.length;i++){const q=out[i];
+    if(q[0]==='e')out[i]=['e',q[1]*f,q[2]*f,q[3]*f,q[4]*f];else if(q[0]==='c')out[i]=['c',q[1]*f,q[2]*f,q[3]*f,q[4]*f,q[5]*f];
+    else if(q[0]==='p')out[i]=['p',q[1].map(pt=>[pt[0]*f,pt[1]*f])];else if(q[0]==='star')out[i]=['star',q[1]*f,q[2]*f,q[3]*f,q[4]*f,q[5]];
+    else if(q[0]==='eye')out[i]=['eye',q[1]*f,q[2]*f];else if(q[0]==='m')out[i]=['m',q[1]*f,q[2]*f,q[3]*f,q[4]*f];}}
+  return {shape:out,roles,genes:G};}
+// ---------- core ----------
+function generate(seed,R,opt){
+  const rng=mulberry32(seed), ri=(a,b)=>a+Math.floor(rng()*(b-a+1)), rf=(a,b)=>a+rng()*(b-a), pick=a=>a[Math.floor(rng()*a.length)];
+  const palIdx = opt.pal>=0?opt.pal:Math.floor(rng()*PALS.length);
+  const P=PALS[palIdx].c, GD=opt.guide||null;
+  const lumAll=P.map(c=>{const[r,g,b]=hex2rgb(c);return .3*r+.59*g+.11*b;});
+  const NC=GD?3:Math.max(2,Math.min(P.length,opt.colors??P.length));
+  // mood: which colours of the palette lead (dark-first, as extracted, or light-first)
+  const mood=opt.mood??0, ORD=[...P.keys()];
+  if(!GD&&mood!==0)ORD.sort((a,b)=>mood>0?lumAll[b]-lumAll[a]:lumAll[a]-lumAll[b]);
+  const N=NC; // in zoom mode we paint "roles" (0=keep,1=near,2=contrast) then resolve against the guide
+  const bias=GD?1.2+(opt.keep||5)*.35:1.5;
+  const bias2=bias+(GD?0:Math.abs(mood)*.25);
+  const col=()=>{const k=Math.min(N-1,Math.floor(Math.pow(rng(),bias2)*N));return GD?k:ORD[k];}; // dominant colours first
+  const lum=P.map(c=>{const[r,g,b]=hex2rgb(c);return .3*r+.59*g+.11*b;});
+  const USED=GD?[0,1,2]:ORD.slice(0,N),uL=USED.map(i=>lum[i]);
+  const LIGHT=GD?2:USED[uL.indexOf(Math.max(...uL))], DARK=GD?1:USED[uL.indexOf(Math.min(...uL))];
+  const W=R,H=R, buf=new Uint8Array(W*H);
+  const C=Math.max(1,opt.cx||1), S=R/360/C, AF=C*C; // S: size of one 'hand pixel' feature; C>1 = smaller features, more of them
+  const set=(x,y,c)=>{if(x>=0&&y>=0&&x<W&&y<H)buf[y*W+x]=c;};
+
+  // ---- tiles: tiny hand-pixel motifs ----
+  function distinct(k){const o=[];let g=0;while(o.length<k&&g++<50){const c=col();if(!o.includes(c))o.push(c);}while(o.length<k)o.push(GD?Math.floor(rng()*N):USED[Math.floor(rng()*N)]);return o;}
+  function makeTile(){
+    const fam=opt.motifs||'all',FAM={geo:[0,1,2,3,4,6,11],organic:[5,7,8,9,10],stripes:[0,1,3,6]};
+    const t=fam==='all'?ri(0,11):pick(FAM[fam]);let w,h,d;const [a,b,c]=distinct(3);
+    const T=(W_,H_,f)=>{w=W_;h=H_;d=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)d[y*w+x]=f(x,y);};
+    if(t===0){const s=ri(1,3),s2=ri(1,3);T(s+s2,1,x=>x<s?a:b);}                       // v stripes
+    else if(t===1){const s=ri(1,3),s2=ri(1,2);T(1,s+s2,(x,y)=>y<s?a:b);}               // h stripes
+    else if(t===2){const s=ri(1,2);T(s*2,s*2,(x,y)=>((x/s|0)+(y/s|0))%2?a:b);}         // checker
+    else if(t===3){const bw=ri(4,9),bh=ri(2,4);T(bw,bh*2,(x,y)=>{const r=(y/bh|0),xx=(x+(r%2?bw>>1:0))%bw;return (y%bh===bh-1||xx===0)?a:(r%2?b:c);});} // bricks
+    else if(t===4){const n=ri(4,7);T(n,n,(x,y)=>(x===1&&y===1)||(n>5&&x===4&&y===4)?a:b);} // dots
+    else if(t===5){const n=ri(5,9),L=ri(2,4);T(n,n,(x,y)=>{const k=(x+y)%n;return k<L&&((x+2*y)%n<n-1)?a:b;});} // slashes / tiger
+    else if(t===6){const n=ri(3,6),hh=ri(3,5);T(n*2,hh,(x,y)=>{const z=x<n?x:2*n-1-x;return Math.abs(y-Math.round(z*(hh-1)/n))<1?a:b;});} // zigzag
+    else if(t===7){const w_=ri(3,6),h_=ri(3,6);const m=[];for(let i=0;i<w_*h_;i++)m.push(rng()<.45?a:(rng()<.5?b:c));T(w_,h_,(x,y)=>m[y*w_+x]);} // glyph noise
+    else if(t===8){const n=ri(3,5);const m=[];for(let i=0;i<n*n*2;i++)m.push(rng()<.5?a:b);T(n*2,n*2,(x,y)=>{const xx=x<n?x:2*n-1-x,yy=y<n?y:2*n-1-y;return m[yy*n+xx];});} // mirrored glyph
+    else if(t===9){const n=ri(4,7);T(n,Math.ceil(n/2)+1,(x,y)=>{const cx=n/2-.5,dy=y,dx=x-cx;return Math.abs(Math.hypot(dx,dy*1.6)-n/2.2)<.8?a:b;});} // scales
+    else if(t===10){const n=ri(2,4);T(n*4,n*4,(x,y)=>{const m=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5][(y/n%4|0)*4+(x/n%4|0)];return m<6?a:(m<11?b:c);});} // dither blocks
+    else {const n=ri(5,8);T(n,n,(x,y)=>(x===y||x===n-1-y)?a:(x%2&&y%3===0?c:b));} // crosses
+    // hand-made imperfection: break the motif with stray pixels
+    const nz=rng()<.6?rf(.02,.14):0;if(nz){const tw=Math.max(w,ri(6,12)),th=Math.max(h,ri(6,12)),nd=new Uint8Array(tw*th);
+      for(let y=0;y<th;y++)for(let x=0;x<tw;x++)nd[y*tw+x]=rng()<nz?(rng()<.5?c:col()):d[(y%h)*w+(x%w)];w=tw;h=th;d=nd;}
+    return {w,h,d,ox:ri(0,20),oy:ri(0,20)};
+  }
+  const tiles=[];for(let i=0;i<Math.round((18+ri(0,10))*(1+(C-1)*.7));i++)tiles.push(makeTile());
+  const tileAt=(T,x,y)=>T.d[((y+T.oy)%T.h)*T.w+((x+T.ox)%T.w)];
+
+  // ---- fills ----
+  function fillRect(x0,y0,x1,y1,f){x0=Math.max(0,x0|0);y0=Math.max(0,y0|0);x1=Math.min(W,x1|0);y1=Math.min(H,y1|0);for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)buf[y*W+x]=f(x,y);}
+  function inPoly(p,x,y){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
+  function fillPoly(p,f){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[x,y]of p){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}
+    x0=Math.max(0,x0|0);y0=Math.max(0,y0|0);x1=Math.min(W-1,Math.ceil(x1));y1=Math.min(H-1,Math.ceil(y1));
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(inPoly(p,x+.5,y+.5))buf[y*W+x]=f(x,y);}
+  function blob(cx,cy,r,irr){const n=ri(6,13),p=[],a0=rf(0,6.28);for(let i=0;i<n;i++){const a=a0+i/n*6.283,rr=r*(1-irr/2+rng()*irr);p.push([cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*rf(.6,1.3)]);}
+    for(let k=0;k<2;k++){const q=[];for(let i=0;i<p.length;i++){const A=p[i],B=p[(i+1)%p.length];q.push([A[0]*.75+B[0]*.25,A[1]*.75+B[1]*.25],[A[0]*.25+B[0]*.75,A[1]*.25+B[1]*.75]);}p.splice(0,p.length,...q);}return p;}
+  const tileFill=T=>(x,y)=>tileAt(T,x,y);
+
+  // 1) base patch field — recursive splits, each patch its own motif
+  const dens=opt.dens, minSz=Math.max(6,Math.round((46-dens*3.6)*S));
+  function split(x0,y0,x1,y1,d,ms){ms=ms||minSz;const minSz_=ms;const w=x1-x0,h=y1-y0;{const minSz=minSz_;
+    if(d<=0||(w<minSz*2&&h<minSz*2)||(d<4&&rng()<((opt.layout==='grid')?0:.18))){fillRect(x0,y0,x1,y1,rng()<.1?(()=>{const c=col();return()=>c;})():tileFill(pick(tiles)));return;}
+    const L=opt.layout||'free',cut=L==='grid'?()=>.5:()=>rf(.2,.8);
+    const goV=L==='bands'?(rng()<.12):L==='columns'?(rng()<.88):L==='grid'?(w>=h):(w>h||rng()<.25);
+    if(goV&&w>=minSz*2){const s=x0+Math.round(w*cut());split(x0,y0,s,y1,d-1,ms);split(s,y0,x1,y1,d-1,ms);}
+    else if(h>=minSz*2){const s=y0+Math.round(h*cut());split(x0,y0,x1,s,d-1,ms);split(x0,s,x1,y1,d-1,ms);}
+    else if(w>=minSz*2){const s=x0+Math.round(w*cut());split(x0,y0,s,y1,d-1,ms);split(s,y0,x1,y1,d-1,ms);}
+    else fillRect(x0,y0,x1,y1,tileFill(pick(tiles)));}}
+  fillRect(0,0,W,H,()=>col());
+  split(0,0,W,H,7+Math.round(dens/2)+Math.round(Math.log2(AF)));
+  // 1a) nested patches: some regions split again into much smaller patches (fields inside the field)
+  const nN=Math.round((opt.nest??5)*1.6*AF*rf(.6,1.2));
+  for(let i=0;i<nN;i++){const w=rf(24,110)*S,hh=rf(18,90)*S,x=rf(-10,W),y=rf(-10,H);split(x|0,y|0,Math.min(W,x+w)|0,Math.min(H,y+hh)|0,6,Math.max(2,Math.round(minSz*rf(.2,.4))));}
+
+  // 1b) mosaic: many small stepped fragments of other motifs (the dense hand-pixel texture)
+  const nM=Math.round(dens*dens*10*AF);
+  const LY=opt.layout||'free',mW=LY==='bands'?[10,40]:LY==='columns'?[2,5]:[3,14],mH=LY==='bands'?[1,3]:LY==='columns'?[10,40]:[2,10];
+  for(let i=0;i<nM;i++){const T=pick(tiles),x=ri(0,W),y=ri(0,H),w=ri(mW[0],mW[1])*S|0,hh=ri(mH[0],mH[1])*S|0;
+    fillRect(x,y,x+w,y+hh,tileFill(T));if(rng()<.5)fillRect(x+ri(-4,4),y+hh,x+w+ri(-4,4),y+hh+ri(2,6),tileFill(T));}
+
+  // 2) odd-shaped patches: blobs & slanted quads filled with motifs
+  const nB=Math.round(opt.blobs*rf(2.2,3.6)*AF);
+  for(let i=0;i<nB;i++){const T=pick(tiles);
+    if(rng()<.55)fillPoly(blob(rf(0,W),rf(0,H),rf(10,55)*S,rf(.3,.9)),tileFill(T));
+    else{const cx=rf(0,W),cy=rf(0,H),a=LY==='bands'?rf(-.08,.08):LY==='columns'?rf(1.49,1.65):rf(0,3.14),L=rf(20,90)*S*(LY==='bands'||LY==='columns'?2.2:1),w_=rf(6,26)*S,c=Math.cos(a),s=Math.sin(a);
+      fillPoly([[cx-c*L-s*w_,cy-s*L+c*w_],[cx+c*L-s*w_,cy+s*L+c*w_],[cx+c*L+s*w_,cy+s*L-c*w_],[cx-c*L+s*w_,cy-s*L-c*w_]],tileFill(T));}}
+
+  // 3) flat smooth shapes (the solid tan / yellow forms)
+  for(let i=0;i<Math.round(opt.flat*rf(.6,1.4)*AF);i++){const c=col();fillPoly(blob(rf(0,W),rf(0,H),rf(8,40)*S,rf(.2,.6)),()=>c);}
+
+  // 4) cut & paste: copy chunks of the field elsewhere (collage / screenshot feel)
+  for(let i=0;i<Math.round(opt.clone*rf(1,2.5)*AF);i++){const w=ri(8,70)*S|0,h=ri(6,50)*S|0,sx=ri(0,W-w),sy=ri(0,H-h),dx=ri(0,W-w),dy=ri(0,H-h);
+    const tmp=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)tmp[y*w+x]=buf[(sy+y)*W+sx+x];
+    const fx=rng()<.3;for(let y=0;y<h;y++)for(let x=0;x<w;x++)set(dx+x,dy+y,tmp[y*w+(fx?w-1-x:x)]);}
+
+  const disc={};function D(r){if(disc[r])return disc[r];const o=[];for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(x*x+y*y<=r*r+r*.8)o.push([x,y]);return disc[r]=o;}
+  const wt=opt.weight;
+  // 4b) CREATURES — silhouettes used as masks: inside, the field shifts to near colours with its own motif,
+  //     the edge is a broken outline, eyes surface last. 'emerge' sets how much of it you can see.
+  const near=[];for(let k=0;k<P.length;k++){let bn=k,bd=1e9;for(let j=0;j<P.length;j++){if(j===k)continue;const d=Math.abs(lum[j]-lum[k]);if(d<bd){bd=d;bn=j;}}near[k]=bn;}
+  const nearOf=v=>GD?1:near[v];
+  const SKEYS=Object.keys(SPECIES);
+  function inPrim(q,x,y){
+    if(q[0]==='e'){const dx=(x-q[1])/q[3],dy=(y-q[2])/q[4];return dx*dx+dy*dy<=1;}
+    if(q[0]==='c'){const ax=q[1],ay=q[2],bx=q[3],by=q[4],vx=bx-ax,vy=by-ay,t=Math.max(0,Math.min(1,((x-ax)*vx+(y-ay)*vy)/(vx*vx+vy*vy||1)));return Math.hypot(x-ax-vx*t,y-ay-vy*t)<=q[5];}
+    if(q[0]==='p')return inPoly(q[1],x,y);
+    if(q[0]==='star'){const a=Math.atan2(y-q[2],x-q[1]),r=Math.hypot(x-q[1],y-q[2]);return r<=q[4]+(q[3]-q[4])*(.5+.5*Math.cos(a*q[5]));}
+    return false;}
+  const made=[],placements=[];
+  const nC=GD?Math.round(opt.creat*.5):opt.creat;
+  for(let ci=0;ci<nC;ci++){
+    const sp=opt.species&&opt.species!=='random'?opt.species:pick(SKEYS),VV=varySpecies(sp,mulberry32(((seed^0x5bd1e995)>>>0)+ci*7919),opt.variety??6),shape=VV.shape;
+    const size=W*(nC===1?rf(.42,.7):rf(.25,.45)),cx=rf(W*.25,W*.75),cy=rf(H*.3,H*.72),flip=rng()<.5?-1:1,ang=rf(-.35,.35),ca=Math.cos(-ang),sa=Math.sin(-ang);
+    const e=Math.max(0,Math.min(1,(opt.emerge/10)*rf(.7,1.25)));
+    const wph=rf(0,6.28),wam=rf(.025,.05);
+    const toL=(x,y)=>{let dx=(x-cx)/size*flip,dy=(y-cy)/size;let lx=dx*ca-dy*sa,ly=dx*sa+dy*ca;
+      return [lx+wam*Math.sin(ly*13+wph)+wam*.6*Math.sin(ly*29+lx*7),ly+wam*Math.sin(lx*11+wph*1.7)+wam*.6*Math.sin(lx*31-ly*5)];};
+    const fromL=(lx,ly)=>{const c=Math.cos(ang),s=Math.sin(ang);const dx=lx*c-ly*s,dy=lx*s+ly*c;return [cx+dx*size*flip,cy+dy*size];};
+    const body=shape.filter(q=>q[0]!=='eye'&&q[0]!=='m');
+    const x0=Math.max(0,cx-size|0),x1=Math.min(W,cx+size|0),y0=Math.max(0,cy-size|0),y1=Math.min(H,cy+size|0),mw=x1-x0,mh=y1-y0;
+    if(mw<4||mh<4)continue;
+    const m=new Uint8Array(mw*mh);
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const[lx,ly]=toL(x+.5,y+.5);for(const q of body)if(inPrim(q,lx,ly)){m[(y-y0)*mw+x-x0]=1;break;}}
+    // creature skin: one motif pattern + a slight colour shift (low contrast with the field around it)
+    const pat=ri(0,5),ps=Math.max(1,Math.round(rf(1,2.5)*S));
+    const patF=(x,y)=>{const X=x/ps|0,Y=y/ps|0;return pat===0?((X+Y)&1):pat===1?(Y%3===0):pat===2?((X*3+Y)%5<2):pat===3?(X%3===0&&Y%3===0?0:1):pat===4?((X^Y)&2)>>1:((X+Y*2)%4<2);};
+    const lineCol=GD?2:(rng()<.55?LIGHT:DARK), bodyCol=GD?1:col();
+    const skinA=bodyCol,skinB=GD?2:near[bodyCol],blk=Math.max(2,Math.round(rf(2,5)*S)),cover=Math.min(.95,.12+e*.95);
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const mi=(y-y0)*mw+x-x0;if(!m[mi])continue;const i=y*W+x;
+      const bx=x/blk|0,by=y/blk|0,hb=((bx*374761393+by*668265263)^(ci*2246822519))>>>0,u=(hb%1000)/1000;
+      if(u<cover)buf[i]=patF(x,y)?skinA:skinB;            // creature skin patch
+      else if(patF(x,y))buf[i]=nearOf(buf[i]);}             // field seen through it, slightly shifted
+    // broken outline along the silhouette edge
+    const segOn=(x,y)=>(((x*7+y*13)/(5*S+3)|0)*2654435761>>>0)%100<20+e*75;
+    const th=Math.max(1,Math.round((1+e*2.2)*wt/5*S)),dotCol=GD?1:(lineCol===LIGHT?DARK:LIGHT),Dd=D(th);
+    const edges=[];
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const mi=(y-y0)*mw+x-x0;if(!m[mi])continue;
+      const edge=(x===x0||y===y0||x===x1-1||y===y1-1)||!m[mi-1]||!m[mi+1]||!m[mi-mw]||!m[mi+mw];
+      if(edge&&e>.08&&segOn(x,y))edges.push([x,y]);}
+    for(const[x,y]of edges)for(const[dx,dy]of Dd)set(x+dx,y+dy,lineCol);
+    if(th>=2)for(const[x,y]of edges)if(((x+y*3)%(th+3))===0)set(x,y,dotCol);   // dotted core, like the hand strokes
+    // eyes & mouth surface only when it is emerging
+    if(e>.28){const eyeCol=GD?2:(lineCol===LIGHT?DARK:LIGHT),er=Math.max(1,Math.round(size*.022*VV.genes.eye*VV.genes.fit));
+      for(const q of shape){if(q[0]==='eye'){const[ex,ey]=fromL(q[1],q[2]);for(let dy=-er;dy<=er;dy++)for(let dx=-er;dx<=er;dx++)if(dx*dx+dy*dy<=er*er+er)set(Math.round(ex+dx),Math.round(ey+dy),eyeCol);
+          set(Math.round(ex),Math.round(ey),lineCol);}
+        if(q[0]==='m'&&e>.4){const[a1,b1]=fromL(q[1],q[2]),[a2,b2]=fromL(q[3],q[4]);for(let t=0;t<=1;t+=.02)set(Math.round(a1+(a2-a1)*t),Math.round(b1+(b2-b1)*t),eyeCol);}}}
+    made.push(sp+' '+Math.round(e*100)+'%');placements.push({sp,cx,cy,size,flip,ang,e,shape:VV.shape,roles:VV.roles,genes:VV.genes});
+  }
+
+  // 4c) crumble: broken motif flecks everywhere so no area stays clean
+  for(let i=0;i<Math.round(dens*W*H/700);i++){const T=pick(tiles),x=ri(0,W-1),y=ri(0,H-1),w=ri(1,3),hh=ri(1,2);for(let yy=y;yy<y+hh;yy++)for(let xx=x;xx<x+w;xx++)set(xx,yy,tileAt(T,xx,yy));}
+
+  // 5) strokes
+  function D_unused(r){if(disc[r])return disc[r];const o=[];for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(x*x+y*y<=r*r+r*.8)o.push([x,y]);return disc[r]=o;}
+  function path(x,y,steps,turn,curl){const pts=[];let a=rf(0,6.28),k=curl*(rng()<.5?1:-1);
+    for(let i=0;i<steps;i++){a+=rf(-turn,turn)+k;if(curl&&rng()<.04)k=-k;if(curl)k*=rf(.97,1.035);
+      const nx=x+Math.cos(a)*1.5,ny=y+Math.sin(a)*1.5;pts.push([nx,ny]);x=nx;y=ny;}return pts;}
+  function stroke(pts,r,kind){
+    let [a,b]=distinct(2);const T=pick(tiles);
+    const roll=rng();if(roll<.38){a=LIGHT;b=DARK;}else if(roll<.62){a=DARK;b=LIGHT;}
+    const body=kind==='pattern'?(x,y)=>tileAt(T,x,y):()=>a;
+    for(const[px,py]of pts)for(const[dx,dy]of D(r))set(Math.round(px+dx),Math.round(py+dy),body(Math.round(px+dx),Math.round(py+dy)));
+    if(kind==='dotted'){const gap=Math.max(3,r+2);for(let i=0;i<pts.length;i+=Math.round(gap/1.5)){const[px,py]=pts[i];set(Math.round(px),Math.round(py),b);if(r>3)set(Math.round(px)+1,Math.round(py),b);}}
+    if(kind==='double'){for(const[px,py]of pts)for(const[dx,dy]of D(Math.max(1,r-2)))set(Math.round(px+dx),Math.round(py+dy),b);}
+    if(kind==='edged'){/* dark outline then light body */}
+  }
+  const kinds=['solid','dotted','dotted','double','pattern','solid'];
+  for(let i=0;i<Math.round(opt.worms*rf(.8,1.6)*AF);i++)
+    {const big=rng()<.33,SS=big?S*C:S;stroke(path(rf(0,W),rf(0,H),ri(60,260)*SS|0,.04+(opt.wiggle??5)*.028,0),Math.max(1,Math.round(rf(1.4,3.4)*wt/4*SS)),pick(kinds));}
+  for(let i=0;i<Math.round(opt.loops*rf(.5,1.1)*AF);i++)
+    stroke(path(rf(W*.1,W*.9),rf(H*.1,H*.9),ri(150,420)*S|0,.05,rf(.04,.09)),Math.max(1,Math.round(rf(1.2,2.8)*wt/4*S)),pick(['dotted','solid','double']));
+  // thin scribbles
+  for(let i=0;i<Math.round(opt.worms*2*rf(.5,1.5)*AF);i++)stroke(path(rf(0,W),rf(0,H),ri(15,70),.5,0),rng()<.7?0:1,'solid');
+
+  // 5b) screens: framed windows showing a magnified piece of the same image (screens breaking into the scene)
+  const nS=GD?0:Math.round((opt.screens||0)*rf(.25,.45)*C);
+  for(let i=0;i<nS;i++){const sw=Math.round(rf(.16,.38)*W/Math.sqrt(C)),sh=Math.round(sw*rf(.6,.85)),x0=ri(0,W-sw),y0=ri(0,H-sh),mag=ri(2,5),fr=Math.max(2,Math.round(2.5*S));
+    const sx=ri(0,W-(sw/mag|0)-1),sy=ri(0,H-(sh/mag|0)-1),src=buf.slice();
+    for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){const v=src[(sy+(y/mag|0))*W+sx+(x/mag|0)];set(x0+x,y0+y,(y%3===0)?near[v]:v);}
+    for(let y=-fr;y<sh+fr;y++)for(let x=-fr;x<sw+fr;x++)if(x<0||y<0||x>=sw||y>=sh)set(x0+x,y0+y,(x===-1||y===-1||x===sw||y===sh)?LIGHT:DARK);}
+  // 5c) symmetry (mirrored like his glyphs); glitch comes after, so it breaks the symmetry a little
+  const sym=GD?'none':(opt.sym||'none');
+  if(sym==='mirror'||sym==='quad')for(let y=0;y<H;y++)for(let x=W>>1;x<W;x++)buf[y*W+x]=buf[y*W+(W-1-x)];
+  if(sym==='mirrorH'||sym==='quad')for(let y=H>>1;y<H;y++)for(let x=0;x<W;x++)buf[y*W+x]=buf[(H-1-y)*W+x];
+  // 6) glitch: horizontal row smear
+  for(let i=0;i<Math.round(opt.glitch*rf(1,3)*C);i++){const y0=ri(0,H-1),hh=ri(1,Math.max(2,6*S|0)),sh=ri(-40,40)*S|0,x0=ri(0,W-1),len=ri(20,W);
+    for(let y=y0;y<Math.min(H,y0+hh);y++){const row=buf.slice(y*W,y*W+W);for(let x=x0;x<Math.min(W,x0+len);x++)buf[y*W+x]=row[((x-sh)%W+W)%W];}}
+  if(opt.glitch>5)for(let i=0;i<opt.glitch-5;i++){const x0=ri(0,W-1),w=ri(2,10),y0=ri(0,H-1);for(let y=y0;y<Math.min(H,y0+ri(10,80));y++)for(let x=x0;x<Math.min(W,x0+w);x++)buf[y*W+x]=buf[y0*W+x];}
+
+  if(GD){ // resolve roles against the zoomed-in parent pixels
+    const near=[],far=[];
+    for(let k=0;k<P.length;k++){let bn=-1,bd=1e9,bf=-1,fd=-1;
+      for(let j=0;j<P.length;j++){if(j===k)continue;const d=Math.abs(lum[j]-lum[k]);if(d<bd){bd=d;bn=j;}if(d>fd){fd=d;bf=j;}}
+      near[k]=bn<0?k:bn;far[k]=bf<0?k:bf;}
+    // patchwork mask: some blocks keep the parent pixels untouched, so its big shapes and strokes survive
+    const kp=.2+(opt.keep||5)*.065, bs=Math.max(4,Math.round(10*S)), mw=Math.ceil(W/bs), mask=new Uint8Array(mw*Math.ceil(H/bs));
+    for(let i=0;i<mask.length;i++)mask[i]=rng()<kp?1:0;
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,g=GD[i],r=buf[i];
+      buf[i]=(r===0||mask[(y/bs|0)*mw+(x/bs|0)])?g:(r===1?near[g]:far[g]);}
+  }
+  return {buf,W,H,P,palIdx,creatures:made,placements,LIGHT,DARK,screens:nS};
+}
+
+function paint(canvas,g){
+  canvas.width=g.W;canvas.height=g.H;const ctx=canvas.getContext('2d'),id=ctx.createImageData(g.W,g.H),rgb=g.P.map(hex2rgb);
+  for(let i=0;i<g.buf.length;i++){const c=rgb[g.buf[i]];id.data[i*4]=c[0];id.data[i*4+1]=c[1];id.data[i*4+2]=c[2];id.data[i*4+3]=255;}
+  ctx.putImageData(id,0,0);
+}
+
+// ---------- ui ----------
+const cv=$('cv'),grid=$('grid'),ov=$('ov');let cur=null,curSeed=0,stack=[],trail=[];
+const opts=()=>({cx:+$('cx').value,nest:V('nest'),colors:V('colors'),mood:V('mood'),layout:$('layout').value,sym:$('sym').value,motifs:$('motifs').value,screens:V('screens'),wiggle:V('wiggle'),variety:V('variety'),species:$('species').value,creat:V('creat'),emerge:V('emerge'),keep:V('keep'),pal:+$('palSel').value,dens:V('dens'),blobs:V('blobs'),flat:V('flat'),clone:V('clone'),worms:V('worms'),loops:V('loops'),weight:V('weight'),glitch:V('glitch')});
+$('palSel').innerHTML='<option value="-1">random — from your works</option>'+PALS.map((p,i)=>`<option value="${i}">${p.n}</option>`).join('');
+function fit(){const m=$('main').getBoundingClientRect(),s=Math.min(m.width-32,m.height-32);cv.style.width=cv.style.height=s+'px';
+  const c=cv.getBoundingClientRect();ov.style.left=(c.left-m.left)+'px';ov.style.top=(c.top-m.top)+'px';ov.style.width=c.width+'px';ov.style.height=c.height+'px';}
+function drawGrid(){const n=+$('gridSel').value;ov.innerHTML='';ov.classList.toggle('on',n>0);if(!n)return;
+  ov.style.gridTemplateColumns=ov.style.gridTemplateRows=`repeat(${n},1fr)`;
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const d=document.createElement('div');d.title=`zoom into ${i+1},${j+1}`;d.onclick=e=>{e.stopPropagation();zoomInto(i,j,n);};ov.appendChild(d);}}
+function cellGuide(parent,i,j,n,R){const cw=parent.W/n,ch=parent.H/n,g=new Uint8Array(R*R);
+  for(let y=0;y<R;y++){const sy=Math.min(parent.H-1,Math.floor(j*ch+y*ch/R));for(let x=0;x<R;x++){const sx=Math.min(parent.W-1,Math.floor(i*cw+x*cw/R));g[y*R+x]=parent.buf[sy*parent.W+sx];}}return g;}
+function zoomInto(i,j,n){if(anim){clearInterval(anim.timer);cur=anim.base;anim=null;}stack.push({seed:curSeed,g:cur,guide:cur.guide||null,trail:trail.slice()});
+  const R=V('res'),guide=cellGuide(cur,i,j,n,R),s=(Math.imul(curSeed^0x9e3779b9,31)+n*1000+j*n+i)>>>0;
+  trail.push(`${n}×${n}·${i+1},${j+1}`);render(s,{guide,pal:cur.palIdx});}
+function render(seed,z){if(anim){clearInterval(anim.timer);cur=anim.base;anim=null;$('animInfo').textContent='';}curSeed=seed>>>0;$('seed').value=curSeed;const o=opts();
+  if(z===undefined&&cur&&cur.guide)z={guide:cur.guide,pal:cur.palIdx}; // re-render inside a zoom keeps the zoom
+  if(z&&z.guide&&z.guide.length!==V('res')*V('res'))z=null; // resolution changed: guide no longer fits
+  if(z){o.guide=z.guide;o.pal=z.pal;}
+  cur=generate(curSeed,V('res'),o);cur.guide=z?z.guide:null;paint(cv,cur);fit();drawGrid();
+  $('path').textContent=trail.length?'zoom: '+trail.join(' → '):'';
+  $('palsw').innerHTML=cur.P.map(c=>`<div style="background:${c}"></div>`).join('');$('palname').textContent='colours from: '+PALS[cur.palIdx].n;
+  $('info').textContent=`seed ${curSeed} · ${cur.W}×${cur.H} px`;$('creatInfo').textContent=cur.creatures&&cur.creatures.length?'in this field: '+cur.creatures.join(', '):'';}
+const newSeed=()=>(Math.random()*4294967296)>>>0;
+// ---------- animation ----------
+let anim=null; // {frames:[g...], i, timer, base}
+function buildFrames(){
+  const n=V('frames'),mode=$('animMode').value,o=opts(),base=cur,R=base.W,fr=[base];
+  o.pal=base.palIdx;
+  let prev=base;
+  for(let k=1;k<n;k++){
+    const guide=mode==='deepen'?prev.buf:(base.guide||base.buf);
+    o.guide=guide;
+    if(mode==='deepen')o.keep=10; // each deepen step changes only a little, so the image erodes slowly instead of turning to noise
+    const g=generate((Math.imul(curSeed,2654435761)+k*7919)>>>0,R,o);g.guide=guide;fr.push(g);prev=g;}
+  if(mode==='boil'&&!base.guide){ // top level: frame 0 is the original, the rest re-detail it; keep it consistent by also re-detailing frame 0
+    o.guide=base.buf;fr[0]=generate((curSeed^0xabcdef)>>>0,R,o);}
+  return fr;}
+function stopAnim(){if(anim){clearInterval(anim.timer);paint(cv,anim.base);cur=anim.base;anim=null;$('animInfo').textContent='';}}
+function startAnim(){stopAnim();const fr=buildFrames(),base=cur;anim={frames:fr,i:0,base};
+  const tick=()=>{paint(cv,fr[anim.i]);$('animInfo').textContent=`frame ${anim.i+1}/${fr.length}`;anim.i=(anim.i+1)%fr.length;};
+  tick();anim.timer=setInterval(tick,1000/V('fps'));}
+// minimal GIF89a encoder (palette ≤ 16 colours, nearest-neighbour upscale)
+function encodeGif(frames,scale,delayCs){
+  const g0=frames[0],w=g0.W*scale,h=g0.H*scale,rgb=g0.P.map(hex2rgb);const pal=[...rgb];while(pal.length<16)pal.push([0,0,0]);
+  const out=[];const b=(...a)=>out.push(...a),w16=v=>b(v&255,(v>>8)&255),str=s=>{for(const c of s)b(c.charCodeAt(0));};
+  str('GIF89a');w16(w);w16(h);b(0xF3,0,0);for(const c of pal)b(c[0],c[1],c[2]);
+  b(0x21,0xFF,0x0B);str('NETSCAPE2.0');b(3,1,0,0,0);
+  for(const g of frames){
+    b(0x21,0xF9,4,0);w16(delayCs);b(0,0);b(0x2C);w16(0);w16(0);w16(w);w16(h);b(0);
+    const minCode=4;b(minCode);
+    // LZW
+    const clear=1<<minCode,eoi=clear+1;let size=minCode+1,next=eoi+1,dict=new Map(),acc=0,bits=0;const bytes=[];
+    const emit=c=>{acc|=c<<bits;bits+=size;while(bits>=8){bytes.push(acc&255);acc>>>=8;bits-=8;}};
+    emit(clear);let prefix=-1;
+    for(let y=0;y<h;y++){const row=((y/scale)|0)*g.W;for(let x=0;x<w;x++){const k=g.buf[row+((x/scale)|0)];
+      if(prefix<0){prefix=k;continue;}const key=prefix*4096+k;const v=dict.get(key);
+      if(v!==undefined){prefix=v;continue;}
+      emit(prefix);if(next<4096){dict.set(key,next++);if(next>(1<<size)&&size<12)size++;}else{emit(clear);dict=new Map();size=minCode+1;next=eoi+1;}
+      prefix=k;}}
+    emit(prefix);emit(eoi);if(bits>0)bytes.push(acc&255);
+    for(let i=0;i<bytes.length;i+=255){const c=bytes.slice(i,i+255);b(c.length,...c);}b(0);}
+  b(0x3B);return new Uint8Array(out);}
+
+function showGrid(){grid.innerHTML='';grid.style.display='grid';for(let i=0;i<9;i++){const s=newSeed(),c=document.createElement('canvas');paint(c,generate(s,Math.min(V('res'),300),opts()));c.title='seed '+s;c.onclick=()=>{grid.style.display='none';render(s);};grid.appendChild(c);}}
+[['cx','vCx'],['nest','vNest'],['colors','vColors'],['mood','vMood'],['screens','vScreens'],['wiggle','vWiggle'],['variety','vVariety'],['creat','vCreat'],['emerge','vEmerge'],['res','vRes'],['dens','vDens'],['blobs','vBlobs'],['flat','vFlat'],['clone','vClone'],['worms','vWorms'],['loops','vLoops'],['weight','vWeight'],['glitch','vGlitch']].forEach(([i,v])=>{const f=()=>$(v).textContent=$(i).value;f();$(i).addEventListener('input',f);$(i).addEventListener('change',()=>render(curSeed));});
+$('palSel').onchange=()=>render(curSeed);$('species').onchange=()=>render(curSeed);['layout','sym','motifs'].forEach(k=>$(k).onchange=()=>render(curSeed));
+function fresh(){stack=[];trail=[];if(cur)cur.guide=null;grid.style.display='none';render(newSeed(),null);}
+$('bNew').onclick=fresh;
+$('bBack').onclick=()=>{const s=stack.pop();if(!s)return;trail=s.trail;cur=s.g;curSeed=s.seed;$('seed').value=curSeed;paint(cv,cur);fit();drawGrid();$('path').textContent=trail.length?'zoom: '+trail.join(' → '):'';$('info').textContent=`seed ${curSeed} · ${cur.W}×${cur.H} px`;};
+$('bTop').onclick=()=>{if(!stack.length)return;const s=stack[0];stack=[];trail=[];cur=s.g;curSeed=s.seed;$('seed').value=curSeed;paint(cv,cur);fit();drawGrid();$('path').textContent='';$('info').textContent=`seed ${curSeed} · ${cur.W}×${cur.H} px`;};
+$('gridSel').onchange=drawGrid;
+[['frames','vFrames'],['fps','vFps']].forEach(([i,v])=>{const f=()=>$(v).textContent=$(i).value;f();$(i).addEventListener('input',f);});
+$('fps').addEventListener('change',()=>{if(anim)startAnimKeep();});
+function startAnimKeep(){const fr=anim.frames,base=anim.base;clearInterval(anim.timer);anim={frames:fr,i:0,base};anim.timer=setInterval(()=>{paint(cv,fr[anim.i]);$('animInfo').textContent=`frame ${anim.i+1}/${fr.length}`;anim.i=(anim.i+1)%fr.length;},1000/V('fps'));}
+$('bAnim').onclick=startAnim;$('bStop').onclick=stopAnim;
+$('bGif').onclick=()=>{const fr=anim?anim.frames:buildFrames();const target=Math.min(2000,+$('exp').value),k=Math.max(1,Math.round(target/fr[0].W));
+  $('animInfo').textContent='encoding gif…';setTimeout(()=>{const data=encodeGif(fr,k,Math.round(100/V('fps')));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'image/gif'}));a.download=`goblinfield_${curSeed}_${fr.length}f.gif`;a.click();
+  $('animInfo').textContent=`gif saved · ${fr.length} frames · ${fr[0].W*k}px · ${(data.length/1048576).toFixed(1)} MB`;},20);};
+[['keep','vKeep']].forEach(([i,v])=>{const f=()=>$(v).textContent=$(i).value;f();$(i).addEventListener('input',f);$(i).addEventListener('change',()=>{if(cur&&cur.guide)render(curSeed);});});
+$('bGrid').onclick=showGrid;
+$('bSeed').onclick=()=>render(+$('seed').value);
+cv.onclick=()=>{if(+$('gridSel').value)return;if(cur&&cur.guide)render(newSeed());else fresh();};
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='INPUT'&&e.target.tagName!=='SELECT'){e.preventDefault();fresh();}});
+$('bSave').onclick=()=>{const target=+$('exp').value,k=Math.max(1,Math.round(target/cur.W)),o=document.createElement('canvas');o.width=cur.W*k;o.height=cur.H*k;const x=o.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(cv,0,0,o.width,o.height);
+  o.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`goblinfield_${curSeed}${trail.length?'_zoom'+trail.length:''}_${o.width}.png`;a.click();},'image/png');};
+window.addEventListener('resize',fit);
+const q=new URLSearchParams(location.search);render(q.get('seed')?+q.get('seed'):newSeed(),null);
+</script>
+</body>
+</html>

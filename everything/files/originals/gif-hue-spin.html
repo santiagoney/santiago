@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gif hue spin</title>
+<style>
+  :root {
+    --bg: #0e0e10; --panel: #17171a; --line: #2a2a30; --fg: #e4e4e8; --dim: #8a8a94; --accent: #ff4fd8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 14px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  header { padding: 18px 20px 0; }
+  h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: .02em; }
+  .bar { height: 3px; margin-top: 10px; border-radius: 2px;
+    background: linear-gradient(90deg, red, yellow, lime, cyan, blue, magenta, red);
+    background-size: 200% 100%; animation: slide 6s linear infinite; }
+  @keyframes slide { to { background-position: -200% 0; } }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; padding: 20px; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px;
+    display: flex; flex-direction: column; gap: 12px; min-height: 320px; }
+  .view { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 240px;
+    background-color: #1c1c20;
+    background-image: linear-gradient(45deg, #26262b 25%, transparent 25%, transparent 75%, #26262b 75%),
+                      linear-gradient(45deg, #26262b 25%, transparent 25%, transparent 75%, #26262b 75%);
+    background-size: 16px 16px; background-position: 0 0, 8px 8px; border-radius: 6px; overflow: hidden; }
+  canvas { max-width: 100%; max-height: 70vh; image-rendering: auto; display: none; }
+  .drop { width: 100%; height: 100%; min-height: 240px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 8px; color: var(--dim); cursor: pointer;
+    border: 2px dashed var(--line); border-radius: 6px; text-align: center; padding: 20px; }
+  .drop.over { border-color: var(--accent); color: var(--fg); }
+  .drop b { color: var(--fg); font-weight: 600; }
+  .transport { display: none; gap: 10px; align-items: center; }
+  .transport input[type=range] { flex: 1; }
+  .meta { color: var(--dim); font-size: 12px; }
+  aside { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px;
+    display: flex; flex-direction: column; gap: 14px; align-self: start; }
+  .ctl label { display: flex; justify-content: space-between; color: var(--dim); font-size: 12px; margin-bottom: 4px; }
+  .ctl label span { color: var(--fg); }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .check { display: flex; gap: 8px; align-items: center; color: var(--dim); font-size: 13px; cursor: pointer; }
+  .check input { accent-color: var(--accent); }
+  button { font: inherit; color: var(--fg); background: #222228; border: 1px solid var(--line);
+    border-radius: 6px; padding: 8px 12px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .4; cursor: default; }
+  button.primary { background: var(--accent); color: #130010; border-color: var(--accent); font-weight: 700; }
+  .row { display: flex; gap: 8px; }
+  .row button { flex: 1; }
+  #status { min-height: 18px; font-size: 12px; color: var(--dim); }
+  .note { color: var(--dim); font-size: 11px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>gif hue spin</h1>
+  <div class="bar"></div>
+</header>
+
+<main>
+  <section class="stage">
+    <div class="view" id="view">
+      <label class="drop" id="drop">
+        <b>drop a .gif here</b>
+        <span>or click to choose a file</span>
+        <input type="file" id="file" accept="image/gif" hidden>
+      </label>
+      <canvas id="cv"></canvas>
+    </div>
+    <div class="transport" id="transport">
+      <button id="play">pause</button>
+      <input type="range" id="scrub" min="0" max="0" value="0">
+      <span class="meta" id="frameLbl">0/0</span>
+    </div>
+    <div class="meta" id="info"></div>
+  </section>
+
+  <aside>
+    <div id="controls"></div>
+    <label class="check"><input type="checkbox" id="reverse"> reverse frame order</label>
+    <div class="row">
+      <button id="reset" disabled>reset</button>
+      <button id="load" >new gif</button>
+    </div>
+    <button class="primary" id="export" disabled>download gif</button>
+    <div id="status"></div>
+    <div class="note">Hue spins = full 360° turns spread across the loop. 1 gives a seamless cycle; negative reverses direction.
+      Everything runs locally in your browser.</div>
+  </aside>
+</main>
+
+<script id="core">
+// ---------- GIF core: decode, adjust, encode (no dependencies) ----------
+const GifCore = (() => {
+
+  function u16(b, p) { return b[p] | (b[p + 1] << 8); }
+
+  function skipSub(b, p) { let n; while ((n = b[p++]) !== 0) p += n; return p; }
+
+  function lzwDecode(minCode, data, npix) {
+    const clear = 1 << minCode, eoi = clear + 1;
+    const prefix = new Uint16Array(4096), suffix = new Uint8Array(4096), stack = new Uint8Array(4097);
+    const out = new Uint8Array(npix);
+    let size = minCode + 1, mask = (1 << size) - 1, next = eoi + 1, prev = -1, first = 0;
+    let bitbuf = 0, bits = 0, pos = 0, o = 0;
+    while (o < npix) {
+      while (bits < size) {
+        if (pos >= data.length) return out;
+        bitbuf |= data[pos++] << bits; bits += 8;
+      }
+      const code = bitbuf & mask; bitbuf >>>= size; bits -= size;
+      if (code === clear) { size = minCode + 1; mask = (1 << size) - 1; next = eoi + 1; prev = -1; continue; }
+      if (code === eoi) break;
+      if (prev === -1) { out[o++] = code; prev = code; first = code; continue; }
+      let cur = code, sp = 0;
+      if (code >= next) { stack[sp++] = first; cur = prev; }
+      while (cur >= clear) { stack[sp++] = suffix[cur]; cur = prefix[cur]; }
+      first = cur; stack[sp++] = cur;
+      while (sp > 0 && o < npix) out[o++] = stack[--sp];
+      if (next < 4096) {
+        prefix[next] = prev; suffix[next] = first; next++;
+        if (next === (1 << size) && size < 12) { size++; mask = (1 << size) - 1; }
+      }
+      prev = code;
+    }
+    return out;
+  }
+
+  // Returns { width, height, loop, frames: [{ rgba: Uint8ClampedArray, delay: ms }] }
+  function decodeGif(buf) {
+    const b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    if (String.fromCharCode(b[0], b[1], b[2]) !== 'GIF') throw new Error('Not a GIF file');
+    const W = u16(b, 6), H = u16(b, 8), flags = b[10];
+    let pos = 13, gct = null;
+    if (flags & 0x80) { const n = 3 * (1 << ((flags & 7) + 1)); gct = b.subarray(pos, pos + n); pos += n; }
+    let loop = 0;
+    let gce = { delay: 10, disposal: 0, trans: -1 };
+    const frames = [];
+    let cur = new Uint8ClampedArray(W * H * 4);
+    let prevDisp = 0, prevRect = null, snapshot = null;
+
+    while (pos < b.length) {
+      const t = b[pos++];
+      if (t === 0x3B) break;
+      if (t === 0x21) {
+        const label = b[pos++];
+        if (label === 0xF9) {
+          const packed = b[pos + 1];
+          gce = { disposal: (packed >> 2) & 7, trans: (packed & 1) ? b[pos + 4] : -1, delay: u16(b, pos + 2) * 10 };
+          pos += 1 + b[pos]; pos = skipSub(b, pos);
+        } else if (label === 0xFF) {
+          const sz = b[pos];
+          const id = String.fromCharCode(...b.subarray(pos + 1, pos + 1 + sz));
+          pos += 1 + sz;
+          if (id.startsWith('NETSCAPE') && b[pos] >= 3 && b[pos + 1] === 1) loop = u16(b, pos + 2);
+          pos = skipSub(b, pos);
+        } else pos = skipSub(b, pos);
+        continue;
+      }
+      if (t !== 0x2C) continue;
+
+      const ix = u16(b, pos), iy = u16(b, pos + 2), iw = u16(b, pos + 4), ih = u16(b, pos + 6), pk = b[pos + 8];
+      pos += 9;
+      let ct = gct;
+      if (pk & 0x80) { const n = 3 * (1 << ((pk & 7) + 1)); ct = b.subarray(pos, pos + n); pos += n; }
+      const interlaced = !!(pk & 0x40);
+      const minCode = b[pos++];
+      const chunks = []; let total = 0, n;
+      while ((n = b[pos++]) !== 0) { chunks.push(b.subarray(pos, pos + n)); pos += n; total += n; }
+      const data = new Uint8Array(total); let o = 0;
+      for (const c of chunks) { data.set(c, o); o += c.length; }
+      const idx = lzwDecode(minCode, data, iw * ih);
+
+      // disposal of previous frame
+      if (prevDisp === 2 && prevRect) {
+        const [rx, ry, rw, rh] = prevRect;
+        for (let y = ry; y < ry + rh && y < H; y++)
+          for (let x = rx; x < rx + rw && x < W; x++) cur.fill(0, (y * W + x) * 4, (y * W + x) * 4 + 4);
+      } else if (prevDisp === 3 && snapshot) cur.set(snapshot);
+      if (gce.disposal === 3) snapshot = cur.slice();
+
+      // row order
+      const rows = new Array(ih);
+      if (interlaced) {
+        let r = 0;
+        for (const [start, step] of [[0, 8], [4, 8], [2, 4], [1, 2]])
+          for (let y = start; y < ih; y += step) rows[r++] = y;
+      } else for (let y = 0; y < ih; y++) rows[y] = y;
+
+      for (let r = 0; r < ih; r++) {
+        const y = iy + rows[r]; if (y >= H) continue;
+        for (let x = 0; x < iw; x++) {
+          const px = ix + x; if (px >= W) continue;
+          const ci = idx[r * iw + x];
+          if (ci === gce.trans || !ct) continue;
+          const d = (y * W + px) * 4;
+          cur[d] = ct[ci * 3]; cur[d + 1] = ct[ci * 3 + 1]; cur[d + 2] = ct[ci * 3 + 2]; cur[d + 3] = 255;
+        }
+      }
+      frames.push({ rgba: cur.slice(), delay: gce.delay <= 10 ? 100 : gce.delay });
+      // gce.delay of 0/10ms is treated as 100ms like browsers do
+      prevDisp = gce.disposal; prevRect = [ix, iy, iw, ih];
+      gce = { delay: 10, disposal: 0, trans: -1 };
+    }
+    if (!frames.length) throw new Error('No frames found');
+    return { width: W, height: H, loop, frames };
+  }
+
+  // a: { angle (deg), sat, bright, contrast } (all multipliers except angle)
+  function adjustFrame(src, dst, a) {
+    const rad = a.angle * Math.PI / 180, c = Math.cos(rad), s = Math.sin(rad);
+    const m00 = 0.213 + c * 0.787 - s * 0.213, m01 = 0.715 - c * 0.715 - s * 0.715, m02 = 0.072 - c * 0.072 + s * 0.928;
+    const m10 = 0.213 - c * 0.213 + s * 0.143, m11 = 0.715 + c * 0.285 + s * 0.140, m12 = 0.072 - c * 0.072 - s * 0.283;
+    const m20 = 0.213 - c * 0.213 - s * 0.787, m21 = 0.715 - c * 0.715 + s * 0.715, m22 = 0.072 + c * 0.928 + s * 0.072;
+    const sat = a.sat, br = a.bright, ct = a.contrast;
+    const doSat = sat !== 1, doBC = br !== 1 || ct !== 1;
+    for (let i = 0; i < src.length; i += 4) {
+      let r = src[i], g = src[i + 1], b = src[i + 2];
+      if (doSat) {
+        const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+        r = gray + (r - gray) * sat; g = gray + (g - gray) * sat; b = gray + (b - gray) * sat;
+      }
+      let nr = r * m00 + g * m01 + b * m02;
+      let ng = r * m10 + g * m11 + b * m12;
+      let nb = r * m20 + g * m21 + b * m22;
+      if (doBC) {
+        nr = ((nr * br) - 128) * ct + 128; ng = ((ng * br) - 128) * ct + 128; nb = ((nb * br) - 128) * ct + 128;
+      }
+      dst[i] = nr; dst[i + 1] = ng; dst[i + 2] = nb; dst[i + 3] = src[i + 3];
+    }
+  }
+
+  // Median-cut palette from a 15-bit histogram; returns { palette: Uint8Array(768), count }
+  function buildPalette(rgba, maxColors) {
+    const cnt = new Uint32Array(32768), sr = new Uint32Array(32768), sg = new Uint32Array(32768), sb = new Uint32Array(32768);
+    for (let i = 0; i < rgba.length; i += 4) {
+      if (rgba[i + 3] < 128) continue;
+      const r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
+      const k = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+      cnt[k]++; sr[k] += r; sg[k] += g; sb[k] += b;
+    }
+    const items = [];
+    for (let k = 0; k < 32768; k++) if (cnt[k]) items.push({ n: cnt[k], r: sr[k] / cnt[k], g: sg[k] / cnt[k], b: sb[k] / cnt[k], sr: sr[k], sg: sg[k], sb: sb[k] });
+    const palette = new Uint8Array(768);
+    if (!items.length) return { palette, count: 1 };
+
+    const mkBox = (list) => {
+      let rmin = 255, rmax = 0, gmin = 255, gmax = 0, bmin = 255, bmax = 0, pop = 0;
+      for (const it of list) {
+        if (it.r < rmin) rmin = it.r; if (it.r > rmax) rmax = it.r;
+        if (it.g < gmin) gmin = it.g; if (it.g > gmax) gmax = it.g;
+        if (it.b < bmin) bmin = it.b; if (it.b > bmax) bmax = it.b;
+        pop += it.n;
+      }
+      const dr = rmax - rmin, dg = gmax - gmin, db = bmax - bmin;
+      const ch = (dg >= dr && dg >= db) ? 'g' : (dr >= db ? 'r' : 'b');
+      return { list, pop, ch, range: Math.max(dr, dg, db) };
+    };
+    const boxes = [mkBox(items)];
+    while (boxes.length < maxColors) {
+      let bi = -1, best = -1;
+      for (let i = 0; i < boxes.length; i++) {
+        const bx = boxes[i];
+        if (bx.list.length < 2) continue;
+        const score = bx.pop * (bx.range + 1);
+        if (score > best) { best = score; bi = i; }
+      }
+      if (bi < 0) break;
+      const bx = boxes[bi], ch = bx.ch;
+      bx.list.sort((p, q) => p[ch] - q[ch]);
+      let acc = 0, cut = 1;
+      for (let i = 0; i < bx.list.length - 1; i++) {
+        acc += bx.list[i].n; cut = i + 1;
+        if (acc >= bx.pop / 2) break;
+      }
+      boxes.splice(bi, 1, mkBox(bx.list.slice(0, cut)), mkBox(bx.list.slice(cut)));
+    }
+    boxes.forEach((bx, i) => {
+      let n = 0, r = 0, g = 0, b = 0;
+      for (const it of bx.list) { n += it.n; r += it.sr; g += it.sg; b += it.sb; }
+      palette[i * 3] = Math.round(r / n); palette[i * 3 + 1] = Math.round(g / n); palette[i * 3 + 2] = Math.round(b / n);
+    });
+    return { palette, count: boxes.length };
+  }
+
+  function lzwEncode(idx, minCode) {
+    const clear = 1 << minCode, eoi = clear + 1;
+    const out = []; let bitbuf = 0, bits = 0;
+    const emit = (code, size) => {
+      bitbuf |= code << bits; bits += size;
+      while (bits >= 8) { out.push(bitbuf & 255); bitbuf >>>= 8; bits -= 8; }
+    };
+    let next = eoi + 1, size = minCode + 1;
+    const dict = new Map();
+    emit(clear, size);
+    let prefix = idx[0];
+    for (let i = 1; i < idx.length; i++) {
+      const k = idx[i], key = (prefix << 8) | k, v = dict.get(key);
+      if (v !== undefined) { prefix = v; continue; }
+      emit(prefix, size);
+      if (next < 4096) {
+        dict.set(key, next);
+        if (next === (1 << size) && size < 12) size++;
+        next++;
+      } else {
+        emit(clear, size); dict.clear(); next = eoi + 1; size = minCode + 1;
+      }
+      prefix = k;
+    }
+    emit(prefix, size);
+    if (next === (1 << size) && size < 12) size++;   // decoder bumps its width before reading EOI
+    emit(eoi, size);
+    if (bits > 0) out.push(bitbuf & 255);
+    return out;
+  }
+
+  // frames: [{ rgba, delay }], delay in ms. Resolves to Uint8Array of the GIF.
+  async function encodeGif({ width, height, loop, frames }, onProgress) {
+    const out = [];
+    const w16 = (v) => out.push(v & 255, (v >> 8) & 255);
+    const str = (s) => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); };
+    str('GIF89a'); w16(width); w16(height); out.push(0x70, 0, 0);
+    out.push(0x21, 0xFF, 11); str('NETSCAPE2.0'); out.push(3, 1); w16(loop || 0); out.push(0);
+
+    const cache = new Int16Array(32768);
+    for (let f = 0; f < frames.length; f++) {
+      const { rgba, delay } = frames[f];
+      let hasTrans = false;
+      for (let i = 3; i < rgba.length; i += 4) if (rgba[i] < 128) { hasTrans = true; break; }
+      const maxColors = hasTrans ? 255 : 256;
+      const { palette, count } = buildPalette(rgba, maxColors);
+
+      cache.fill(-1);
+      const idx = new Uint8Array(width * height);
+      for (let p = 0, i = 0; p < idx.length; p++, i += 4) {
+        if (rgba[i + 3] < 128) { idx[p] = 255; continue; }
+        const r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
+        const k = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+        let c = cache[k];
+        if (c < 0) {
+          let bd = Infinity; c = 0;
+          for (let j = 0; j < count; j++) {
+            const dr = palette[j * 3] - r, dg = palette[j * 3 + 1] - g, db = palette[j * 3 + 2] - b;
+            const d = dr * dr * 2 + dg * dg * 4 + db * db * 3;
+            if (d < bd) { bd = d; c = j; if (d === 0) break; }
+          }
+          cache[k] = c;
+        }
+        idx[p] = c;
+      }
+
+      let cs = Math.round(delay / 10); if (cs < 2) cs = 2;
+      out.push(0x21, 0xF9, 4, (2 << 2) | (hasTrans ? 1 : 0)); w16(cs); out.push(hasTrans ? 255 : 0, 0);
+      out.push(0x2C); w16(0); w16(0); w16(width); w16(height); out.push(0x80 | 7);
+      for (let i = 0; i < 768; i++) out.push(palette[i]);
+      out.push(8);
+      const data = lzwEncode(idx, 8);
+      for (let i = 0; i < data.length; i += 255) {
+        const n = Math.min(255, data.length - i);
+        out.push(n);
+        for (let j = 0; j < n; j++) out.push(data[i + j]);
+      }
+      out.push(0);
+      if (onProgress) onProgress(f + 1, frames.length);
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    out.push(0x3B);
+    return Uint8Array.from(out);
+  }
+
+  return { decodeGif, adjustFrame, encodeGif };
+})();
+</script>
+
+<script id="ui">
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const drop = $('drop'), fileIn = $('file');
+
+  const DEFAULTS = { cycles: 1, offset: 0, sat: 100, bright: 100, contrast: 100, speed: 100 };
+  const DEFS = [
+    ['cycles', 'hue spins', -4, 4, 0.25, (v) => v + '×'],
+    ['offset', 'hue offset', 0, 360, 1, (v) => v + '°'],
+    ['sat', 'saturation', 0, 300, 1, (v) => v + '%'],
+    ['bright', 'brightness', 0, 200, 1, (v) => v + '%'],
+    ['contrast', 'contrast', 0, 200, 1, (v) => v + '%'],
+    ['speed', 'speed', 25, 400, 1, (v) => v + '%'],
+  ];
+  const P = { ...DEFAULTS, reverse: false };
+  const inputs = {};
+
+  DEFS.forEach(([key, label, min, max, step, fmt]) => {
+    const wrap = document.createElement('div'); wrap.className = 'ctl';
+    wrap.innerHTML = `<label>${label}<span></span></label><input type="range">`;
+    const inp = wrap.querySelector('input'), out = wrap.querySelector('span');
+    Object.assign(inp, { min, max, step, value: P[key] });
+    const upd = () => { P[key] = parseFloat(inp.value); out.textContent = fmt(P[key]); };
+    inp.addEventListener('input', () => { upd(); if (gif) draw(); });
+    inputs[key] = { inp, upd }; upd();
+    $('controls').appendChild(wrap);
+  });
+  $('controls').style.cssText = 'display:flex;flex-direction:column;gap:14px';
+  $('reverse').addEventListener('change', (e) => { P.reverse = e.target.checked; if (gif) draw(); });
+
+  let gif = null, name = 'animation', pos = 0, playing = true, last = 0, imgData = null, rafId = 0;
+
+  function order() {
+    const n = gif.frames.length;
+    return (p) => P.reverse ? n - 1 - p : p;
+  }
+
+  function params(p) {
+    const n = gif.frames.length;
+    return { angle: P.offset + P.cycles * 360 * p / n, sat: P.sat / 100, bright: P.bright / 100, contrast: P.contrast / 100 };
+  }
+
+  function draw() {
+    if (!gif) return;
+    const fr = gif.frames[order()(pos)];
+    GifCore.adjustFrame(fr.rgba, imgData.data, params(pos));
+    ctx.putImageData(imgData, 0, 0);
+    $('scrub').value = pos;
+    $('frameLbl').textContent = (pos + 1) + '/' + gif.frames.length;
+  }
+
+  function tick(t) {
+    rafId = requestAnimationFrame(tick);
+    if (!gif || !playing) { last = t; return; }
+    const delay = gif.frames[order()(pos)].delay / (P.speed / 100);
+    if (t - last >= delay) {
+      last = t;
+      pos = (pos + 1) % gif.frames.length;
+      draw();
+    }
+  }
+
+  function setStatus(s) { $('status').textContent = s; }
+
+  async function loadFile(file) {
+    if (!file) return;
+    setStatus('reading…');
+    try {
+      const buf = new Uint8Array(await file.arrayBuffer());
+      gif = GifCore.decodeGif(buf);
+    } catch (e) { setStatus('could not read gif: ' + e.message); return; }
+    name = file.name.replace(/\.gif$/i, '');
+    cv.width = gif.width; cv.height = gif.height;
+    imgData = ctx.createImageData(gif.width, gif.height);
+    drop.style.display = 'none'; cv.style.display = 'block';
+    $('transport').style.display = 'flex';
+    $('scrub').max = gif.frames.length - 1;
+    const total = gif.frames.reduce((s, f) => s + f.delay, 0);
+    $('info').textContent = `${gif.width}×${gif.height} · ${gif.frames.length} frames · ${(total / 1000).toFixed(2)}s · ${(file.size / 1024).toFixed(0)} KB original`;
+    $('export').disabled = false; $('reset').disabled = false;
+    pos = 0; playing = true; $('play').textContent = 'pause';
+    setStatus(''); draw();
+  }
+
+  $('play').addEventListener('click', () => { playing = !playing; $('play').textContent = playing ? 'pause' : 'play'; });
+  $('scrub').addEventListener('input', (e) => { playing = false; $('play').textContent = 'play'; pos = +e.target.value; draw(); });
+  $('reset').addEventListener('click', () => {
+    Object.keys(DEFAULTS).forEach((k) => { inputs[k].inp.value = DEFAULTS[k]; inputs[k].upd(); });
+    P.reverse = false; $('reverse').checked = false; if (gif) draw();
+  });
+  $('load').addEventListener('click', () => fileIn.click());
+  fileIn.addEventListener('change', () => loadFile(fileIn.files[0]));
+  drop.addEventListener('click', (e) => { /* label opens the input itself */ });
+
+  ['dragover', 'dragenter'].forEach((ev) => window.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((ev) => window.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+  window.addEventListener('drop', (e) => { const f = e.dataTransfer.files[0]; if (f) loadFile(f); });
+
+  $('export').addEventListener('click', async () => {
+    if (!gif) return;
+    const btn = $('export'); btn.disabled = true; playing = false; $('play').textContent = 'play';
+    try {
+      const n = gif.frames.length, ord = order(), speed = P.speed / 100;
+      const frames = [];
+      for (let p = 0; p < n; p++) {
+        const src = gif.frames[ord(p)];
+        const dst = new Uint8ClampedArray(src.rgba.length);
+        GifCore.adjustFrame(src.rgba, dst, params(p));
+        frames.push({ rgba: dst, delay: src.delay / speed });
+      }
+      const bytes = await GifCore.encodeGif({ width: gif.width, height: gif.height, loop: gif.loop, frames },
+        (i, t) => setStatus(`encoding ${i}/${t}…`));
+      const blob = new Blob([bytes], { type: 'image/gif' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = name + '-hue.gif';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      setStatus(`done · ${(blob.size / 1024).toFixed(0)} KB`);
+    } catch (e) { setStatus('export failed: ' + e.message); }
+    btn.disabled = false;
+  });
+
+  rafId = requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

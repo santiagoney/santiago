@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>goblincore universes</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Courier New',Courier,monospace;color:#1a1a1a;line-height:1.7;min-height:100vh;padding:2rem 1rem 6rem;background:#e9dcc3 center/cover no-repeat fixed;image-rendering:pixelated}
+#banner{width:100%;height:190px;display:block;margin:0 auto}
+header{text-align:center;margin-bottom:2.2rem}
+nav{margin-top:.6rem}
+nav a{color:yellow;text-decoration:none;font-size:1.2rem;margin:.25rem .35rem;letter-spacing:.05em;background:rgba(0,0,0,.5);padding:.5rem 1rem;border-radius:4px;display:inline-block;transition:color .3s,background .3s}
+nav a:hover{color:#000;background:rgba(255,255,255,.85)}
+.tag{font-size:1rem;color:#000;background:yellow;padding:.2rem .5rem;border-radius:4px;display:block;margin:1.4rem auto 0;font-weight:bold;width:fit-content}
+main{max-width:640px;margin:0 auto;background:linear-gradient(to bottom,rgba(255,255,255,.92),rgba(255,255,255,.74));padding:2rem;border-radius:8px;box-shadow:0 4px 8px rgba(0,0,0,.1)}
+.intro{border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.1);padding:2.2rem;text-align:center;font-size:1.1rem;letter-spacing:-.03em;margin-bottom:2.4rem;background:rgba(255,255,255,.55)}
+ul{list-style:none}
+li{font-size:1.25rem;margin-bottom:1.3rem;position:relative;padding-left:1.8rem}
+li::before{content:'→';position:absolute;left:0;color:#666}
+li a{color:#0000ee}li a:visited{color:#551a8b}
+li small{display:block;font-size:.95rem;color:#444;line-height:1.5;margin-top:.2rem}
+li em.m{font-style:normal;font-size:.8rem;font-weight:bold;padding:0 .4rem;border-radius:3px;margin-left:.4rem;vertical-align:2px}
+footer{text-align:center;margin-top:3rem;padding-top:1.6rem;border-top:1px solid #ddd;color:#777;font-size:.95rem}
+footer a{color:#555}
+/* windows */
+.win{display:block;text-decoration:none;color:inherit;border-radius:10px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.18);opacity:.94;background:#fff;transition:transform .25s,opacity .25s}
+.win:hover{opacity:1;transform:translateY(-3px) rotate(-.4deg)}
+.win .bar{display:flex;align-items:center;gap:10px;background:#111;color:#fff;padding:9px 12px;font:bold 15px/1.2 Arial,Helvetica,sans-serif}
+.win .bar i{width:30px;height:30px;border-radius:50%;flex:none;background:center/cover}
+.win .bar span{display:block;font-weight:normal;font-size:12px;color:#bbb}
+.win .pic{position:relative;aspect-ratio:1;background:#000}
+.win .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:auto;transition:opacity .5s}
+.win .lbl{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:2px 16px;font-weight:bold;border-radius:4px;font-size:1.1rem;letter-spacing:.04em;box-shadow:0 1px 4px rgba(0,0,0,.2);white-space:nowrap}
+.y{background:#ffe600;color:#000}.mg{background:magenta;color:#fff}.cy{background:#00bfff;color:#fff}.dk{background:#222;color:#fff}.or{background:#ff5a00;color:#fff}
+.side{position:fixed;top:24px;width:300px;display:flex;flex-direction:column;gap:22px;z-index:10}
+.side.l{left:24px}.side.r{right:24px}
+#rand{position:fixed;left:18px;bottom:18px;padding:12px 30px;background:#00bfff;color:#fff;font:bold 1.1rem 'Courier New',monospace;letter-spacing:.04em;border:0;border-radius:6px;cursor:pointer;z-index:20;box-shadow:0 2px 12px rgba(0,0,0,.13)}
+@media(max-width:1320px){body{display:flex;flex-direction:column}header{order:1}.side.l{order:2}.side.r{order:3}main{order:4;width:100%}.side{position:static;width:auto;max-width:640px;margin:0 auto 22px;display:grid;grid-template-columns:1fr 1fr;gap:18px}.side.r{margin-bottom:2rem}}
+@media(max-width:600px){body{padding:.75rem .5rem 2rem;display:flex;flex-direction:column}header{order:1}.side.l{order:2}.side.r{order:3}main{order:4;width:100%}#rand{position:static;order:5;margin:1.5rem auto 0;display:block}#banner{height:120px}nav a{display:block;max-width:280px;margin:.4rem auto;border-radius:2em;background:#222}.side{grid-template-columns:1fr}main{padding:1rem .75rem}.intro{padding:1.4rem 1rem;font-size:1rem}li{font-size:1.05rem}#rand{padding:10px 22px;font-size:1rem}body{background-attachment:scroll}}
+</style></head><body>
+<div class="side l" id="L"></div><div class="side r" id="Rt"></div>
+<header><canvas id="banner"></canvas>
+<nav><a href="day.html">day</a><a href="night.html">night</a><a href="nap.html"><em>nap</em></a><a href="says.html">says</a><a href="smelter.html">smelter</a></nav>
+<span class="tag">five universes</span></header>
+<main>
+<div class="intro">one project, five universes. the same beginning, taken five different ways: pixels, thread, paper, a voice, and molten colour. each one runs in the browser and never plays the same way twice.</div>
+<div id="C" style="max-width:340px;margin:0 auto 2.4rem"></div><ul id="list"></ul>
+<footer><p>santiago 2026</p><p><a href="https://superrare.com/ttiimmee" target="_blank">SuperRare</a> | <a href="https://objkt.com/@ttiimmee" target="_blank">objkt</a> | <a href="https://twitter.com/ttiimmees" target="_blank">X</a></p></footer>
+</main>
+<button id="rand">random universe</button>
+<script>
+const U=[
+ {k:'day',name:'goblin day',sub:'pixels · morning to night',lbl:'day',cls:'y',side:'L',n:41,
+  txt:'the hand-pixel field, its creatures, the cube and the sculptures, all inside one film. 37 crossings, every cut different.',note:'takes ~30s to prepare a film'},
+ {k:'night',name:'goblin night',sub:'thread · dusk to dawn',lbl:'night',cls:'mg',side:'L',n:20,
+  txt:'the pixels were threads. woven cloth, moth holes, a yarn ball read through by a scanner, a film where the loom jams.'},
+ {k:'nap',name:'goblin nap',sub:'paper · one afternoon nap',lbl:'nap',cls:'cy',side:'Rt',n:18,
+  txt:'the pixels were cut paper. letters that fold open, pop-up books, cut-out creatures, a film where the printer jams.'},
+ {k:'says',name:'goblin says',sub:'language · a radio that never ends',lbl:'says',cls:'dk',side:'Rt',n:14,
+  txt:'the root was a sentence, not a drawing. words become places, sentences become routes, a town gets a radio.',note:'turn the sound on'},
+ {k:'smelter',name:'smelter',sub:'heat · cold to cold',lbl:'smelter',cls:'or',side:'C',n:45,
+  txt:'no creatures, no words. only material: his palettes heated, poured, cast, cracked and crystallised. the day becomes a heat curve.'}];
+const rnd=n=>Math.floor(Math.random()*n),src=(u,i)=>`img/${u.k}/${i}.jpg`;
+for(const u of U){const a=document.createElement('a');a.className='win';a.href=u.k+'.html';const f0=rnd(u.n);
+ a.innerHTML=`<div class="bar"><i style="background-image:url(${src(u,rnd(u.n))})"></i><div>${u.name}<span>${u.sub}</span></div></div><div class="pic"><img src="${src(u,f0)}" alt="${u.name}"><img src="${src(u,f0)}" alt="" style="opacity:0"><b class="lbl ${u.cls}">${u.lbl}</b></div>`;
+ document.getElementById(u.side).appendChild(a);
+ const [i1,i2]=a.querySelectorAll('img');let top=0,last=f0;setInterval(()=>{let j;do j=rnd(u.n);while(j===last&&u.n>1);last=j;const nxt=top?i1:i2,cur=top?i2:i1;nxt.onload=()=>{nxt.style.opacity=1;cur.style.opacity=0;top=1-top};nxt.src=src(u,j)},1700+rnd(900));
+ const li=document.createElement('li');li.innerHTML=`<a href="${u.k}.html">${u.name}</a><em class="m ${u.cls}">${u.sub.split(' · ')[0]}</em><small>${u.txt}${u.note?` <b>(${u.note})</b>`:''}</small>`;document.getElementById('list').appendChild(li)}
+document.getElementById('rand').onclick=()=>location.href=U[rnd(U.length)].k+'.html';
+{const u=U[rnd(U.length)];document.body.style.backgroundImage=`url(${src(u,rnd(u.n))})`}
+/* banner: his squared letters, three colours on top of each other, waving (multiply) */
+const cv=document.getElementById('banner'),g=cv.getContext('2d');let t=0;
+function fit(){const w=cv.clientWidth,h=cv.clientHeight,d=devicePixelRatio||1;cv.width=w*d;cv.height=h*d;g.setTransform(d,0,0,d,0,0)}addEventListener('resize',fit);fit();
+const LET='GOBLINCORE';
+function letter(ch,s){const k=s*.4;g.beginPath();switch(ch){
+ case'G':g.moveTo(k,-k);g.lineTo(-k,-k);g.lineTo(-k,k);g.lineTo(k,k);g.lineTo(k,0);g.lineTo(0,0);break;
+ case'O':g.roundRect?g.roundRect(-k,-k,2*k,2*k,6):g.rect(-k,-k,2*k,2*k);break;
+ case'B':g.moveTo(-k,-k);g.lineTo(-k,k);g.lineTo(k,k);g.lineTo(k,0);g.lineTo(-k,0);g.moveTo(-k,-k);g.lineTo(k*.6,-k);g.lineTo(k*.6,0);break;
+ case'L':g.moveTo(-k,-k);g.lineTo(-k,k);g.lineTo(k,k);break;
+ case'I':g.moveTo(0,-k);g.lineTo(0,k);break;
+ case'N':g.moveTo(-k,k);g.lineTo(-k,-k);g.lineTo(k,k);g.lineTo(k,-k);break;
+ case'C':g.moveTo(k,-k);g.lineTo(-k,-k);g.lineTo(-k,k);g.lineTo(k,k);break;
+ case'R':g.moveTo(-k,k);g.lineTo(-k,-k);g.lineTo(k,-k);g.lineTo(k,0);g.lineTo(-k,0);g.lineTo(k,k);break;
+ case'E':g.moveTo(k,-k);g.lineTo(-k,-k);g.lineTo(-k,k);g.lineTo(k,k);g.moveTo(-k,0);g.lineTo(k*.5,0);break}g.stroke()}
+function draw(){const w=cv.clientWidth,h=cv.clientHeight,mob=w<600,aw=innerWidth>1320?w-2*360:w*.94,sc=Math.min(1,aw/(LET.length*114-50)),size=Math.max(18,64*sc),gap=Math.max(9,50*sc),tot=LET.length*(size+gap)-gap,x0=(w-tot)/2+size/2,y0=h*.55,amp=mob?10:20;
+ g.clearRect(0,0,w,h);g.globalCompositeOperation='multiply';g.lineJoin='miter';g.lineCap='square';
+ [[0,100,255,2],[255,0,0,1],[255,255,0,0]].forEach(([r,gg,b,o])=>{for(let i=0;i<LET.length;i++){const x=x0+i*(size+gap),y=y0+Math.sin(t+i*.3+o)*amp;g.save();g.translate(x,y);g.strokeStyle=`rgb(${r},${gg},${b})`;g.lineWidth=Math.max(3.5,12*sc)+2*Math.sin(t+x*.01);letter(LET[i],size);g.restore()}});
+ g.globalCompositeOperation='source-over';t+=.02;requestAnimationFrame(draw)}draw();
+</script></body></html>

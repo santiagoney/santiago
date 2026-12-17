@@ -1,0 +1,48 @@
+// Every tool "all" samples from (left out: mirror and rain frame — they need a camera or a video to show anything). file = name inside ./tools/ (copied there by build.sh).
+// wait = ms to let the tool draw before the still is taken.
+// kick = optional JS run inside the tool before waiting (e.g. press its random button).
+// role: ground = flat field worlds (open/close the film), film = tools that play a film, object = 3D things,
+// image = picture tools, blank = empty until you draw (never cast in films).
+window.ALL_TOOLS = [
+  // ── made together ──
+  {id:'ever',        name:'ever',             file:'ever.html',            src:'sketches/ever/ever.html', wait:5000, role:'ground'},
+  {id:'brushauto',   name:'brushlab auto',    file:'brushlab-auto.html',   src:'sketches/brushlab-auto/brushlab-auto.html', wait:4000, role:'ground', star:1},
+  {id:'brushlab',    name:'brushlab',         file:'brushlab.html',        src:'sketches/brushlab.html', wait:4500, role:'ground'},
+  {id:'goblinfield', name:'goblinfield',      file:'goblinfield.html',     src:'sketches/goblinfield.html', wait:3500, role:'ground'},
+  {id:'goblinmint',  name:'goblinfield mint', file:'goblinmint.html',      src:'sketches/goblinmint.html', wait:3500, role:'image'},
+  {id:'goblinscore', name:'goblinscore',      file:'goblinscore.html',     src:'sketches/goblinscore.html', wait:3500, role:'ground'},
+  {id:'goblinmorph', name:'goblinmorph',      file:'goblinmorph.html',     src:'sketches/goblinmorph.html', wait:5000, role:'object'},
+  {id:'goblinsculpt',name:'goblinsculpt',     file:'goblinsculpt.html',    src:'sketches/goblinsculpt.html', wait:5000, role:'object'},
+  {id:'goblincube',  name:'goblincube',       file:'goblincube.html',      src:'sketches/goblincube/goblincube.html', wait:5000, role:'object'},
+  {id:'shapes',      name:'goblin shapes',    file:'goblin-shapes.html',   src:'sketches/goblin-shapes/goblin-shapes_generator.html', wait:4000, role:'object'},
+  {id:'head',        name:'head',             file:'head.html',            src:'sketches/head/head.html', wait:4000, role:'object'},
+  {id:'tim',         name:'tim',              file:'tim.html',             src:'sketches/tim/tim.html', wait:4000, role:'image'},
+  {id:'tim28',       name:'tim (latest)',     file:'tim28.html',           src:'sketches/tim/tim28.html', wait:6000, play:'#s_play', role:'film'},
+  {id:'timii',       name:'tim II',           file:'timii.html',           src:'sketches/timii/timii.html', wait:6000, play:'#play', role:'film'},
+  {id:'tim3',        name:'tim 3',            file:'tim3.html',            src:'sketches/tim3/tim3.html', wait:6000, play:'#play', role:'film'},
+  {id:'timmusic',    name:'tim music',        file:'timmusic.html',        src:'sketches/tim/timmusic.html', wait:4000, role:'image'},
+  {id:'candombe',    name:'goblin candombe',  file:'goblin-candombe.html', src:'sketches/goblin-candombe/goblin-candombe.html', wait:4000, role:'image'},
+  {id:'day',         name:'goblin day',       file:'goblin-day.html',      src:'sketches/goblin-universes-site/day.html', wait:12000, play:'#bPlay', role:'film'},
+  {id:'nap',         name:'goblin nap',       file:'goblin-nap.html',      src:'sketches/goblin-universes-site/nap.html', wait:6000, role:'film'},
+  {id:'night',       name:'goblin night',     file:'goblin-night.html',    src:'sketches/goblin-universes-site/night.html', wait:6000, role:'film'},
+  {id:'says',        name:'goblin says',      file:'goblin-says.html',     src:'sketches/goblin-universes-site/says.html', wait:6000, role:'film'},
+  {id:'smelter',     name:'smelter',          file:'smelter.html',         src:'sketches/goblin-universes-site/smelter.html', wait:6000, play:'#bPlay', role:'film'},
+  // ── santiago's own tools ──
+  {id:'fieldgen5',   name:'fieldgen5',        file:'fieldgen5.html',       src:'docs/llm-wiki/raw/tools/fieldgen5.html', wait:4000, own:1, role:'ground'},
+  {id:'fieldgen',    name:'fieldgen',         file:'fieldgen.html',        src:'docs/llm-wiki/raw/tools/fieldgen.html', wait:4000, own:1, role:'ground'},
+  {id:'field',       name:'field',            file:'field.html',           src:'docs/llm-wiki/raw/tools/santiagoney-xyz/field.html', wait:4000, own:1, role:'ground'},
+  {id:'vecta',       name:'vecta pro 2.8',    file:'vecta-pro.html',       src:'docs/llm-wiki/raw/tools/santiagoney-xyz/vecta-pro-2_8.html', wait:4000, own:1, role:'blank'},
+  {id:'vecta1',      name:'vecta v1',         file:'vecta-v1.html',        src:'docs/llm-wiki/raw/tools/santiagoney-xyz/vecta-v1.html', wait:4000, own:1, role:'blank'},
+  {id:'badtool',     name:'bad tool',         file:'badtool.html',         src:'docs/llm-wiki/raw/tools/santiagoney-xyz/badtool.html', wait:4000, own:1, role:'ground'},
+  {id:'retrato',     name:'retrato',          file:'retrato.html',         src:'docs/llm-wiki/raw/tools/retrato-v39.html', wait:5000, own:1, role:'blank'},
+  {id:'creatureforge',name:'creatureforge',   file:'creatureforge.html',   src:'docs/llm-wiki/raw/tools/creatureforge37.html', wait:7000, own:1, role:'film'},
+  {id:'corte',       name:'corte',            file:'corte.html',           src:'docs/llm-wiki/raw/tools/corte_v2.html', wait:4000, own:1, role:'blank'},
+  {id:'fieldcorte',  name:'field × corte',    file:'field-corte.html',     src:'docs/llm-wiki/raw/tools/field-corte-web5.html', wait:4000, own:1, role:'blank'},
+  {id:'collage',     name:'organic collage',  file:'organic-collage.html', src:'docs/llm-wiki/raw/tools/organic_collage_v3_10k.html', wait:4000, own:1, role:'ground'},
+  {id:'portrait',    name:'collage portrait', file:'collage-portrait.html',src:'docs/llm-wiki/raw/tools/organic_collage_portrait_v4.html', wait:4000, own:1, role:'blank'},
+  {id:'recorte',     name:'recorte',          file:'recorte.html',         src:'docs/llm-wiki/raw/tools/recorte.html', wait:4000, own:1, role:'blank'},
+  {id:'pelagic',     name:'pelagic',          file:'pelagic.html',         src:'docs/llm-wiki/raw/tools/pelagic_generator.html', wait:4000, own:1, role:'ground'},
+  {id:'subfield',    name:'subfield world',   file:'subfield.html',        src:'docs/llm-wiki/raw/tools/subfield-world3.html', wait:7000, own:1, role:'film'},
+  {id:'ambonito',    name:'ambonito',         file:'ambonito.html',        src:'docs/llm-wiki/raw/tools/ambonito-moods.html', wait:4000, own:1, role:'ground'},
+  {id:'blobfolk',    name:'blobfolk 2',       file:'blobfolk.html',        src:'docs/llm-wiki/raw/tools/blobfolk2.html', wait:4000, own:1, role:'ground'},
+];

@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>goblincore universes · the map</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#e9dcc3;font-family:'Courier New',Courier,monospace;color:#1a1a1a;padding:28px 0 60px}
+h1{text-align:center;font-size:30px;letter-spacing:.12em}
+.sub{text-align:center;font-size:14px;color:#555;margin:6px 0 18px}
+#wrap{overflow-x:auto}
+svg{display:block;margin:0 auto}
+.t{font:bold 13px 'Courier New',monospace}.d{font:11px 'Courier New',monospace;fill:#444}
+.num{font:bold 12px 'Courier New',monospace;fill:#888}
+.hd{font:bold 18px 'Courier New',monospace;stroke:none!important}
+.hs{font:12px 'Courier New',monospace;fill:#555}
+text{paint-order:stroke;stroke:#e9dcc3;stroke-width:5px;stroke-linejoin:round}
+.legend{text-align:center;font-size:13px;color:#555;margin-top:10px}
+</style></head><body>
+<h1>GOBLINCORE · THE MAP</h1>
+<div class="sub">five universes from one beginning · read top to bottom · a step on one line has its twin on the others</div>
+<div id="wrap"><svg id="m"></svg></div>
+<div class="legend">day · night · nap walk the same 18 steps · says forks off at the root (a sentence, not a drawing) · smelter forks off at the palettes (only material)</div>
+<script>
+const D={"steps": [{"day": ["the hand", "we drew pixel fields by hand"], "night": ["the hand", "here the hand stitched them: cross-stitch on linen, square by square"], "nap": ["the hand", "torn paper collage by hand: few big pieces, rough edges, white fibre\u2026"]}, {"day": ["the hand teaches the machine", "fieldgen placed pixels from a seed"], "night": ["the hand teaches the machine", "stitchgen places stitches from a seed: crosses, half crosses and\u2026"], "nap": ["the hand teaches the machine", "cutgen: seeded scissor cuts and strips, the way recorte cut his\u2026"]}, {"day": ["the memory", "122 palettes taken from his works"], "night": ["the memory", "the same 122 palettes, wound as skeins of thread and laid out from\u2026"], "nap": ["the memory", "the palettes as a swatch fan of coloured paper, from light to dark"]}, {"day": ["goblinfield is born", "a seed became a pixel field"], "night": ["goblinweave is born", "a seed becomes a woven cloth: every patch its own weave (plain,\u2026"], "nap": ["goblinpaper is born", "goblinpaper: a seed becomes layers of torn, cut and punched paper\u2026"]}, {"day": ["the field opens inward", "zoomed in: one square became a new image"], "night": ["the cloth opens outward", "zooms out: the cloth turns out to be one patch of a quilt sewn from\u2026"], "nap": ["the field opens", "it opens like a letter: four flaps fold back and there is another\u2026"]}, {"day": ["the field boils", "boil and deepen re-detailed the same image"], "night": ["the cloth is woven", "the loom: the image is woven row by row while you watch"], "nap": ["the field breathes", "the wind lifts the layers off one by one, down to the bottom sheet"]}, {"day": ["the field gets depth", "the ground became a cube you could slice"], "night": ["the cloth rolls", "the ground becomes a roll of cloth that rolls up and spreads out again"], "nap": ["the field gets depth", "a pop-up book: the page opens and the field stands up in cards"]}, {"day": ["something lives in it", "creatures surfaced as masks in the field"], "night": ["something eats it", "moths eat holes shaped like creatures, and something looks back from\u2026"], "nap": ["something lives in it", "a knife cuts creatures out of a dark sheet; light comes through the\u2026"]}, {"day": ["the creature stands up", "the tapestry morphed into a 3D creature"], "night": ["the cloth stands up", "the cloth is draped and folded until it stands up as a creature"], "nap": ["the creature stands up", "origami: a square sheet folds itself down into the creature"]}, {"day": ["it becomes matter", "the creature turned to stone (sculptures)"], "night": ["the cloth becomes yarn", "everything is wound into a ball of yarn, then a scanner reads through\u2026"], "nap": ["it becomes matter", "the ream: every sheet stacked into a block, and the scanner reads\u2026"]}, {"day": ["the field grows up", "complexity, nested patches, bigger, no symmetry"], "night": ["the cloth grows up", "finer threads, nested patches, more loose threads, still no symmetry"], "nap": ["the field grows up", "more layers, smaller cuts, more curls, no symmetry"]}, {"day": ["a detour into marks", "goblinscore: marks, drips, collage (parked)"], "night": ["a detour into embroidery", "lines stitched into the cloth by hand, letter by letter (also parked)"], "nap": ["a detour into writing", "ransom letters: each letter cut from a different paper and font\u2026"]}, {"day": ["back to the field", "goblinfield only: dense, overgrown, pale worms"], "night": ["back to the cloth", "dense overgrown cloth, thick pale loose threads, full warm colours"], "nap": ["back to the field", "dense layered paper with thick pale paper curls"]}, {"day": ["the tools", "brushlab estampas: anidado, goteo, ladrillo"], "night": ["the stitches", "stitch brushes: satin blocks, french knot clusters, couched threads"], "nap": ["the tools", "paper tools: quilled coils, teardrop flowers, scrolls, punched\u2026"]}, {"day": ["everything becomes a day", "goblin day, morning to night"], "night": ["everything becomes a night", "goblin night, dusk to dawn: every part in one film, lines in an\u2026"], "nap": ["everything becomes a nap", "goblin nap: one afternoon nap, from lying down to waking up with the\u2026"]}, {"day": ["the accident", "a render glitch, frozen: clean / half / glitched"], "night": ["the accident", "the loom jams: snapped threads, shifted rows, runs. each cut is\u2026"], "nap": ["the accident", "the printer jams: colours print off register, ink smears, missing\u2026"]}, {"day": ["the day comes apart", "each cut in its own order; angel, car, bottle, 0\u20138 eyes"], "night": ["the night comes apart", "each cut in its own order, scenes revisited; holes shaped like\u2026"], "nap": ["the nap comes apart", "each cut in its own order; stencils and puppets of angels, cars,\u2026"]}, {"day": ["the parts cross", "37 crossings, 5\u201310 per cut"], "night": ["the parts cross", "the parts cross: moths eat the roll, the loom weaves the yarn, a\u2026"], "nap": ["the parts cross", "the parts cross: stencil holes cut into anything, letters glued on,\u2026"]}], "says": [["the voice", "the fork at the very root. in goblin day the first thing was a\u2026"], ["the grammar", "a machine for sentences in his voice: an errand, a small drift, then\u2026"], ["words get bodies", "every noun gets a drawn body. the sentence can now be read as\u2026"], ["words get places", "every noun becomes a place and the sentence becomes a route between\u2026"], ["the walk", "a small walker follows the route while the sentence is said."], ["someone answers", "a second voice answers from across the map. two voices, never\u2026"], ["the town", "ten sentences on one map. places shared by sentences become\u2026"], ["the newspaper", "the town's day, printed: headline, map, weather, lost and found,\u2026"], ["the accident", "the accident here is mishearing: bread becomes bed, car becomes star,\u2026"], ["the radio", "where it ends: a radio station that never repeats. each frequency is\u2026"]], "smelter": [["melt", "colour softens"], ["crucible", "held in the pot"], ["pour", "poured out"], ["cast", "set in moulds"], ["crust", "a skin forms"], ["crystal", "it crystallises"], ["bands", "layers of heat"], ["sparks", "sparks fly"]]};
+const NS='http://www.w3.org/2000/svg',svg=document.getElementById('m');
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e;};
+const txt=(x,y,s,c,anchor,fill)=>{const e=el('text',{x,y,class:c,'text-anchor':anchor||'start'});if(fill)e.setAttribute('fill',fill);e.textContent=s;return e;};
+const COL={day:'#e0c600',night:'magenta',nap:'#00bfff',says:'#222',smelter:'#ff5a00'};
+const X={day:170,night:520,nap:870,says:1260,smelter:1620},TOP=170,ROW=74,W=1960,H=TOP+18*ROW+90;
+svg.setAttribute('width',W);svg.setAttribute('height',H);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+// headers
+[['day','goblin day','pixels · morning to night'],['night','goblin night','thread · dusk to dawn'],['nap','goblin nap','paper · one afternoon nap'],['says','goblin says','language · a radio'],['smelter','smelter','heat · cold to cold']].forEach(([k,n,s])=>{
+  el('rect',{x:X[k]-80,y:22,width:160,height:30,rx:5,fill:COL[k]});txt(X[k],43,n,'hd','middle',k==='day'?'#000':'#fff');txt(X[k],72,s,'hs','middle');});
+// the root
+el('circle',{cx:X.night,cy:118,r:13,fill:'#1a1a1a'});txt(X.night,98,'the beginning: his hand-drawn pixel fields and his own words','t','middle');
+const yOf=i=>TOP+20+i*ROW;
+// main trunks
+['day','night','nap'].forEach(k=>{el('path',{d:`M${X.night},118 C${X.night},140 ${X[k]},${yOf(0)-50} ${X[k]},${yOf(0)}`,stroke:COL[k],'stroke-width':9,fill:'none','stroke-linecap':'round'});
+  el('line',{x1:X[k],y1:yOf(0),x2:X[k],y2:yOf(17),stroke:COL[k],'stroke-width':9,'stroke-linecap':'round'});});
+// says: forks at the root
+const sy=i=>yOf(0)+i*ROW*1.55;
+el('path',{d:`M${X.night},118 C${X.night+200},96 ${X.says},${sy(0)-70} ${X.says},${sy(0)}`,stroke:COL.says,'stroke-width':9,fill:'none','stroke-dasharray':'2 14','stroke-linecap':'round'});
+el('line',{x1:X.says,y1:sy(0),x2:X.says,y2:sy(9),stroke:COL.says,'stroke-width':9,'stroke-linecap':'round'});
+// smelter: forks at step 2 (the palettes), runs as a heat curve
+const smy=i=>yOf(2)+70+i*ROW*1.85;
+el('path',{d:`M${X.nap},${yOf(2)} L${X.nap},${yOf(2)+37} L${X.smelter-120},${yOf(2)+37} C${X.smelter-30},${yOf(2)+37} ${X.smelter},${yOf(2)+45} ${X.smelter},${smy(0)}`,stroke:COL.smelter,'stroke-width':9,fill:'none','stroke-dasharray':'2 14','stroke-linecap':'round'});
+{let d=`M${X.smelter},${smy(0)}`;for(let i=1;i<8;i++)d+=` C${X.smelter+(i%2?60:-60)},${smy(i-1)+ROW*.6} ${X.smelter+(i%2?60:-60)},${smy(i)-ROW*.6} ${X.smelter},${smy(i)}`;el('path',{d,stroke:COL.smelter,'stroke-width':9,fill:'none','stroke-linecap':'round'});}
+// rungs between twins
+for(let i=0;i<18;i++){const y=yOf(i);el('line',{x1:X.day,y1:y,x2:X.nap,y2:y,stroke:'#000','stroke-opacity':.13,'stroke-width':2,'stroke-dasharray':'4 6'});txt(28,y+4,String(i).padStart(2,'0'),'num');}
+// stations
+const special={2:'the palettes',14:'the film',15:'the accident',17:'the parts cross'};
+D.steps.forEach((s,i)=>{const y=yOf(i);['day','night','nap'].forEach(k=>{const [t,d]=s[k],big=i===14;
+  el('circle',{cx:X[k],cy:y,r:big?14:9,fill:'#fff',stroke:big?'#000':COL[k],'stroke-width':big?5:4});
+  txt(X[k]+20,y-3,t,'t');const dd=d.length>46?d.slice(0,46).replace(/\s+\S*$/,'')+'…':d;txt(X[k]+20,y+13,dd,'d');});});
+D.says.forEach(([t,d],i)=>{const y=sy(i);el('circle',{cx:X.says,cy:y,r:i===9?14:9,fill:'#fff',stroke:'#222','stroke-width':i===9?5:4});txt(X.says+20,y-3,t,'t');const dd=d.length>46?d.slice(0,46).replace(/\s+\S*$/,'')+'…':d;txt(X.says+20,y+13,dd,'d');});
+D.smelter.forEach(([t,d],i)=>{const y=smy(i);el('circle',{cx:X.smelter,cy:y,r:9,fill:'#fff',stroke:COL.smelter,'stroke-width':4});txt(X.smelter+20,y-3,t,'t');txt(X.smelter+20,y+13,d,'d');});
+// labels on forks
+txt(X.says+20,sy(0)-34,'fork: a sentence, said out loud','d');
+txt(X.smelter+20,smy(0)-34,'fork: only the palettes, heated','d');
+// ends
+txt(X.day,yOf(17)+52,'→ a film: 5–10 crossings per cut','t','middle');txt(X.night,yOf(17)+52,'→ a film: the loom jams','t','middle');txt(X.nap,yOf(17)+52,'→ a film: the printer jams','t','middle');
+txt(X.says,sy(9)+40,'→ a radio that never repeats','t','middle');txt(X.smelter,smy(7)+40,'→ a film, cold to cold','t','middle');
+</script></body></html>

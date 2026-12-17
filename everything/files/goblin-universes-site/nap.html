@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>goblin nap · the third universe</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#16110c;color:#efe3c6;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace}
+#wrap{display:flex;min-height:100vh}
+#rail{width:340px;flex:none;border-right:1px dashed #4a3a28;padding:14px 10px;overflow:auto;max-height:100vh}
+#rail h1{font-size:15px;margin:0 0 4px;letter-spacing:.04em}#rail .sub{color:#a8977a;font-size:12px;margin-bottom:12px}
+.st{padding:7px 8px;border-radius:6px;cursor:pointer;margin-bottom:2px}.st:hover{background:#261d14}.st.on{background:#3a2c1c}
+.st b{display:block;font-size:13px}.st span{color:#a8977a;font-size:11px}
+#main{flex:1;display:flex;flex-direction:column;align-items:center;padding:16px;gap:10px}
+#cv{width:min(80vh,92vw,760px);height:auto;aspect-ratio:1;background:#000;box-shadow:0 0 0 1px #3a2c1c}
+#cap{max-width:760px;width:100%}#cap h2{font-size:16px;margin:0 0 4px}#cap .we{color:#a8977a}#cap .here{color:#ffd27a}
+#bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button,input{background:#261d14;color:#efe3c6;border:1px solid #5a4630;border-radius:5px;padding:6px 10px;font:inherit;cursor:pointer}
+input{width:90px;cursor:text}button:hover{background:#3a2c1c}
+#shots{max-width:760px;width:100%;font-size:12px;color:#c8b48e;white-space:pre-wrap}
+@media(max-width:800px){#wrap{flex-direction:column}#rail{width:auto;max-height:none;border-right:0;border-bottom:1px dashed #4a3a28}}
+</style></head><body>
+<div id="wrap"><div id="rail"><h1>goblin nap</h1><div class="sub">the third universe. the same 18 steps again: here the pixels were cut paper, and the day was one afternoon nap.</div><div id="list"></div></div>
+<div id="main"><canvas id="cv" width="720" height="720"></canvas>
+<div id="bar"><button id="newseed">new seed</button><span id="filmctl" style="display:none"><input id="cut" type="number" min="1" value="1"> <button id="newcut">new cut</button> <button id="play">pause</button> <button id="restart">restart</button> <button id="rec">record video</button> <button id="fs">full screen</button></span><span id="info" style="color:#a8977a"></span></div>
+<div id="cap"></div><div id="shots"></div></div></div>
+<script>
+const PALS=[{"n":"state of goblincore just in this planet","c":["#030206","#c7140f","#785d57","#d4d04b","#4a202e","#f5f1ba","#ae9f48","#f0f144","#110f1f"]},{"n":"a short introduction to nap induced art","c":["#8a0009","#d5d3bc","#72d44e","#c18854","#260b4d","#5c7c4d","#36374f","#1d0054","#a90d1f"]},{"n":"vapor coming from the entertainment industry sha","c":["#ff0000","#000000","#d84220","#919b80","#0003ac","#69e864","#bb0225","#4e3b49","#26044b"]},{"n":"fire pit in my soul bring two forks I want to da","c":["#000000","#da0148","#e4e1a5","#65f539","#a9a568","#7b5c55","#61093e","#040414","#070000"]},{"n":"goblincore lifestyle reflected in the sun and in","c":["#691218","#cd6b1f","#cfb878","#190000","#6a604e","#c6120d","#251c2f","#cda268","#190026"]},{"n":"screenshot of this stage of the NFT civilization","c":["#ef0423","#270000","#d6ee9b","#93da57","#20084f","#9d753e","#0d0000","#690b2a","#74245f"]},{"n":"unreal words","c":["#631420","#170317","#385c32","#a55f52","#1c1d1d","#54ae49","#c29b6e","#921427","#d2e082"]},{"n":"find me here","c":["#68010b","#23044e","#da0107","#f9fe77","#0d021b","#aec968","#000073","#b24132","#2d2338"]},{"n":"hologram card to bullish town","c":["#000000","#e2e4bd","#ff0000","#c8c42c","#93005c","#fe0000","#180018","#924f24","#000003"]},{"n":"fields of the goblincore","c":["#030000","#6d164f","#dd7154","#67634a","#e10d2c","#a5c371","#fde290","#fcb36a","#161723"]},{"n":"third day hiding from everyone please remember m","c":["#010100","#fa020d","#090346","#513853","#fafe71","#570735","#88cd4c","#df5d2e","#f7ba2c"]},{"n":"life of a sound never again did the iron and bub","c":["#1d081b","#7e445d","#2e3858","#c34435","#586f5b","#d3b082","#b6754f","#7abe64","#9c1842"]},{"n":"as I hid I started telling my story to the rocks","c":["#82181f","#7bb45b","#b8722b","#c21d25","#2c0317","#4d655f","#321a3e","#2d3b68","#d5a23b"]},{"n":"no one can tell you what squirrelcore was","c":["#e91211","#e98234","#afc872","#900e39","#010028","#767973","#241541","#f8e945","#3f002f"]},{"n":"from the lake your shadow looks like an arrangem","c":["#e8d460","#ea6a0d","#020000","#9d0c1d","#1e005c","#8ddc33","#fa0c0d","#5e5858","#690826"]},{"n":"lights float in front of me as a seriously influ","c":["#cf5a40","#bd1a24","#651a39","#bf9352","#10001c","#73534c","#e3db8b","#242541","#190d2f"]},{"n":"clay and wire park in the middle of the table as","c":["#000000","#ac0709","#ffeb88","#496844","#4d0b10","#a6c456","#d76e4d","#060000","#010060"]},{"n":"this is the secret story of a pair of shoes that","c":["#f0dd75","#c27130","#100113","#6e4d32","#451320","#1b1645","#acc759","#d00410","#781816"]},{"n":"magic beans for dumb legends","c":["#575c5d","#170120","#6f1823","#b9633b","#c9cb7e","#21203a","#cd9853","#6dad58","#c30116"]},{"n":"only seven times final: a goblincore love story","c":["#6d1a23","#190124","#595f5c","#be151d","#24223b","#cdd085","#98664a","#ca9d5f","#d26636"]},{"n":"song to wake up in the middle of the night for s","c":["#0d0127","#7a1820","#e01118","#182657","#406b57","#b37638","#5fc334","#eebb66","#f0f17e"]},{"n":"several different humans engaged in an outdoor a","c":["#0e0012","#881217","#d80d07","#e17d53","#816d46","#312e4e","#95cf6c","#f2bb6b","#f6e97a"]},{"n":"afternoon standing at the hotel and half hotel c","c":["#0b0000","#dd6928","#602330","#afaea6","#ce1f15","#78666e","#e8ddaa","#e4b054","#201634"]},{"n":"time and repetition and clouds","c":["#090200","#504d60","#c85728","#5c0813","#940808","#0e0b4a","#fce52b","#d4d06e","#c29752"]},{"n":"music from above","c":["#14001a","#60222d","#c0c3aa","#a97e4c","#b6233c","#527846","#22192b","#28e963","#69b65f"]},{"n":"this very night I will rest was my promise","c":["#120a21","#b10728","#1e3d42","#237e4c","#9f8158","#a23e4a","#3fb570","#ccb858","#2fe687"]},{"n":"all I could say was that","c":["#55676b","#c9b18e","#0d0117","#d46f29","#662221","#d21a16","#2c2d59","#90744a","#bd9663"]},{"n":"some thoughts this week","c":["#000000","#b60000","#1d2a46","#ced099","#603b26","#697063","#000102","#c40000","#5e0101"]},{"n":"dates and shapes are one and my only memory is a","c":["#000000","#ec0804","#5cee21","#f1bc1d","#760445","#f7581a","#13043f","#7e6939","#1f0600"]},{"n":"unspecial greatness","c":["#1e0000","#301e7a","#f50128","#e7d797","#ed9e28","#250d7c","#b26f2d","#730845","#94bb55"]},{"n":"not art","c":["#0d0000","#597269","#c3773f","#af1f27","#591b38","#91c164","#e0f15a","#dbad49","#1a005d"]},{"n":"map to everywhere","c":["#0f0326","#f8f1e5","#499068","#d49445","#1c2d51","#b30a1b","#77443e","#d64229","#8bdf69"]},{"n":"goblin call","c":["#000000","#fce0c3","#c8afaf","#762516","#db9a24","#81744d","#130f1f","#001aa9"]},{"n":"this is your mind on goblincore","c":["#aaddac","#363c42","#a72206","#efcb77","#130812","#a35923","#aa9b64","#f8f429","#f9b059"]},{"n":"this is not the last time I lie","c":["#78707e","#ce7c39","#050000","#64203c","#ca1d2e","#f2ea91","#edbd54","#241d3d","#c4ba6a"]},{"n":"this is not the map of a magical creature's secr","c":["#95ab7c","#c96521","#602225","#626263","#090012","#c33a12","#cfb86a","#232b59","#b3180f"]},{"n":"this is not for you","c":["#090024","#4c1c33","#ab1526","#b86e3f","#ecf0bd","#5d5c57","#1e1f40","#b9b77b","#e9bf63"]},{"n":"bad goblin nights anyone","c":["#000000","#efeca6","#c7d343","#707248","#d08439","#000c8f","#e40808","#211641","#941022"]},{"n":"bad morning","c":["#7f2130","#292f32","#110825","#74cc41","#5d7a57","#cf7d48","#d7e1a1","#d8443d","#ceb97e"]},{"n":"music for sand monuments you might not know","c":["#020202","#b0d85b","#d6d0bd","#53654a","#080662","#d40023","#cd0f40","#b5827c","#4e0f5a"]},{"n":"the universe against my car","c":["#606c83","#0e011d","#721336","#b5bca0","#c27a45","#1c2a56","#e5e5b9","#cc272b","#c90050"]},{"n":"goblincore city as seen from above","c":["#11011f","#65263b","#746c61","#c47642","#b52528","#28223a","#ebe99b","#aba571","#b6c75b"]},{"n":"goblin friday chapter nine","c":["#0d0016","#c47447","#57242b","#706959","#e8deb6","#b3ab80","#201f4a","#a63923","#a60811"]},{"n":"this is end of goblincore","c":["#080000","#f1e8aa","#c70c09","#dd9f3e","#d8d955","#998c58","#721820","#0c0065","#1a1332"]},{"n":"mild voice saying save your time and save your h","c":["#3dfd01","#010002","#00007d","#330e28","#a8fd8a","#9d0f1d","#4dff09","#797d50","#95c769"]},{"n":"erased map for a goblincore city","c":["#060005","#c99844","#1a217f","#c50c0d","#e3bea9","#d4af5a","#382164","#eecba1","#5b5479"]},{"n":"can you literally lose your mind thinking of the","c":["#120207","#b4a494","#e4dfd8","#1f0707","#080104","#f4f0e9","#655152","#150702","#e0dcd4"]},{"n":"a very special day for goblincore","c":["#7a1a3c","#db7e3f","#140725","#c71534","#273a87","#adbb8f","#eee8a6","#ebb54f","#6a7485"]},{"n":"nobody knows how to tell you this","c":["#d68f31","#791c2b","#170000","#f3f6c2","#c71920","#7b7662","#c2cf8e","#2a2344","#1a004e"]},{"n":"goblincore tribute to my religious art era","c":["#010000","#e30d2e","#df8944","#c8ce8d","#f7f9b5","#4c143c","#03006a","#f4d354","#7b7e6e"]},{"n":"how can you know this is forever","c":["#010000","#d71536","#d98354","#b8cf71","#7a7766","#601e4c","#f6f59b","#ecd68e","#0a0063"]},{"n":"this is for the culture my neet","c":["#060000","#69131f","#736573","#f4af40","#f0e8b1","#d00f14","#c1be93","#d67a4c","#1e1735"]},{"n":"long life of a robot slug in outer space","c":["#010000","#c2c995","#971123","#f5824d","#f6d056","#aa7c6f","#ed1b58","#070060","#ee003b"]},{"n":"tradition of rest","c":["#060737","#e37731","#d52424","#6f887a","#fbfde0","#16244c","#553050","#b2d273","#c2ab72"]},{"n":"is this image real","c":["#dd192d","#0c022f","#192e64","#3d7765","#762745","#92d446","#b18067","#dcbd86","#e4e88d"]},{"n":"bad news for squirrelcore haters: I woke up","c":["#4e737a","#572538","#b17a48","#bd1f27","#0a0012","#f0e9a4","#100c19","#8abc62","#e6bf6b"]},{"n":"storm","c":["#e6c8aa","#0f020b","#965433","#342c3a","#851a18","#d5a661","#a5916a","#d9c49b","#dfc889"]},{"n":"song written backwards broken after night and da","c":["#29261c","#646049","#0b021d","#9e1d22","#dab375","#75865c","#4f283a","#aa644b","#afaf40"]},{"n":"this is a game","c":["#611516","#b37d31","#150000","#596628","#94d43f","#9d1117","#26211c","#c9bd32","#c0ed3e"]},{"n":"landscape with three JohnTravoltas","c":["#020000","#f7edb3","#d71113","#461b2c","#7ce162","#507550","#c6a182","#bd6d50","#03007a"]},{"n":"i feel like we were all eligible in our own spec","c":["#bfc18d","#1f0020","#86172a","#cf7c44","#3b2060","#846e59","#eec75c","#d12446","#d60139"]},{"n":"when the timemania unlocks you'll be able to say","c":["#e7803d","#0b0000","#de2233","#a7cf8f","#837162","#761f45","#231b31","#f6b75c","#f3e47c"]},{"n":"age of unreason","c":["#080003","#efa510","#010000","#02001b","#5c3640","#f3b12a","#f90029","#b6832e","#f1d289"]},{"n":"age of the magical beans","c":["#15001c","#63232e","#82825d","#c1263f","#d4965c","#d7da86","#271e32","#f6fa92","#f4d95d"]},{"n":"only time I'll say this","c":["#f0dbc4","#d30042","#f47901","#03101f","#f68e0d","#504393","#a1dd43","#ca274d","#2e0624"]},{"n":"community guidelines","c":["#05000b","#fbffb5","#e4100f","#e6974f","#871d39","#8b8a60","#201448","#c2e882","#0c0048"]},{"n":"I will never lie to you twice","c":["#11001f","#6f6a63","#d47337","#7b1d48","#2d1f3a","#f0ec9c","#eab04b","#ce0110","#cc2a27"]},{"n":"art of the year","c":["#13001b","#70132e","#74c237","#536845","#dccd7e","#ce132a","#2a2b42","#bc845d","#c55a3d"]},{"n":"KOL nation","c":["#0a0022","#515d4a","#63152c","#d01018","#7ec055","#1a1840","#dbb691","#af553d","#ac805a"]},{"n":"you can tell me what to do: I won't do it","c":["#070000","#3e6a8c","#f20807","#d8ad36","#611a21","#a5734b","#82c05f","#03006d","#dbe156"]},{"n":"everyone I know from landscape art is retired","c":["#fcefbb","#010000","#6c6d5b","#d30a2a","#531728","#03004b","#c9a35b","#cc7048","#bacc76"]},{"n":"fugutive gray drone that my hands held in the ti","c":["#dc0228","#360100","#b99f36","#56b73c","#38442a","#050100","#7a0215","#12032d","#b34c2e"]},{"n":"tell me the story of your life and tag five stra","c":["#fb802d","#b4dbc1","#000000","#fd0354","#750d21","#0100a5","#f9db91","#030000","#030645"]},{"n":"goblincore cathedral","c":["#1a002e","#576e52","#6d1a46","#ba7640","#6bc441","#251e3e","#d4b24c","#c6021d","#e0e877"]},{"n":"my mind the day after I released the cars collec","c":["#160028","#6f1b31","#756d58","#c47543","#251b47","#e0d694","#97bc61","#c4321f","#d9ad6f"]},{"n":"it's so clear we are back","c":["#100029","#686c51","#661f2f","#d0201c","#f0ecbf","#1b1a3d","#c45f37","#92bc79","#bd8b61"]},{"n":"it's so unclear but we are back","c":["#100029","#686c51","#661f2f","#d0201c","#f0ecbf","#1b1a3d","#c45f37","#92bc79","#bd8b61"]},{"n":"stop blaming goblincore","c":["#87142b","#d07c3e","#eeda72","#587165","#270019","#91ce4d","#e30118","#da2922","#343147"]},{"n":"the meaning of goblincore","c":["#84162d","#d07c42","#dc181d","#23001a","#5b7262","#8fcd54","#f1f486","#ebc266","#363248"]},{"n":"territory of goblinade drinkers","c":["#696534","#d7cd56","#be1238","#5d183e","#bd7e4c","#160d16","#ffff7f","#0e021a","#22242a"]},{"n":"if everything's computer: nothing's computer","c":["#5e1825","#150019","#626a56","#b1764a","#a61d25","#bdbe8a","#241c38","#ecefaa","#79b759"]},{"n":"the fish of peace","c":["#a00418","#02010c","#bf8077","#e6029a","#656544","#dfd6bf","#e5f4e3","#3a1936","#9fc864"]},{"n":"the end of the culture","c":["#070000","#e60e0b","#6b7e4a","#2ce898","#cd863c","#77193b","#b8c13c","#b0e834","#070071"]},{"n":"save my words thank me later","c":["#9b0101","#2fdc1f","#130a42","#4a6635","#880c06","#b5c592","#fb114f","#99653b","#d01242"]},{"n":"smiling at each other saying nothing","c":["#081f0b","#01961b","#fb042c","#640659","#0a351f","#c13c0f","#7d371d","#900c2d","#12a346"]},{"n":"are you here?","c":["#010000","#676b49","#c80d1b","#ebd8c0","#530f2b","#04006a","#ba8563","#fdfde6","#a2c863"]},{"n":"ghiblincore","c":["#000000","#1d1016","#d5d692","#a05319","#8d0534","#afa151","#40341c","#060502","#04000a"]},{"n":"burnout","c":["#e38a23","#050000","#6de798","#fa0a04","#857b5c","#0c006c","#7f1d3b","#d5b963","#d0e950"]},{"n":"map to the upcoming weeks in cryptoart","c":["#020000","#ab8b83","#e40e2a","#2b8654","#47d254","#d8d6c9","#60214c","#eaf5d5","#0a1c2a"]},{"n":"an ordinary scene in every day life","c":["#611a30","#16010c","#40616a","#bd1b56","#b66548","#dc9c48","#799466","#88be6d","#1b253a"]},{"n":"goodbye ghiblify wars week","c":["#b8812e","#010000","#b11323","#13009d","#e3c789","#f4eb94","#4d1b43","#b6b77a","#7d7f41"]},{"n":"shame for the culture","c":["#070015","#501c2b","#ac7b3e","#337843","#f2e688","#7ad077","#14236a","#d62619","#c6081b"]},{"n":"robot cloud","c":["#080209","#44704b","#602737","#ad7d4f","#cd2027","#7fc577","#e7b949","#f0ec87","#140a8b"]},{"n":"state of things everywhere","c":["#000000","#df8616","#fcf7d8","#f40302","#0029b6","#fffff2","#1d1528","#ddd467","#537682"]},{"n":"entering a cave","c":["#000000","#e50000","#f5d2a8","#bf3c23","#5b2a1e","#d27c56","#e90900","#000500","#4f0611"]},{"n":"story with u and me","c":["#a2cba1","#07010f","#497f7f","#5e1b31","#152234","#eff83a","#bc915f","#ab3d3f","#970e37"]},{"n":"I used to feel love","c":["#e3ce8f","#6e685c","#090108","#97281a","#bb662a","#532b2d","#c2af5b","#1a1218","#2d2f3f"]},{"n":"life after they prohibited goblincore","c":["#791d32","#cb1d25","#e8c1ad","#7a7b58","#d3895d","#190024","#eee7ca","#240b22","#35313a"]},{"n":"asleep dragon taking sandwich by pipes in its mi","c":["#390000","#acdf55","#dd381f","#6a0011","#b5934e","#160000","#e50019","#f700bd","#622019"]},{"n":"this is politics","c":["#22090e","#334434","#c40257","#ad886d","#d0bc3c","#0bcdb1","#b3374f","#1a8a82","#5eca47"]},{"n":"ninja","c":["#1b000d","#d27f36","#ca0310","#7f8685","#f1e2bc","#351e59","#9c433a","#e3c899","#95d44c"]},{"n":"art for the right puppies","c":["#08001f","#a91818","#586974","#af7844","#152b75","#75c88d","#531b4e","#d9ca75","#efee7c"]},{"n":"several caves aligned","c":["#8c191b","#a0b07a","#e5110d","#190237","#6e6768","#bb7355","#daaa4e","#1e1270","#e4dd54"]},{"n":"unready for the marina wars again","c":["#413530","#20061e","#887c41","#c58457","#c7bc69","#a0194a","#9f4c46","#acb53f","#f2e966"]},{"n":"unjustifiable behavior","c":["#050000","#770f32","#87bb78","#3c5f62","#d0643c","#e30f5e","#efef42","#ebaf50","#13182c"]},{"n":"happy berry biolence day","c":["#ccc0b2","#880000","#ecebc0","#e6b554","#c6bab0","#d2c9b3","#cac0b7","#ccbfae","#9f552a"]},{"n":"the wrong answer: the right time, newly driven t","c":["#7a1d17","#1e2e69","#1ec2b8","#9c3828","#506135","#b7633e","#c1894f","#380c22","#c7b94c"]},{"n":"survival","c":["#d6c6a5","#818194","#d2576d","#de8180","#4f4384","#9eac93","#eac6bb","#eeaf8d","#edd4a8"]},{"n":"winter feeling","c":["#010213","#033e23","#c7041e","#b0caa5","#c28155","#adf2b7","#65e571","#648e71","#8b5c54"]},{"n":"look in front of you and look in the back where ","c":["#020100","#060348","#ff0100","#ff9b01","#60566b","#fffd02","#e5540a","#93d14e","#8f0325"]},{"n":"goblin tribute to the robin hood","c":["#1e021c","#657874","#c87946","#843f49","#372f50","#d24133","#d2b270","#a90f45","#78b873"]},{"n":"Fri\u0435nd, \u0443\u043eu h\u0430v\u0435 an inter\u0435sting \u0440\u043est. I \u0430ls\u043e \u0440ub","c":["#dac698","#533425","#06020c","#cc8d4b","#8d5231","#212719","#827543","#f3fd60","#8b2e21"]},{"n":"vision I had while wishing I was resting","c":["#080203","#e2d5b5","#9e0219","#4a4a2b","#928034","#93b530","#100445","#58023c","#df0215"]},{"n":"only final art is possible","c":["#c60225","#130033","#9fd33b","#808153","#eae9a1","#af3b35","#d78d4c","#3e3c4a","#eac27d"]},{"n":"goblinvoid","c":["#c6c583","#040000","#eb0b07","#6e6863","#d88348","#0c007f","#671238","#eac255","#141030"]},{"n":"this isn't forever again","c":["#f0b002","#dd0e09","#1a0e27","#797072","#cac989","#7e254f","#352a47","#ce8358","#1d013a"]},{"n":"no one can see this","c":["#010000","#f7cc7a","#e00a13","#6d6f54","#fbf93c","#48153c","#df8b56","#0f0034","#0c1437"]},{"n":"unreal words","c":["#631420","#170317","#385c32","#a55f52","#1c1d1d","#54ae49","#c29b6e","#921427","#d2e082"]},{"n":"news report from the joelmacore headquarters","c":["#687552","#27010b","#9f041d","#ede9cd","#b57a5e","#83333c","#3f242a","#bc3645","#e1c990"]},{"n":"wake up a silver dog standing in the frame of th","c":["#090509","#f60763","#de612a","#595958","#880839","#f8bb0e","#93c848","#f9fa35","#080057"]},{"n":"hand piece 1","c":["#730000","#e9e0cc","#cb0014","#0f1033","#f7c23d","#be7c6f","#cba949","#a4e265","#290087"]},{"n":"hand piece 2","c":["#000000","#e7ebce","#4400f8","#c5e420","#eb0022","#c6b381","#8f9f00","#a3683c","#f9ff30"]}];
+// goblin nap: lines for the cut-paper film. Original lines, falling asleep to waking up; none taken from a title.
+const NAP={
+ drowsy:[
+  "lay down for five minutes after lunch, the five minutes lay down too",
+  "the couch was warm from the sun so i signed a contract with it",
+  "put the phone face down so it could rest as well",
+  "one shoe off, the other shoe thinking about it",
+  "the ceiling fan said the same thing four hundred times, kindly",
+  "closed the curtains halfway: half nap, half afternoon",
+  "the dog checked if i was dead and decided to join me",
+  "told myself i would only close one eye",
+  "the radio in the kitchen kept the house company",
+  "a fly did laps around the lamp like it was training for something"],
+ drift:[
+  "the shopping list floated off the fridge and folded itself into a boat",
+  "heard my name from far away, it was the kettle",
+  "the cushion has a pattern i never noticed: it is a map of my week",
+  "someone outside is cutting the grass in slow motion",
+  "my arm fell asleep first and sent a postcard",
+  "the wallpaper started to peel to see what was behind me",
+  "counted the holes in the ceiling tiles until they counted back",
+  "the afternoon was folded in four and kept in a drawer",
+  "almost remembered where i left the keys, then let it go",
+  "the room got very big and very patient"],
+ deep:[
+  "slept like a stack of newspapers in the rain",
+  "the cat sat on my chest and filed some paperwork",
+  "nothing happened for a long time, beautifully",
+  "my breathing and the fridge agreed on a tempo",
+  "the light moved two tiles to the left without asking",
+  "a whole hour went by in an envelope",
+  "somewhere a phone rang for someone else, thank god",
+  "deep enough to see the bottom of the afternoon",
+  "the pillow kept the shape of a small country",
+  "slept so hard the furniture tiptoed"],
+ dream:[
+  "dreamed the bakery sold only paper bread, it was still warm",
+  "a horse cut out of a cereal box asked me to sign for a package",
+  "the bank was a pop-up book and my account was on page nine",
+  "i was late for a meeting with a lamp that had eight eyes",
+  "my teeth were made of confetti and nobody minded",
+  "a car folded itself into a bird to avoid the traffic",
+  "the angel at the post office stamped my hand: return to sender",
+  "climbed a staircase of envelopes to reach the nap above this nap",
+  "my grandmother cut me out of a magazine and glued me to a cloud",
+  "the worms held a paper parade for a king who was a stapler",
+  "a lizard read me the fine print of the afternoon",
+  "everyone i know was a shadow on a wall, waving"],
+ waking:[
+  "woke up with the cushion pattern printed on my face",
+  "the sun moved to the other window while i was out",
+  "four minutes or four hours: the clock won't say",
+  "drool on the sleeve like a small signature",
+  "the coffee from before is cold and offended",
+  "got up too fast and the room took a second to load",
+  "it is still today, somehow",
+  "the dog woke up and pretended he was awake the whole time",
+  "found a crease on my cheek shaped like a river",
+  "back to the errands, but slower, like a paper boat"]
+};
+const NAP_PHASES=[["drowsy",0],["drift",.18],["deep",.36],["dream",.52],["waking",.86]];
+function napPhase(x){let p="drowsy";for(const [n,a] of NAP_PHASES)if(x>=a)p=n;return p}
+
+const $=s=>document.querySelector(s);
+function R(seed){let a=(seed>>>0)||1;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const ri=(r,a,b)=>a+Math.floor(r()*(b-a+1)),pick=(r,a)=>a[Math.floor(r()*a.length)];
+const hex=h=>{h=h.replace('#','');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]};
+const lum=c=>.299*c[0]+.587*c[1]+.114*c[2];
+const rgb=(c,a=1)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h||w;return c};
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+function palette(r,i){const p=PALS[i==null?Math.floor(r()*PALS.length):i];const cols=[...new Set(p.c)].map(hex);return{name:p.n,cols,sorted:cols.slice().sort((a,b)=>lum(a)-lum(b))}}
+function noise2(r){const P=new Float32Array(65536);for(let i=0;i<65536;i++)P[i]=r();
+ return(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,g=(a,b)=>P[((b&255)<<8)|(a&255)],s=t=>t*t*(3-2*t),u=s(xf),v=s(yf);
+  return(g(xi,yi)*(1-u)+g(xi+1,yi)*u)*(1-v)+(g(xi,yi+1)*(1-u)+g(xi+1,yi+1)*u)*v}}
+
+
+const SPECIES=['moth','dog','lizard','horse','bird','fish','angel','bottle','car','hand','worm','lamp'];
+function being(r,sp,eyesN){const p=new Path2D(),eyes=[];
+ const E=(x,y,a,b,rot=0)=>{p.moveTo(x+a*Math.cos(rot),y+a*Math.sin(rot));p.ellipse(x,y,a,b,rot,0,Math.PI*2)},B=(x,y,w,h)=>p.rect(x,y,w,h);
+ const j=()=>.85+r()*.3;
+ switch(sp){case'moth':E(0,0,.1*j(),.42);E(-.4,-.15,.4*j(),.3,-.3);E(.4,-.15,.4*j(),.3,.3);E(-.28,.25,.26,.2*j(),.5);E(.28,.25,.26,.2*j(),-.5);eyes.push([-.05,-.38],[.05,-.38]);break;
+  case'dog':E(0,0,.45*j(),.22);E(.5,-.25,.2,.17*j());E(.7,-.2,.1,.07);E(.43,-.44,.06,.13,-.3);B(-.36,.08,.08,.38*j());B(-.16,.1,.08,.36);B(.18,.1,.08,.36*j());B(.33,.08,.08,.38);E(-.55,-.15,.2,.04,-.6);eyes.push([.56,-.28]);break;
+  case'lizard':E(0,0,.4*j(),.1);E(.47,-.02,.15,.08);E(-.65,.06,.36,.04,.1);E(-.2,.16,.04,.16,.5);E(.2,.16,.04,.16,-.5);E(-.2,-.16,.04,.16,-.5);E(.2,-.16,.04,.16,.5);eyes.push([.52,-.05]);break;
+  case'horse':E(0,0,.42*j(),.2);E(.38,-.3,.1,.26,.5);E(.55,-.5,.18,.09,.6);B(-.33,.1,.07,.5*j());B(-.18,.1,.07,.5);B(.18,.1,.07,.5);B(.3,.1,.07,.5*j());E(-.5,-.05,.18,.05,-.9);eyes.push([.56,-.54]);break;
+  case'bird':E(0,0,.3*j(),.2);E(.3,-.25,.13,.13);E(.45,-.23,.11,.03);E(-.1,-.15,.36,.12,-.5);E(-.4,.1,.22,.06,.3);B(-.02,.18,.025,.22);B(.08,.18,.025,.22);eyes.push([.33,-.28]);break;
+  case'fish':E(0,0,.45*j(),.25);E(-.55,0,.14,.26);E(0,-.26,.16,.08);E(.05,.26,.12,.06);eyes.push([.3,-.06]);break;
+  case'angel':E(-.36,0,.3,.52,.35);E(.36,0,.3,.52,-.35);E(0,.1,.14,.42);E(0,-.36,.12,.12);E(0,-.6,.2,.05);for(let k=0;k<6;k++)eyes.push([(k%2?.36:-.36)+(r()-.5)*.2,-.3+k*.11]);break;
+  case'bottle':B(-.16,-.1,.32,.62);E(0,-.1,.16,.08);B(-.05,-.48,.1,.38);eyes.push([0,.15]);break;
+  case'car':B(-.5,-.05,1,.25);B(-.25,-.27,.5,.24);E(-.3,.22,.12,.12);E(.3,.22,.12,.12);eyes.push([.45,.02]);break;
+  case'hand':E(0,.12,.25,.28);B(-.23,-.55,.08,.52);B(-.11,-.66,.08,.62);B(.01,-.63,.08,.6);B(.13,-.5,.08,.46);E(.3,.06,.07,.21,-.6);eyes.push([0,.12]);break;
+  case'worm':for(let k=0;k<9;k++)E(-.55+k*.14,Math.sin(k*.9)*.15,.1,.1);eyes.push([.57,Math.sin(8*.9)*.15]);break;
+  case'lamp':E(0,-.28,.3,.16);B(-.03,-.15,.06,.55);E(0,.42,.22,.06);eyes.push([0,-.28]);break}
+ if(eyesN!=null){while(eyes.length>eyesN)eyes.pop();let t=0;while(eyes.length<eyesN&&t++<200){const x=(r()-.5)*.9,y=(r()-.5)*.6;eyes.push([x,y])}}
+ return{p,eyes,sp}}
+function eye(g,x,y,s,glow){g.fillStyle=glow?'rgba(255,236,140,.95)':'#f4efd8';g.beginPath();g.ellipse(x,y,s,s*.75,0,0,7);g.fill();g.fillStyle='#09060d';g.beginPath();g.arc(x+s*.15,y,s*.42,0,7);g.fill();
+ if(glow){g.fillStyle='rgba(255,236,140,.18)';g.beginPath();g.arc(x,y,s*2.6,0,7);g.fill()}}
+
+
+/* ---------- paper ---------- */
+const PAPER=[243,234,214];
+const mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
+let GRAIN=null;function grain(S){if(GRAIN&&GRAIN.width===S)return GRAIN;const c=mk(S),g=c.getContext('2d'),im=g.createImageData(S,S),d=im.data,r=R(99);
+ for(let i=0;i<S*S;i++){const v=215+r()*40;d[i*4]=v;d[i*4+1]=v*.985;d[i*4+2]=v*.95;d[i*4+3]=255}g.putImageData(im,0,0);
+ g.strokeStyle='rgba(150,130,100,.25)';g.lineWidth=.6;for(let i=0;i<S*3;i++){const x=r()*S,y=r()*S,a=r()*7,l=3+r()*9;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(a)*l*.6+r()*3,y+Math.sin(a)*l*.6,x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}
+ return GRAIN=c}
+function applyGrain(g,S,a=.5){g.save();g.globalCompositeOperation='multiply';g.globalAlpha=a;g.drawImage(grain(S),0,0,S,S);g.restore()}
+function tornPath(r,cx,cy,rad,squash,rot,jag=.06){const p=new Path2D(),N=60+Math.floor(rad/3),ph=r()*7,A=[r()*.35,r()*.22,r()*.14,r()*.08];
+ for(let i=0;i<N;i++){const a=i/N*Math.PI*2;let rr=rad*(1+A[0]*Math.sin(a*2+ph)+A[1]*Math.sin(a*3+ph*2)+A[2]*Math.sin(a*5+ph*3)+A[3]*Math.sin(a*9+ph))*(1+(r()-.5)*jag);
+  const x=Math.cos(a)*rr,y=Math.sin(a)*rr*squash;const X=cx+x*Math.cos(rot)-y*Math.sin(rot),Y=cy+x*Math.sin(rot)+y*Math.cos(rot);i?p.lineTo(X,Y):p.moveTo(X,Y)}p.closePath();return p}
+function cutPoly(r,cx,cy,rad,rot){const n=ri(r,3,8),a=[];for(let i=0;i<n;i++)a.push(r()*Math.PI*2);a.sort((x,y)=>x-y);const p=new Path2D();
+ a.forEach((t,i)=>{const rr=rad*(.45+r()*.55),X=cx+Math.cos(t+rot)*rr,Y=cy+Math.sin(t+rot)*rr;i?p.lineTo(X,Y):p.moveTo(X,Y)});p.closePath();return p}
+function stripPath(r,S,y0,w,rot,torn){const p=new Path2D(),top=[],bot=[],ph=r()*7,f=.004+r()*.01,am=w*(.2+r()*.6);
+ for(let x=-S*.3;x<=S*1.3;x+=6){top.push([x,y0+Math.sin(x*f+ph)*am+(torn?(r()-.5)*3:0)]);bot.push([x,y0+w+Math.sin(x*f*1.3+ph+1)*am+(torn?(r()-.5)*3:0)])}
+ const pts=top.concat(bot.reverse()),c=Math.cos(rot),s=Math.sin(rot),cx=S/2,cy=S/2;pts.forEach(([x,y],i)=>{const X=cx+(x-cx)*c-(y-cy)*s,Y=cy+(x-cx)*s+(y-cy)*c;i?p.lineTo(X,Y):p.moveTo(X,Y)});p.closePath();return p}
+function piece(g,p,col,torn,sh){g.save();g.shadowColor='rgba(20,8,4,.55)';g.shadowBlur=sh*1.6;g.shadowOffsetX=sh*.5;g.shadowOffsetY=sh*.9;
+ g.fillStyle=rgb(torn?mix(col,PAPER,.75):col);g.fill(p);g.restore();g.fillStyle=rgb(col);g.fill(p);
+ if(torn){g.lineWidth=2.6;g.strokeStyle=rgb(mix(col,PAPER,.7),.95);g.stroke(p);g.lineWidth=1;g.strokeStyle='rgba(255,255,250,.45)';g.stroke(p)}else{g.lineWidth=1;g.strokeStyle=rgb(mix(col,[255,255,255],.25),.7);g.stroke(p)}}
+function ribbon(g,r,pal,S,w,pale){const col=r()<pale?pal.sorted[pal.sorted.length-1-ri(r,0,1)]:pick(r,pal.cols);let x=r()*S,y=r()*S,a=r()*7,da=0;const pts=[[x,y]],L=ri(r,30,120);
+ for(let k=0;k<L;k++){da+=(r()-.5)*.3;da*=.94;if(r()<.04)da+=(r()<.5?-1:1)*.6;a+=da;x+=Math.cos(a)*w*.8;y+=Math.sin(a)*w*.8;pts.push([x,y])}
+ const pth=(dy)=>{const p=new Path2D();p.moveTo(pts[0][0],pts[0][1]+dy);for(let k=1;k<pts.length-1;k++)p.quadraticCurveTo(pts[k][0],pts[k][1]+dy,(pts[k][0]+pts[k+1][0])/2,(pts[k][1]+pts[k+1][1])/2+dy);return p};
+ g.lineCap='round';g.lineJoin='round';g.save();g.shadowColor='rgba(20,8,4,.6)';g.shadowBlur=w*.8;g.shadowOffsetY=w*.5;g.strokeStyle=rgb(col.map(v=>v*.6));g.lineWidth=w;g.stroke(pth(0));g.restore();
+ g.strokeStyle=rgb(col);g.lineWidth=w*.8;g.stroke(pth(-w*.08));g.strokeStyle=rgb(mix(col,[255,255,255],.45));g.lineWidth=Math.max(1,w*.16);g.stroke(pth(-w*.3))}
+function coil(g,x,y,rad,col,squash=1,rot=0){g.save();g.translate(x,y);g.rotate(rot);g.scale(1,squash);g.shadowColor='rgba(20,8,4,.55)';g.shadowBlur=rad*.4;g.shadowOffsetY=rad*.25;g.fillStyle=rgb(col);g.beginPath();g.arc(0,0,rad,0,7);g.fill();g.shadowColor='transparent';
+ g.strokeStyle=rgb(col.map(v=>v*.55));g.lineWidth=Math.max(.8,rad*.06);g.beginPath();const T=Math.max(2,rad/3.2);for(let a=0;a<T*Math.PI*2;a+=.2){const rr=rad*a/(T*Math.PI*2);g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}g.stroke();
+ g.strokeStyle=rgb(mix(col,[255,255,255],.4),.6);g.lineWidth=rad*.08;g.beginPath();g.arc(0,0,rad*.94,3.6,5.2);g.stroke();g.restore()}
+function confetti(g,r,pal,S,n,sz){for(let i=0;i<n;i++){const X=r()*S,Y=r()*S,col=pick(r,pal.cols),m=ri(r,4,26),sp=sz*ri(r,3,9);for(let k=0;k<m;k++){const x=X+(r()-.5)*sp,y=Y+(r()-.5)*sp,s=sz*(.6+r()*.5);
+ g.save();g.shadowColor='rgba(20,8,4,.5)';g.shadowBlur=2;g.shadowOffsetY=1.5;g.fillStyle=rgb(col);g.beginPath();g.arc(x,y,s,0,7);g.fill();g.restore()}}}
+/* a layered cut-paper field. returns separate layers (for parallax) and the composite */
+function paperField(seed,o={}){const r=R(seed),S=o.S||720,cx=o.cx||2,pal=o.pal||palette(r),types=o.types||['torn','torn','cut','strip','punch'],L=o.L||(4+cx),layers=[];
+ const bg=mk(S),bgg=bg.getContext('2d');bgg.fillStyle=rgb(pick(r,pal.cols));bgg.fillRect(0,0,S,S);layers.push(bg);let prev=null;
+ for(let li=0;li<L;li++){const c=mk(S),g=c.getContext('2d'),n=Math.round((ri(r,4,8)+li*1.6)*(.6+cx*.35)),sz=S*(.42-li*(.3/L))*(1.15-cx*.08),sh=2.5+li*1.1;
+  for(let k=0;k<n;k++){let col=pick(r,pal.cols),t=0;while(prev&&Math.abs(lum(col)-lum(prev))<35&&t++<6)col=pick(r,pal.cols);prev=col;const ty=pick(r,types),X=r()*S,Y=r()*S,rad=sz*(.35+r()*.75);
+   if(ty==='torn')piece(g,tornPath(r,X,Y,rad,.4+r()*.8,r()*7),col,true,sh);
+   else if(ty==='cut')piece(g,cutPoly(r,X,Y,rad,r()*7),col,false,sh);
+   else if(ty==='strip')piece(g,stripPath(r,S,Y,rad*.18+4,(r()-.5)*1.2,r()<.5),col,r()<.5,sh);
+   else{const m=ri(r,3,14),pr=rad*(.06+r()*.1);for(let j=0;j<m;j++)piece(g,(()=>{const p=new Path2D();p.arc(X+(r()-.5)*rad*1.4,Y+(r()-.5)*rad*1.4,pr*(.7+r()*.6),0,7);return p})(),col,false,sh*.6)}}
+  layers.push(c)}
+ const top=mk(S),tg=top.getContext('2d'),nr=o.ribbons!=null?o.ribbons:3+cx*5,nc=o.coils!=null?o.coils:2+cx*3,rr=R(seed^0x77);
+ for(let i=0;i<nr;i++)ribbon(tg,rr,pal,S,S*(.012+rr()*.016),o.pale||.3);
+ for(let i=0;i<nc;i++){const X=rr()*S,Y=rr()*S,m=ri(rr,1,6);for(let k=0;k<m;k++)coil(tg,X+(rr()-.5)*S*.12,Y+(rr()-.5)*S*.12,S*(.012+rr()*.03),pick(rr,pal.cols),rr()<.3?.55:1,rr()*7)}
+ confetti(tg,rr,pal,S,o.conf!=null?o.conf:1+cx,S*.006);layers.push(top);
+ const comp=mk(S),cg=comp.getContext('2d');for(const l of layers)cg.drawImage(l,0,0);applyGrain(cg,S,.45);return{layers,comp,pal,S}}
+const dim=(c,a,col='8,4,2')=>{const d=mk(c.width,c.height),g=d.getContext('2d');g.drawImage(c,0,0);g.fillStyle=`rgba(${col},${a})`;g.fillRect(0,0,d.width,d.height);return d};
+
+/* ---------- scenes ---------- */
+const SC={};
+SC.field=(seed,pal,S,o={})=>{const f=paperField(seed,{pal,S,cx:o.cx||3,pale:o.pale}),r=R(seed),ax=r()*7,n=f.layers.length;
+ return(g,t)=>{const dx=Math.cos(ax+t*2.2)*22,dy=Math.sin(ax+t*1.7)*22;f.layers.forEach((l,i)=>{const k=i/(n-1),s=1.07+k*.05;g.drawImage(l,(S-S*s)/2+dx*k,(S-S*s)/2+dy*k,S*s,S*s)});applyGrain(g,S,.45)}};
+SC.fold=(seed,pal,S)=>{const A=paperField(seed,{pal,S,cx:3}).comp,B=paperField(seed+1,{pal:palette(R(seed+9)),S,cx:3}).comp,back=mk(S),bg=back.getContext('2d');bg.fillStyle=rgb(mix(pal.sorted[pal.sorted.length-1],PAPER,.5));bg.fillRect(0,0,S,S);applyGrain(bg,S,.6);
+ const order=[0,2,1,3];
+ return(g,t)=>{g.drawImage(B,0,0);for(let j=3;j>=0;j--){const k=order[j],w0=j*.18+.05,a=Math.PI*ease(clamp((t-w0)/.26)),c=Math.cos(a);if(Math.abs(c)<.01&&a>1.5)continue;if(a>=Math.PI-.01)continue;
+  g.save();g.translate(S/2,S/2);g.rotate(k*Math.PI/2);g.translate(-S/2,-S/2);g.scale(1,c);g.beginPath();g.moveTo(-1,-1);g.lineTo(S+1,-1);g.lineTo(S/2,S/2+1);g.closePath();
+  if(c>0){g.save();g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=25;g.fillStyle='#000';g.fill();g.restore();g.clip();g.translate(S/2,S/2);g.rotate(-k*Math.PI/2);g.translate(-S/2,-S/2);g.drawImage(A,0,0);g.restore();
+   if(a>0){g.save();g.translate(S/2,S/2);g.rotate(k*Math.PI/2);g.translate(-S/2,-S/2);g.scale(1,c);g.beginPath();g.moveTo(0,0);g.lineTo(S,0);g.lineTo(S/2,S/2);g.closePath();g.fillStyle=`rgba(0,0,0,${.45*(1-c)})`;g.fill();g.restore()}}
+  else{g.clip();g.drawImage(back,0,0);g.restore()}}}};
+SC.lift=(seed,pal,S)=>{const f=paperField(seed,{pal,S,cx:3}),r=R(seed),n=f.layers.length,dir=f.layers.map(()=>[(r()-.3)*1.6,-(.6+r()),(r()-.5)*1.4]);
+ return(g,t)=>{for(let i=0;i<n;i++){const j=n-1-i,w0=.06+j*(.8/n),k=i<2?0:ease(clamp((t-w0)/.22));if(k>=1)continue;const l=f.layers[i];
+  if(k<=0){g.drawImage(l,0,0);continue}const[dx,dy,rt]=dir[i];g.save();g.globalAlpha=1-k*.5;g.translate(S/2+dx*k*S,S/2+dy*k*S*.9);g.rotate(rt*k);g.scale(1+k*.35,1+k*.35);g.translate(-S/2,-S/2);
+  g.save();g.globalAlpha=.35*(1-k);g.filter='blur(6px) brightness(0)';g.drawImage(l,14*k+4,24*k+4);g.restore();g.drawImage(l,0,0);g.restore()}applyGrain(g,S,.45)}};
+SC.popup=(seed,pal,S,o={})=>{const r=R(seed),floor=paperField(seed,{pal,S,cx:2}).comp,sky=paperField(seed+3,{pal,S,cx:1,ribbons:2,coils:1}).comp,cards=[];
+ const tex=[0,1,2,3,4].map(i=>paperField(seed+20+i,{pal,S,cx:2,ribbons:1,coils:0,conf:0}).comp);
+ for(let i=0;i<5;i++){const d=i/4,kind=r()<.4?'being':'hill';cards.push({d,kind,b:kind==='being'?being(r,pick(r,o.species||['dog','horse','bird','lizard','moth','fish']),o.eyes?ri(r,0,8):null):null,ph:r()*7,h:S*(.18+r()*.22),tex:tex[i],w0:.08+i*.12,x:S*(.2+r()*.6)})}
+ return(g,t)=>{g.fillStyle='#120c08';g.fillRect(0,0,S,S);const open=ease(clamp(t/.3)),hz=S*(.62-.3*open);
+  g.drawImage(sky,0,0,S,S,S*.03,hz-S*.55*open,S*.94,S*.55*open);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(S*.03,hz-4,S*.94,6);
+  const rows=60;for(let i=0;i<rows;i++){const v=i/rows,y=hz+(S*.97-hz)*v,h=(S*.97-hz)/rows+1,w=S*(.7+.27*v);g.drawImage(floor,0,v*S,S,S/rows,(S-w)/2,y,w,h)}
+  g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,hz,S,(S-hz)*.15);
+  cards.forEach(c=>{const k=ease(clamp((t-c.w0)/.2)),y=hz+(S*.95-hz)*(.15+c.d*.8),sc=.7+.3*(.15+c.d*.8),hh=c.h*sc*k;if(k<=0)return;
+   g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(S/2,y+4,S*.4*sc,8,0,0,7);g.fill();g.save();g.translate(S/2,y);g.scale(sc,sc*k);
+   const p=new Path2D();if(c.kind==='hill'){p.moveTo(-S*.42,0);for(let x=-S*.42;x<=S*.42;x+=8)p.lineTo(x,-c.h*(.55+.3*Math.sin(x*.012+c.ph)+.15*Math.sin(x*.05+c.ph*2)));p.lineTo(S*.42,0);p.closePath()}
+   else{const m=new DOMMatrix().translate(c.x-S/2,-c.h*.5).scale(c.h*1.1,c.h*1.1);p.addPath(c.b.p,m);p.rect(-S*.42,-c.h*.08,S*.84,c.h*.08)}
+   g.save();g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=12;g.shadowOffsetY=-4;g.fillStyle=rgb(PAPER);g.fill(p);g.restore();g.save();g.clip(p);g.drawImage(c.tex,-S/2,-S*.6);g.fillStyle=`rgba(0,0,0,${.35*(1-c.d)})`;g.fillRect(-S,-S,2*S,2*S);g.restore();
+   g.lineWidth=2;g.strokeStyle=rgb(PAPER,.8);g.stroke(p);if(c.kind==='being'&&k>.9)for(const e of c.b.eyes){const ex=c.x-S/2+e[0]*c.h*1.1,ey=-c.h*.5+e[1]*c.h*1.1;eye(g,ex,ey,c.h*.035,false)}g.restore()});applyGrain(g,S,.4)}};
+SC.stencil=(seed,pal,S,o={})=>{const r=R(seed),tissue=paperField(seed+5,{pal:palette(r),S,cx:3,ribbons:4}).comp,front=mk(S),fg=front.getContext('2d'),fc=mix(pal.sorted[Math.min(2,pal.sorted.length-1)],[20,12,8],.35);
+ fg.fillStyle=rgb(fc);fg.fillRect(0,0,S,S);{const rp=R(seed+2);fg.globalAlpha=.22;for(let i=0;i<14;i++)piece(fg,tornPath(rp,rp()*S,rp()*S,S*(.08+rp()*.2),.5+rp()*.6,rp()*7),mix(fc,pick(rp,pal.cols),.5),true,2);fg.globalAlpha=1}applyGrain(fg,S,.6);const bs=[],n=ri(r,2,4);for(let i=0;i<n;i++)bs.push({b:being(r,pick(r,o.species||['moth','dog','lizard','bird','fish','horse']),o.eyes?ri(r,0,8):null),x:S*(.25+r()*.5),y:S*(.28+r()*.44),s:S*(.32+r()*.18),a:(r()-.5)*.6,w0:.03+i*(.45/n)});
+ const tmp=mk(S),tg=tmp.getContext('2d');
+ return(g,t)=>{g.drawImage(tissue,0,0);const lg=g.createRadialGradient(S/2,S/2,S*.1,S/2,S/2,S*.75);lg.addColorStop(0,'rgba(255,240,190,.55)');lg.addColorStop(1,'rgba(255,200,120,0)');g.fillStyle=lg;g.fillRect(0,0,S,S);
+  tg.globalCompositeOperation='source-over';tg.drawImage(front,0,0);tg.globalCompositeOperation='destination-out';const rims=[];
+  for(const q of bs){const k=clamp((t-q.w0)/.25+(q===bs[0]?.6:0));if(k<=0)continue;tg.save();tg.translate(q.x,q.y);tg.rotate(q.a);tg.scale(q.s,q.s);if(k<1){tg.beginPath();tg.moveTo(0,0);tg.arc(0,0,3,-Math.PI/2,-Math.PI/2+k*Math.PI*2);tg.closePath();tg.clip()}tg.fill(q.b.p);
+   if(k>=1)for(const e of q.b.eyes){tg.beginPath();tg.arc(e[0],e[1],.03,0,7);tg.fill()}tg.restore();rims.push([q,k])}
+  tg.globalCompositeOperation='source-over';g.save();g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=14;g.shadowOffsetX=5;g.shadowOffsetY=7;g.drawImage(tmp,0,0);g.restore();
+  for(const[q,k]of rims){g.save();g.translate(q.x,q.y);g.rotate(q.a);g.scale(q.s,q.s);if(k<1){g.beginPath();g.moveTo(0,0);g.arc(0,0,3,-Math.PI/2,-Math.PI/2+k*Math.PI*2);g.closePath();g.clip()}g.lineWidth=2.2/q.s;g.strokeStyle=rgb(mix(fc,PAPER,.6),.9);g.stroke(q.b.p);g.restore();
+   if(k<1){const a=-Math.PI/2+k*Math.PI*2;g.save();g.translate(q.x,q.y);g.rotate(q.a);g.strokeStyle='#ddd';g.lineWidth=3;g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(a)*q.s*.6,Math.sin(a)*q.s*.6);g.stroke();g.restore()}}
+  for(const[q,k]of rims)if(k>=1)for(const e of q.b.eyes){const c=Math.cos(q.a),s=Math.sin(q.a),x=q.x+(e[0]*c-e[1]*s)*q.s,y=q.y+(e[0]*s+e[1]*c)*q.s;g.fillStyle='rgba(255,236,150,.35)';g.beginPath();g.arc(x,y,q.s*.08,0,7);g.fill();g.fillStyle='#fff3c0';g.beginPath();g.arc(x,y,q.s*.028,0,7);g.fill()}}};
+SC.origami=(seed,pal,S,o={})=>{const r=R(seed),bgc=dim(paperField(seed,{pal,S,cx:2}).comp,.45),b=being(r,pick(r,o.species||['dog','horse','bird','fish','lizard','moth']),o.eyes?ri(r,0,8):null),n=28,x0=S*.08,cs=S*.84/n;
+ const tc=mk(10).getContext('2d'),V=[];for(let j=0;j<=n;j++)for(let i=0;i<=n;i++)V.push([x0+i*cs+(i%n?(r()-.5)*cs*.5:0),x0+j*cs+(j%n?(r()-.5)*cs*.5:0)]);
+ const v=(i,j)=>V[j*(n+1)+i],tris=[],A=pal.sorted[Math.max(0,pal.sorted.length-3)],B=pick(r,pal.cols),M=S*.84,ox=S/2,oy=S/2;
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=v(i,j),b2=v(i+1,j),c=v(i+1,j+1),d=v(i,j+1),T=r()<.5?[[a,b2,c],[a,c,d]]:[[a,b2,d],[b2,c,d]];
+  for(const tr of T){const cx=(tr[0][0]+tr[1][0]+tr[2][0])/3,cy=(tr[0][1]+tr[1][1]+tr[2][1])/3,inside=tc.isPointInPath(b.p,(cx-ox)/M*1.25,(cy-oy)/M*1.25);tris.push({tr,cx,cy,inside,l:.55+r()*.6,base:inside?(r()<.8?A:B):mix(pick(r,pal.cols),PAPER,.75),w0:.1+r()*.45,rt:(r()-.5)*4})}}
+ return(g,t)=>{g.drawImage(bgc,0,0);g.save();g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=18;g.shadowOffsetY=8;g.fillStyle='rgba(0,0,0,.01)';g.restore();
+  for(const q of tris){let k=q.inside?0:ease(clamp((t-q.w0*.6)/.22));if(k>=1)continue;g.save();g.translate(q.cx,q.cy);g.rotate(q.rt*k);g.scale(1-k,1-k);g.translate(-q.cx,-q.cy);
+   const sh=q.l+.15*Math.sin(t*6+q.cx*.02);g.fillStyle=rgb(q.base.map(x=>clamp(x*sh,0,255)));g.beginPath();g.moveTo(q.tr[0][0],q.tr[0][1]);g.lineTo(q.tr[1][0],q.tr[1][1]);g.lineTo(q.tr[2][0],q.tr[2][1]);g.closePath();g.fill();
+   g.strokeStyle=rgb(mix(q.base,PAPER,.5),.5);g.lineWidth=.8;g.stroke();g.restore()}
+  if(t>.75){g.save();g.translate(ox,oy);g.scale(M/1.25,M/1.25);g.lineWidth=3/(M/1.25);g.strokeStyle=rgb(PAPER,.8*clamp((t-.75)*8));g.stroke(b.p);for(const e of b.eyes)eye(g,e[0],e[1],.03,false);g.restore()}applyGrain(g,S,.4)}};
+SC.ream=(seed,pal,S)=>{const r=R(seed),top=paperField(seed,{pal,S,cx:3}).comp,nz=noise2(r),K=30,th=[],cols=[];let s=0;for(let k=0;k<K;k++){const w=.5+r()*1.5;th.push(w);s+=w;cols.push(pick(r,pal.cols))}let acc=0;const cum=th.map(w=>(acc+=w)/s);
+ const H=1.05,inc=[];for(let i=0;i<9;i++)inc.push({x:(r()*2-1)*.85,z:(r()*2-1)*.85,h:r()*H,rad:.08+r()*.18,c:pick(r,pal.cols),c2:pick(r,pal.cols)});
+ const bnd=(k,x,z)=>H*(cum[k]+.05*(nz(x*1.6+k*.37,z*1.6+3)-.5)+.06*Math.sin(x*1.4+z*.9+k*.05));
+ const W=150,HH=110,face=mk(W,HH),fg=face.getContext('2d'),fim=fg.createImageData(W,HH);
+ const strata=(A,B,fixX)=>{const c=mk(W,HH),cg=c.getContext('2d'),im=cg.createImageData(W,HH);fillFace(im,fixX);cg.putImageData(im,0,0);return c};
+ function fillFace(im,fn){const d=im.data;for(let u=0;u<W;u++){const[x,z]=fn(u/(W-1)*2-1),bs=[];for(let k=0;k<K;k++)bs.push(bnd(k,x,z));
+  for(let v=0;v<HH;v++){const h=H*(1-v/(HH-1));let k=0;while(k<K-1&&h>bs[k])k++;let c=cols[k];const edge=Math.abs(h-(k?bs[k-1]:0))<.006||Math.abs(h-bs[k])<.006;
+   for(const q of inc){const dd=Math.hypot(x-q.x,z-q.z,(h-q.h));if(dd<q.rad){c=dd>q.rad*.82?q.c2:q.c;break}}
+   const i=(v*W+u)*4,sh=edge?.62:1;d[i]=c[0]*sh;d[i+1]=c[1]*sh;d[i+2]=c[2]*sh;d[i+3]=255}}}
+ const front=strata(0,0,u=>[u,1]),R0=S*.29,cx=S*.5,cy=S*.36;const P=(x,z,h)=>[cx+(x-z)*.866*R0,cy+(x+z)*.5*R0-h*R0+R0*.9];
+ const affine=(g,o,ux,vy,w,h)=>{const O=P(...o),U=P(...ux),Vv=P(...vy);g.setTransform((U[0]-O[0])/w,(U[1]-O[1])/w,(Vv[0]-O[0])/h,(Vv[1]-O[1])/h,O[0],O[1])};
+ const quad=(g,a,b,c,d)=>{g.beginPath();g.moveTo(...P(...a));g.lineTo(...P(...b));g.lineTo(...P(...c));g.lineTo(...P(...d));g.closePath()};
+ return(g,t)=>{g.fillStyle='#140d08';g.fillRect(0,0,S,S);const x0=1-1.85*ease(clamp((t-.08)/.8));
+  g.fillStyle='rgba(0,0,0,.5)';quad(g,[-1.1,-1.1,0],[x0+.1,-1.1,0],[x0+.1,1.15,0],[-1.1,1.15,0]);g.fill();
+  g.strokeStyle='rgba(190,255,170,.16)';g.lineWidth=1;for(const hh of[0,H]){quad(g,[x0,-1,hh],[1,-1,hh],[1,1,hh],[x0,1,hh]);g.stroke()}
+  g.save();g.beginPath();g.moveTo(...P(-1,-1,H));g.lineTo(...P(x0,-1,H));g.lineTo(...P(x0,1,H));g.lineTo(...P(-1,1,H));g.closePath();g.clip();affine(g,[-1,-1,H],[1,-1,H],[-1,1,H],S,S);g.drawImage(top,0,0);g.restore();g.setTransform(1,0,0,1,0,0);
+  g.save();quad(g,[-1,1,H],[x0,1,H],[x0,1,0],[-1,1,0]);g.clip();affine(g,[-1,1,H],[1,1,H],[-1,1,0],W,HH);g.imageSmoothingEnabled=true;g.drawImage(front,0,0);g.setTransform(1,0,0,1,0,0);g.fillStyle='rgba(0,0,0,.28)';g.fill();g.restore();
+  fillFace(fim,u=>[x0,u]);fg.putImageData(fim,0,0);g.save();quad(g,[x0,-1,H],[x0,1,H],[x0,1,0],[x0,-1,0]);g.clip();affine(g,[x0,-1,H],[x0,1,H],[x0,-1,0],W,HH);g.drawImage(face,0,0);g.restore();g.setTransform(1,0,0,1,0,0);
+  if(x0>-.84&&t<.93){g.fillStyle='rgba(190,255,170,.08)';quad(g,[x0,-1.3,H+.25],[x0,1.3,H+.25],[x0,1.3,-.15],[x0,-1.3,-.15]);g.fill();g.strokeStyle='rgba(190,255,170,.5)';g.lineWidth=1.2;g.stroke();
+   g.strokeStyle='rgba(190,255,170,.95)';g.lineWidth=2.5;quad(g,[x0,-1,H],[x0,1,H],[x0,1,0],[x0,-1,0]);g.stroke()}applyGrain(g,S,.3)}};
+const FONTS=['Georgia,serif','Impact,Haettenschweiler,sans-serif','"Courier New",monospace','"Arial Black",Arial,sans-serif','"Times New Roman",serif','Verdana,sans-serif','"Trebuchet MS",sans-serif'];
+function ransomLayout(text,S,seed,pal,y0=S*.2){const r=R(seed),g=mk(4).getContext('2d'),out=[];let x=S*.06,y=y0;const words=text.split(' ');
+ for(const w of words){const sizes=[...w].map(()=>34+r()*30);let ww=0;[...w].forEach((ch,i)=>{g.font=`bold ${sizes[i]|0}px ${FONTS[i%FONTS.length]}`;ww+=g.measureText(ch).width+12});if(x+ww>S*.94){x=S*.06;y+=78}
+  [...w].forEach((ch,i)=>{const f=pick(r,FONTS),sz=sizes[i];g.font=`bold ${sz|0}px ${f}`;const cw=g.measureText(ch).width,bg=pick(r,pal.cols),fg=lum(bg)>120?pal.sorted[0]:pal.sorted[pal.sorted.length-1];out.push({ch,f,sz,x,y,w:cw+10,h:sz*1.1,bg,fg:r()<.15?pick(r,pal.cols):fg,rot:(r()-.5)*.3,torn:r()<.5,seed:r()*1e6});x+=cw+12});x+=20}return out}
+function drawRansom(g,L,n){for(let i=0;i<n&&i<L.length;i++){const q=L[i],r=R(q.seed);g.save();g.translate(q.x+q.w/2,q.y);g.rotate(q.rot);const p=q.torn?tornPath(r,0,0,q.w*.62,q.h/q.w*1.1,0,.12):cutPoly(R(q.seed),0,0,q.w*.75,r()*7);
+ const pp=new Path2D();if(q.torn)pp.addPath(p);else pp.rect(-q.w/2,-q.h*.6,q.w,q.h*1.05);piece(g,pp,q.bg,q.torn,3);g.fillStyle=rgb(q.fg);g.font=`bold ${q.sz|0}px ${q.f}`;g.textAlign='center';g.textBaseline='middle';g.fillText(q.ch,0,0);g.restore()}}
+SC.ransom=(seed,pal,S,o={})=>{const r=R(seed),bg=dim(paperField(seed,{pal,S,cx:2}).comp,.35),lines=o.lines||[pick(r,NAP.dream),pick(r,NAP.drift)],L=[];let y=S*.18;
+ for(const ln of lines.slice(0,2)){const lay=ransomLayout(ln,S,seed+L.length,pal,y);L.push(...lay);y=(lay.length?lay[lay.length-1].y:y)+100}
+ return(g,t)=>{g.drawImage(bg,0,0);drawRansom(g,L,Math.floor(L.length*clamp(t*1.25)));applyGrain(g,S,.35)}};
+SC.quill=(seed,pal,S)=>{const r=R(seed),bg=paperField(seed,{pal,S,cx:2,ribbons:1,coils:0}).comp,items=[];
+ for(let i=0;i<34;i++)items.push({k:pick(r,['coil','coil','tear','scroll','conf','deckle']),x:r()*S,y:r()*S,s:S*(.02+r()*.04),c:pick(r,pal.cols),c2:pick(r,pal.cols),a:r()*7,d:r()*.8,seed:r()*1e6});
+ return(g,t)=>{g.drawImage(bg,0,0);for(const q of items){if(t<q.d)continue;const k=ease(clamp((t-q.d)*5)),rr=R(q.seed);
+  if(q.k==='coil'){const m=ri(rr,3,9);for(let j=0;j<m;j++)coil(g,q.x+(rr()-.5)*q.s*5,q.y+(rr()-.5)*q.s*5,q.s*(.5+rr()*.8)*k,rr()<.5?q.c:q.c2,1,rr()*7)}
+  else if(q.k==='tear'){for(let j=0;j<6;j++){const a=q.a+j*Math.PI/3;coil(g,q.x+Math.cos(a)*q.s*1.6*k,q.y+Math.sin(a)*q.s*1.6*k,q.s*.8*k,j%2?q.c:q.c2,.5,a)}coil(g,q.x,q.y,q.s*.7*k,q.c2)}
+  else if(q.k==='scroll'){g.save();g.translate(q.x,q.y);g.rotate(q.a);g.scale(k,k);g.lineCap='round';const p=new Path2D();for(let a=0;a<12;a+=.15){const rr2=q.s*1.6*(1-a/12);p.lineTo(Math.cos(a)*rr2-q.s*2,Math.sin(a)*rr2)}
+   const p2=new Path2D();for(let a=0;a<12;a+=.15){const rr2=q.s*1.6*(1-a/12);p2.lineTo(-Math.cos(a)*rr2+q.s*2,-Math.sin(a)*rr2)}g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=4;g.shadowOffsetY=3;g.strokeStyle=rgb(q.c);g.lineWidth=q.s*.35;g.stroke(p);g.stroke(p2);g.shadowColor='transparent';g.strokeStyle=rgb(mix(q.c,[255,255,255],.4));g.lineWidth=q.s*.08;g.stroke(p);g.stroke(p2);g.restore()}
+  else if(q.k==='conf')confetti(g,rr,pal,S,1,S*.007*k+.1);
+  else{g.save();g.translate(q.x,q.y);g.rotate(q.a);g.scale(k,1);piece(g,stripPath(rr,S*.5,-q.s*.6,q.s*1.2,0,true),q.c,true,4);g.restore()}}applyGrain(g,S,.35)}};
+SC.puppets=(seed,pal,S,o={})=>{const r=R(seed),n=4,T=S/n,tiles=[];for(let i=0;i<n*n;i++){const f=paperField(seed*13+i,{pal:r()<.7?pal:palette(r),S:T,cx:1,ribbons:1,coils:1,conf:0}).comp;tiles.push({c:f,b:being(r,pick(r,o.species||['moth','dog','bird','fish','lizard','horse']),o.eyes?ri(r,0,8):null),d:r()*.6,s:T*(.32+r()*.22),sw:r()*7})}
+ return(g,t)=>{g.fillStyle='#0c0805';g.fillRect(0,0,S,S);tiles.forEach((q,i)=>{const x=(i%n)*T,y=(i/n|0)*T;g.save();g.beginPath();g.rect(x+4,y+4,T-8,T-8);g.clip();g.drawImage(q.c,x+4,y+4,T-8,T-8);
+  const lg=g.createRadialGradient(x+T/2,y+T/2,2,x+T/2,y+T/2,T*.6);lg.addColorStop(0,'rgba(255,225,150,.5)');lg.addColorStop(1,'rgba(0,0,0,.35)');g.fillStyle=lg;g.fillRect(x,y,T,T);
+  if(t>q.d){g.translate(x+T/2+Math.sin(t*5+q.sw)*T*.08,y+T/2+Math.cos(t*4+q.sw)*T*.04);g.rotate(Math.sin(t*3+q.sw)*.15);g.scale(q.s,q.s);g.filter='blur(1.5px)';g.fillStyle='rgba(10,5,3,.88)';g.fill(q.b.p);g.filter='none';
+   if(Math.sin(t*25+i*2)>-.85)for(const e of q.b.eyes){g.fillStyle='#fff0b0';g.beginPath();g.arc(e[0],e[1],.035,0,7);g.fill()}}g.restore()});applyGrain(g,S,.35)}};
+
+/* ---------- crossings: overlays laid on any scene ---------- */
+const CROSS={
+ stencil:(seed,pal,S,o)=>{const st=SC.stencil(seed,pal,S,o),tmp=mk(S),tg=tmp.getContext('2d');const r=R(seed),bs=[],n=ri(r,1,3);for(let i=0;i<n;i++)bs.push({b:being(r,pick(r,o.species||['moth','dog','bird']),o.eyes?ri(r,0,8):null),x:S*(.25+r()*.5),y:S*(.25+r()*.5),s:S*(.18+r()*.15),a:(r()-.5)*.6,w0:.05+i*.2});
+  const tissue=paperField(seed+5,{pal:palette(r),S,cx:2,ribbons:2}).comp;
+  return(g,t)=>{for(const q of bs){const k=clamp((t-q.w0)/.25);if(k<=0)continue;g.save();g.translate(q.x,q.y);g.rotate(q.a);g.scale(q.s,q.s);if(k<1){g.beginPath();g.moveTo(0,0);g.arc(0,0,3,-Math.PI/2,-Math.PI/2+k*Math.PI*2);g.closePath();g.clip()}
+   g.save();g.clip(q.b.p);g.setTransform(1,0,0,1,0,0);g.drawImage(tissue,0,0);g.fillStyle='rgba(255,230,150,.3)';g.fillRect(0,0,S,S);g.restore();g.lineWidth=2.5/q.s;g.strokeStyle=rgb(PAPER,.85);g.stroke(q.b.p);if(k>=1)for(const e of q.b.eyes){g.fillStyle='#fff3c0';g.beginPath();g.arc(e[0],e[1],.03,0,7);g.fill()}g.restore()}}},
+ ransom:(seed,pal,S,o)=>{const L=ransomLayout((o.lines&&o.lines[0])||pick(R(seed),NAP.dream),S,seed,pal,S*.12);return(g,t)=>drawRansom(g,L,Math.floor(L.length*clamp(t*1.4)))},
+ fold:(seed,pal,S)=>{const f=SC.fold(seed,pal,S),B=paperField(seed+1,{pal:palette(R(seed+9)),S,cx:3}).comp,tmp=mk(S),tg=tmp.getContext('2d'),order=[1,3,0,2];
+  return(g,t,frame)=>{tg.drawImage(frame,0,0);g.drawImage(B,0,0);for(let j=3;j>=0;j--){const k=order[j],w0=.15+j*.16,a=Math.PI*ease(clamp((t-w0)/.24)),c=Math.cos(a);if(a>=Math.PI/2)continue;
+   g.save();g.translate(S/2,S/2);g.rotate(k*Math.PI/2);g.translate(-S/2,-S/2);g.scale(1,c);g.beginPath();g.moveTo(-1,-1);g.lineTo(S+1,-1);g.lineTo(S/2,S/2+1);g.closePath();g.save();g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=20;g.fillStyle='#000';g.fill();g.restore();g.clip();
+   g.translate(S/2,S/2);g.rotate(-k*Math.PI/2);g.translate(-S/2,-S/2);g.drawImage(tmp,0,0);g.restore()}}},
+ lift:(seed,pal,S)=>{const r=R(seed),tmp=mk(S),tg=tmp.getContext('2d'),n=3,T=S/n,P=[...Array(9)].map(()=>({w0:.1+r()*.6,dx:(r()-.5)*2,dy:-(.5+r()),rt:(r()-.5)*2})),under=paperField(seed+4,{pal,S,cx:2}).comp;
+  return(g,t,frame)=>{tg.drawImage(frame,0,0);g.drawImage(under,0,0);P.forEach((q,i)=>{const k=ease(clamp((t-q.w0)/.3));if(k>=1)return;const x=(i%n)*T,y=(i/n|0)*T;g.save();g.translate(x+T/2+q.dx*k*S*.5,y+T/2+q.dy*k*S*.6);g.rotate(q.rt*k);g.scale(1+k*.3,1+k*.3);
+   g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=8+k*30;g.shadowOffsetY=4+k*20;g.drawImage(tmp,x,y,T,T,-T/2,-T/2,T,T);g.restore()})}},
+ popup:(seed,pal,S,o)=>{const r=R(seed),tex=paperField(seed+20,{pal,S,cx:2,ribbons:1,coils:0,conf:0}).comp,ph=r()*7,h=S*.22;
+  return(g,t)=>{const k=ease(clamp(t/.3)),y=S*.97;g.save();g.translate(S/2,y);g.scale(1,k);const p=new Path2D();p.moveTo(-S*.52,0);for(let x=-S*.52;x<=S*.52;x+=8)p.lineTo(x,-h*(.55+.3*Math.sin(x*.012+ph)+.15*Math.sin(x*.05+ph*2)));p.lineTo(S*.52,0);p.closePath();
+   g.save();g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=16;g.shadowOffsetY=-6;g.fillStyle=rgb(PAPER);g.fill(p);g.restore();g.save();g.clip(p);g.drawImage(tex,-S/2,-S*.4);g.restore();g.lineWidth=2;g.strokeStyle=rgb(PAPER,.85);g.stroke(p);g.restore()}},
+ quill:(seed,pal,S)=>{const r=R(seed),it=[...Array(14)].map(()=>({x:r()*S,y:r()*S,s:S*(.02+r()*.035),c:pick(r,pal.cols),d:r()*.7,m:ri(r,2,7),sd:r()*1e6}));
+  return(g,t)=>{for(const q of it){if(t<q.d)continue;const k=ease(clamp((t-q.d)*5)),rr=R(q.sd);for(let j=0;j<q.m;j++)coil(g,q.x+(rr()-.5)*q.s*5,q.y+(rr()-.5)*q.s*5,q.s*(.5+rr()*.8)*k,rr()<.6?q.c:pick(rr,pal.cols),1,rr()*7)}}}
+};
+
+/* ---------- the printer jams (stage 15) ---------- */
+const MISC=mk(720),MG=MISC.getContext('2d');
+function misreg(g,S,r,amt,pal){if(amt<=0)return;MG.drawImage(g.canvas,0,0);
+ const dx=(r()-.5)*22*amt,dy=(r()-.5)*14*amt;g.save();g.globalCompositeOperation='multiply';g.globalAlpha=.55;g.drawImage(MISC,dx,dy);g.restore();
+ const n=Math.floor(amt*5);for(let i=0;i<n;i++){const k=r(),y=Math.floor(r()*S),h=2+Math.floor(r()*30);
+  if(k<.35){g.drawImage(MISC,0,y,S,h,(r()-.5)*S*.3,y,S,h)}
+  else if(k<.55){g.save();g.globalAlpha=.6;g.drawImage(MISC,0,y,S,2,0,y,S,h*3);g.restore()}
+  else if(k<.75){const x=r()*S;g.fillStyle='rgba(245,236,214,.55)';g.fillRect(x,0,1+r()*5,S)}
+  else if(k<.9){g.save();g.globalCompositeOperation='multiply';g.fillStyle=rgb(pick(r,pal.cols),.7);g.fillRect(0,y,S,h);g.restore()}
+  else{g.save();g.translate(S/2,y);g.rotate((r()-.5)*.8);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(-S,-3,2*S,6);g.fillStyle='rgba(255,250,235,.3)';g.fillRect(-S,3,2*S,2);g.restore()}}}
+
+/* ---------- the nap film ---------- */
+const NAP_TINT=[[0,[255,214,150],.3],[.18,[240,180,120],.38],[.36,[150,120,170],.5],[.52,[90,150,140],.45],[.7,[170,90,160],.45],[.86,[255,230,180],.3],[1,[255,244,220],.15]];
+function tint(x){for(let i=0;i<NAP_TINT.length-1;i++){const[a,ca,aa]=NAP_TINT[i],[b,cb,ab]=NAP_TINT[i+1];if(x<=b){const k=(x-a)/(b-a);return[ca.map((v,j)=>v+(cb[j]-v)*k),aa+(ab-aa)*k]}}return[[255,244,220],.15]}
+const CANON=['field','fold','lift','popup','stencil','origami','ream','ransom','quill','puppets','field'];
+function planCut(cut,stage){const r=R(cut*6151+29),pal=palette(r),flags={jam:stage>=15,shuffle:stage>=16,cross:stage>=17};
+ const species=stage>=16?SPECIES:['moth','dog','lizard','bird','fish','horse'],opt={species,eyes:stage>=16};
+ let order=CANON.slice();if(flags.shuffle){const pool=CANON.slice(0,10);order=[];const n=ri(r,10,13);let last='';for(let i=0;i<n;i++){let s;do s=pick(r,pool);while(s===last);order.push(s);last=s}if(r()<.6)order.push('field')}
+ const glitch=flags.jam?pick(r,['clean','half jammed','jammed']):'clean';const used=new Set();
+ const shots=order.map((sc,i)=>{const dur=flags.shuffle?7+r()*5:9,ph=napPhase(Math.min(.99,i/order.length)),pool=NAP[ph].filter(l=>!used.has(l)),line=pick(r,pool.length?pool:NAP[ph]);used.add(line);
+  const cross=flags.cross&&r()<.6?pick(r,Object.keys(CROSS).filter(k=>k!==sc)):null;
+  return{sc,dur,line,cross,seed:cut*1000+i*17+3,tr:flags.shuffle?pick(r,['flap','tear','black','flap']):(i%3===2?'black':'tear'),pal:r()<.15?palette(r):pal}});
+ let acc=0;for(const s of shots){s.t0=acc;acc+=s.dur}return{cut,pal,shots,total:acc,glitch,flags,opt}}
+async function prepCut(plan,S,onp){for(let i=0;i<plan.shots.length;i++){const s=plan.shots[i];s.draw=SC[s.sc](s.seed,s.pal,S,{...plan.opt,lines:[s.line]});if(s.cross)s.cx=CROSS[s.cross](s.seed+1,s.pal,S,{...plan.opt,lines:[s.line]});onp&&onp(i+1,plan.shots.length);await new Promise(r=>setTimeout(r,0))}}
+const bufA=mk(720),bufB=mk(720);
+function shotFrame(s,t,buf){const g=buf.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.filter='none';g.fillStyle='#000';g.fillRect(0,0,buf.width,buf.height);s.draw(g,t);if(s.cx){g.setTransform(1,0,0,1,0,0);s.cx(g,t,buf)}return buf}
+function filmFrame(g,plan,sec,S){sec=clamp(sec,0,plan.total-.001);let i=plan.shots.findIndex(s=>sec<s.t0+s.dur);if(i<0)i=plan.shots.length-1;const s=plan.shots[i],lt=(sec-s.t0)/s.dur;
+ g.setTransform(1,0,0,1,0,0);shotFrame(s,lt,bufA);g.drawImage(bufA,0,0);const TR=1.2,rem=s.t0+s.dur-sec,nx=plan.shots[i+1];
+ if(nx&&rem<TR){const k=1-rem/TR;shotFrame(nx,0,bufB);
+  if(s.tr==='black'){g.fillStyle=`rgba(0,0,0,${k<.5?k*2:1})`;g.fillRect(0,0,S,S);if(k>.5){g.globalAlpha=(k-.5)*2;g.drawImage(bufB,0,0);g.globalAlpha=1}}
+  else if(s.tr==='flap'){g.drawImage(bufB,0,0);const c=Math.cos(Math.PI*ease(k));if(c>0){g.save();g.scale(1,c);g.drawImage(bufA,0,0);g.fillStyle=`rgba(0,0,0,${.5*(1-c)})`;g.fillRect(0,0,S,S);g.restore()}}
+  else{const r=R(i*77),ang=r()*7,cx=S/2,cy=S/2;g.save();g.beginPath();const N=80;for(let j=0;j<=N;j++){const a=j/N*Math.PI*2,rr=S*.95*ease(k)*(1+(R(j+i)()-.5)*.25);g.lineTo(cx+Math.cos(a+ang)*rr,cy+Math.sin(a+ang)*rr)}g.closePath();
+   g.strokeStyle=rgb(PAPER,.95);g.lineWidth=7;g.stroke();g.clip();g.drawImage(bufB,0,0);g.restore()}}
+ const x=sec/plan.total,[tc,ta]=tint(x);g.globalCompositeOperation='multiply';g.fillStyle=rgb(tc.map(v=>255-(255-v)*ta*.9));g.fillRect(0,0,S,S);g.globalCompositeOperation='source-over';
+ if(x>.5&&x<.82){const r=R(5);for(let k=0;k<26;k++){const px=(r()*S+sec*20*(r()-.5))%S,py=(r()*S+sec*15)%S;g.fillStyle=rgb(pick(r,s.pal.cols),.85);g.beginPath();g.arc(px<0?px+S:px,py,2+r()*3,0,7);g.fill()}}
+ if(plan.flags.jam){const amt=plan.glitch==='jammed'?1:plan.glitch==='half jammed'?(Math.sin(sec*.6)>0?1:0):0;if(amt&&R((sec*6)|0)()<.5)misreg(g,S,R((sec*12)|0),amt*(.5+R((sec*3)|0)()),s.pal)}
+ const a=clamp(lt*5)*clamp((1-lt)*5);if(a>0){g.font='22px ui-monospace,Menlo,monospace';g.textAlign='center';g.textBaseline='alphabetic';g.globalAlpha=a;const words=s.line.split(' '),rows=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(g.measureText(t).width>S*.86&&cur){rows.push(cur);cur=w}else cur=t}rows.push(cur);
+  rows.forEach((row,j)=>{const y=S-30-(rows.length-1-j)*28;g.lineWidth=5;g.strokeStyle='rgba(0,0,0,.85)';g.strokeText(row,S/2,y);g.fillStyle='#ffe08a';g.fillText(row,S/2,y)});g.globalAlpha=1;g.textAlign='left'}}
+
+/* ---------- stills for the early stages ---------- */
+function swatches(S){const c=mk(S),g=c.getContext('2d'),ps=PALS.map(p=>[...new Set(p.c)].map(hex)).map(cols=>({cols,l:cols.reduce((a,c)=>a+lum(c),0)/cols.length})).sort((a,b)=>b.l-a.l);
+ g.fillStyle='#1a120c';g.fillRect(0,0,S,S);const n=11,T=S/n;ps.slice(0,n*n).forEach((p,k)=>{const x=(k%n)*T+T*.2,y=(k/n|0)*T+T*.85;p.cols.forEach((col,j)=>{g.save();g.translate(x,y);g.rotate(-1.25+j*(1.1/p.cols.length));g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=3;g.shadowOffsetY=1;g.fillStyle=rgb(col);g.fillRect(-T*.07,-T*.72,T*.14,T*.72);g.restore()});
+  g.fillStyle='#c9b48a';g.beginPath();g.arc(x,y,2.2,0,7);g.fill()});applyGrain(g,S,.35);return c}
+const STAGES=[
+ {t:'0 · the hand',day:'pixel fields drawn by hand',night:'cross-stitch by hand',here:'torn paper collage by hand: few big pieces, rough edges, white fibre where it tore',r:(seed,S)=>paperField(seed,{S,cx:1,L:3,types:['torn'],ribbons:0,coils:0,conf:0}).comp},
+ {t:'1 · the hand teaches the machine',day:'fieldgen',night:'stitchgen',here:'cutgen: seeded scissor cuts and strips, the way recorte cut his paintings',r:(seed,S)=>paperField(seed,{S,cx:2,L:5,types:['cut','cut','strip'],ribbons:0,coils:0,conf:0}).comp},
+ {t:'2 · the memory',day:'122 palettes from his works',night:'the palettes as skeins of thread',here:'the palettes as a swatch fan of coloured paper, from light to dark',r:(seed,S)=>swatches(S)},
+ {t:'3 · goblinpaper is born',day:'goblinfield',night:'goblinweave',here:'goblinpaper: a seed becomes layers of torn, cut and punched paper with real depth (move the layers and it parallaxes)',a:'field'},
+ {t:'4 · the field opens',day:'zoom in',night:'zoom out to a quilt',here:'it opens like a letter: four flaps fold back and there is another field inside',a:'fold'},
+ {t:'5 · the field breathes',day:'boil / deepen',night:'the loom weaves it',here:'the wind lifts the layers off one by one, down to the bottom sheet',a:'lift'},
+ {t:'6 · the field gets depth',day:'the cube',night:'the roll of cloth',here:'a pop-up book: the page opens and the field stands up in cards',a:'popup'},
+ {t:'7 · something lives in it',day:'creatures surface as masks',night:'moths eat creature holes',here:'a knife cuts creatures out of a dark sheet; light comes through the holes and the eyes',a:'stencil'},
+ {t:'8 · the creature stands up',day:'tapestry to 3D creature',night:'draped cloth',here:'origami: a square sheet folds itself down into the creature',a:'origami'},
+ {t:'9 · it becomes matter',day:'stone sculpture',night:'yarn ball, scanned through',here:'the ream: every sheet stacked into a block, and the scanner reads through it. warped layers, pressed things inside',a:'ream'},
+ {t:'10 · the field grows up',day:'complexity, no symmetry',night:'finer threads',here:'more layers, smaller cuts, more curls, no symmetry',r:(seed,S)=>paperField(seed,{S,cx:4,L:9}).comp},
+ {t:'11 · a detour into writing',day:'goblinscore (parked)',night:'embroidered lines (parked)',here:'ransom letters: each letter cut from a different paper and font (parked as well)',a:'ransom'},
+ {t:'12 · back to the field',day:'dense goblinfield, pale worms',night:'dense cloth, pale threads',here:'dense layered paper with thick pale paper curls',r:(seed,S)=>paperField(seed,{S,cx:4,L:9,ribbons:34,coils:12,pale:.5}).comp},
+ {t:'13 · the tools',day:'brushlab estampas',night:'stitch brushes',here:'paper tools: quilled coils, teardrop flowers, scrolls, punched confetti, deckle strips',a:'quill'},
+ {t:'14 · everything becomes a nap',day:'goblin day, morning to night',night:'goblin night, dusk to dawn',here:'goblin nap: one afternoon nap, from lying down to waking up with the cushion printed on your face',film:14},
+ {t:'15 · the accident',day:'render glitch',night:'the loom jams',here:'the printer jams: colours print off register, ink smears, missing ink, creases. clean / half jammed / jammed',film:15},
+ {t:'16 · the nap comes apart',day:'own order per cut, new beings',night:'same, holes as beings',here:'each cut in its own order; stencils and puppets of angels, cars, lamps, hands, with 0 to 8 eyes',film:16},
+ {t:'17 · the parts cross',day:'37 crossings',night:'6 overlays',here:'the parts cross: stencil holes cut into anything, letters glued on, flaps that open, pieces lifting away, pop-up hills, coils',film:17}];
+
+/* ---------- UI ---------- */
+const cv=$('#cv'),G=cv.getContext('2d'),S=720;let cur=0,seed=1,raf=0,plan=null,playing=true,t0=0,pausedAt=0,rec=null;
+function show(i){cancelAnimationFrame(raf);plan=null;cur=i;document.querySelectorAll('.st').forEach((e,k)=>e.classList.toggle('on',k===i));const st=STAGES[i];
+ $('#cap').innerHTML=`<h2>${st.t}</h2><div class="we">goblin day: ${st.day} · goblin night: ${st.night}</div><div class="here">goblin nap: ${st.here}</div>`;$('#shots').textContent='';$('#filmctl').style.display=st.film?'':'none';$('#newseed').style.display=st.film?'none':'';
+ document.title='goblin nap · '+st.t;if(st.film){loadCut(+$('#cut').value||1);return}
+ G.setTransform(1,0,0,1,0,0);G.fillStyle='#000';G.fillRect(0,0,S,S);$('#info').textContent='seed '+seed;const sd=seed+i*101;
+ if(st.r){G.drawImage(st.r(sd,S),0,0);document.body.dataset.ready='1'}else{const d=SC[st.a](sd,palette(R(sd)),S,{species:SPECIES,lines:[pick(R(sd),NAP.dream),pick(R(sd+1),NAP.drift)]}),T0=performance.now(),D=st.a==='ream'||st.a==='ransom'?10000:7000;
+  const loop=()=>{const t=((performance.now()-T0)%D)/D;G.setTransform(1,0,0,1,0,0);G.globalAlpha=1;G.filter='none';G.fillStyle='#000';G.fillRect(0,0,S,S);d(G,t);raf=requestAnimationFrame(loop)};loop();document.body.dataset.ready='1'}}
+async function loadCut(cut){cancelAnimationFrame(raf);document.body.dataset.ready='';const p=planCut(cut,STAGES[cur].film);$('#info').textContent='cutting cut #'+cut+'…';
+ await prepCut(p,S,(a,b)=>{$('#info').textContent=`cutting cut #${cut}: ${a}/${b}`;G.setTransform(1,0,0,1,0,0);G.fillStyle='#000';G.fillRect(0,0,S,S);G.fillStyle='#ffe08a';G.font='20px monospace';G.fillText(`cutting ${a}/${b}`,30,S/2)});plan=p;
+ const mm=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+ $('#info').textContent=`cut #${cut} · ${mm(p.total)} · ${p.glitch} · palette "${p.pal.name}"`;
+ $('#shots').textContent=p.shots.map(s=>`${mm(s.t0)}  ${s.sc}${s.cross?' × '+s.cross:''}  ·  "${s.line}"`).join('\n');
+ t0=performance.now();pausedAt=0;playing=true;$('#play').textContent='pause';document.body.dataset.ready='1';tick()}
+function tick(){if(!plan)return;const sec=playing?(performance.now()-t0)/1000:pausedAt;if(sec>=plan.total){if(rec){rec.stop();rec=null}t0=performance.now()}filmFrame(G,plan,sec%plan.total,S);raf=requestAnimationFrame(tick)}
+$('#list').innerHTML=STAGES.map(s=>`<div class="st"><b>${s.t}</b><span>${s.here}</span></div>`).join('');document.querySelectorAll('.st').forEach((e,i)=>e.onclick=()=>show(i));
+$('#newseed').onclick=()=>{seed=1+Math.floor(Math.random()*99999);show(cur)};
+$('#newcut').onclick=()=>{const c=1+Math.floor(Math.random()*99999);$('#cut').value=c;loadCut(c)};$('#cut').onchange=()=>loadCut(+$('#cut').value||1);
+$('#play').onclick=()=>{if(!plan)return;if(playing){pausedAt=(performance.now()-t0)/1000;playing=false;$('#play').textContent='play'}else{t0=performance.now()-pausedAt*1000;playing=true;$('#play').textContent='pause'}};
+$('#restart').onclick=()=>{t0=performance.now();pausedAt=0};$('#fs').onclick=()=>cv.requestFullscreen&&cv.requestFullscreen();
+$('#rec').onclick=()=>{if(!plan||rec)return;const st=cv.captureStream(30),ch=[],mt=['video/mp4;codecs=avc1','video/mp4','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'video/webm';rec=new MediaRecorder(st,{mimeType:mt});rec.ondataavailable=e=>ch.push(e.data);
+ rec.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(ch,{type:mt}));a.download=`goblin-nap_cut${plan.cut}.${mt.includes('mp4')?'mp4':'webm'}`;a.click();$('#rec').textContent='record video'};rec.start();$('#rec').textContent='recording… (one full cut)';t0=performance.now();playing=true};
+const q=new URLSearchParams(location.search);if(q.get('cut'))$('#cut').value=q.get('cut');if(q.get('seed'))seed=+q.get('seed');show(q.get('stage')!=null?+q.get('stage'):17);
+window.__api={show,STAGES,planCut,prepCut,filmFrame,S,get plan(){return plan}};
+</script><a href="./" style="position:fixed;right:14px;bottom:14px;z-index:99999;background:#ffe600;color:#000;font:bold 15px 'Courier New',monospace;letter-spacing:.04em;padding:6px 14px;border-radius:4px;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.35)">← goblincore universes</a></body></html>

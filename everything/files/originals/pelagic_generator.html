@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PELAGIC — generative field instrument</title>
+<style>
+:root{--paper:#e8e1d2;--ink:#171713;--muted:#777366;--line:#b9b19f;--panel:#ded6c5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:12px/1.45 "Courier New",monospace;min-height:100vh}
+header{height:54px;border-bottom:1px solid var(--ink);display:flex;align-items:center;justify-content:space-between;padding:0 22px;letter-spacing:.12em}
+.brand{font-size:16px;font-weight:bold;letter-spacing:.22em}
+.brand span{font-weight:normal;color:var(--muted);font-size:10px;margin-left:12px}
+main{display:grid;grid-template-columns:minmax(280px,350px) 1fr;min-height:calc(100vh - 54px)}
+aside{padding:20px 22px;border-right:1px solid var(--ink);display:flex;flex-direction:column;gap:18px}
+section{border-top:1px solid var(--line);padding-top:12px}
+h2{font-size:10px;font-weight:normal;letter-spacing:.18em;color:var(--muted);margin:0 0 12px}
+label{display:flex;justify-content:space-between;align-items:center;margin:10px 0 5px}
+output{color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--ink)}
+select,button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--ink);padding:9px 10px;border-radius:0}
+select{width:100%}
+button{cursor:pointer}
+button:hover{background:var(--ink);color:var(--paper)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.actions .primary{grid-column:1/-1;background:var(--ink);color:var(--paper);padding:13px}
+.actions .primary:hover{background:#39392f}
+.note{color:var(--muted);font-size:10px;line-height:1.6}
+#stage{display:flex;align-items:center;justify-content:center;padding:28px;min-width:0;position:relative}
+#art{width:min(100%,calc(100vh - 112px));height:auto;aspect-ratio:1;background:#d8cdb8;box-shadow:0 12px 35px #201c171c;cursor:crosshair}
+#caption{position:absolute;bottom:10px;right:24px;color:var(--muted);font-size:10px}
+@media(max-width:760px){main{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--ink);display:grid;grid-template-columns:1fr 1fr}aside section:first-child,aside .actions,aside .note{grid-column:1/-1}#stage{padding:14px}#art{width:min(100%,calc(100vw - 28px))}}
+</style>
+</head>
+<body>
+<header><div class="brand">PELAGIC <span>FIELD INSTRUMENT / 001</span></div><div>GENERATIVE STUDIES &nbsp;—&nbsp; <span id="seedLabel">000001</span></div></header>
+<main>
+<aside>
+  <section>
+    <h2>01 / COMPOSITION</h2>
+    <label for="mode">Structure</label>
+    <select id="mode">
+      <option value="archipelago">Archipelago</option>
+      <option value="cross-section">Cross-section</option>
+      <option value="migration">Migration</option>
+      <option value="specimen">Specimen field</option>
+      <option value="eruption">Eruption</option>
+    </select>
+    <label for="palette">Material palette</label>
+    <select id="palette">
+      <option value="oxide">Oxide / mineral</option>
+      <option value="toxic">Toxic garden</option>
+      <option value="bruise">Bruise / tissue</option>
+      <option value="night">Night survey</option>
+      <option value="paper">Paper archive</option>
+    </select>
+  </section>
+  <section>
+    <h2>02 / PARAMETERS</h2>
+    <label>Population <output id="popVal">62</output></label><input id="population" type="range" min="12" max="150" value="62">
+    <label>Filament density <output id="filVal">58</output></label><input id="filaments" type="range" min="0" max="100" value="58">
+    <label>Mutation <output id="mutVal">46</output></label><input id="mutation" type="range" min="0" max="100" value="46">
+    <label>Scale <output id="scaleVal">72</output></label><input id="scale" type="range" min="30" max="130" value="72">
+  </section>
+  <section>
+    <h2>03 / OUTPUT</h2>
+    <div class="actions">
+      <button class="primary" id="generate">GENERATE NEW FIELD ↗</button>
+      <button id="save">EXPORT PNG</button>
+      <button id="seed">NEW SEED</button>
+      <button id="saveHtml">SAVE INSTRUMENT</button>
+      <button id="reset">RESET</button>
+    </div>
+  </section>
+  <div class="note">A procedural drawing instrument for invented biological geography. Each field is assembled from migrating bodies, contour systems, sediment, and interference patterns. Click the image to introduce a local disturbance and regenerate.</div>
+</aside>
+<div id="stage"><canvas id="art" width="1600" height="1600"></canvas><div id="caption">1600 × 1600 / CLICK TO DISTURB</div></div>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), canvas=$('art'),ctx=canvas.getContext('2d'),W=1600,H=1600;
+const palettes={
+ oxide:{bg:'#d8cdb8',ink:'#171713',colors:['#b63819','#d16c26','#e1b72d','#315e58','#192f43','#8c294b','#e4d9c2','#72786b']},
+ toxic:{bg:'#c9c6ad',ink:'#151b16',colors:['#d9e600','#62a52a','#087d68','#e34b28','#ed8a25','#342f56','#171b16','#eee6c9']},
+ bruise:{bg:'#d9c8c4',ink:'#241820',colors:['#682b51','#a34268','#d46c5b','#e1a47e','#353c67','#a9a5b4','#211a28','#e6d9c7']},
+ night:{bg:'#111b26',ink:'#e2d7bf',colors:['#d63d26','#e3a52b','#1e817b','#7c4b92','#d7d0b9','#5074a0','#202d39','#f0e7d3']},
+ paper:{bg:'#e8e0ce',ink:'#26241d',colors:['#26241d','#7e3226','#b45a32','#c5a23b','#59736c','#a4a49a','#d6c6a8','#493f62']}
+};
+let seed=18473, disturbance=null;
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rand=(r,a,b)=>a+r()*(b-a), pick=(r,a)=>a[Math.floor(r()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function field(){
+ const r=rng(seed), pal=palettes[$('palette').value], C=pal.colors, mode=$('mode').value;
+ const pop=+$('population').value, density=+$('filaments').value/100, mut=+$('mutation').value/100, scale=+$('scale').value/100;
+ const sx=disturbance?disturbance.x:rand(r,.3,.7), sy=disturbance?disturbance.y:rand(r,.3,.7);
+ ctx.clearRect(0,0,W,H);ctx.fillStyle=pal.bg;ctx.fillRect(0,0,W,H);
+ // print registration marks and marginal coordinates
+ ctx.strokeStyle=pal.ink;ctx.globalAlpha=.28;ctx.lineWidth=2;
+ for(let i=0;i<4;i++){let x=50+i*500;ctx.beginPath();ctx.moveTo(x,24);ctx.lineTo(x,42);ctx.moveTo(x,H-42);ctx.lineTo(x,H-24);ctx.stroke()}
+ ctx.globalAlpha=1;
+ // Build a set of force centres. The selected structure changes the topology.
+ let centers=[];
+ for(let i=0;i< (mode==='cross-section'?3:mode==='migration'?5:mode==='eruption'?2:7);i++){
+   let x,y;
+   if(mode==='cross-section'){x=rand(r,180,1420);y=460+i*330+rand(r,-70,70)}
+   else if(mode==='migration'){x=180+i*290;y=800+Math.sin(i*.9)*300+rand(r,-90,90)}
+   else if(mode==='eruption'){x=rand(r,500,1100);y=rand(r,600,1000)}
+   else{x=rand(r,180,1420);y=rand(r,180,1420)}
+   centers.push({x,y,rx:rand(r,100,260)*scale,ry:rand(r,90,240)*scale,phase:rand(r,0,6.28)});
+ }
+ if(disturbance) centers.push({x:sx*W,y:sy*H,rx:260,ry:260,phase:0});
+ // Layer 1: broad sediment / strata curves
+ for(let k=0;k<22;k++){
+   const y=rand(r,-100,H+100),amp=rand(r,15,110),freq=rand(r,.002,.009),phase=rand(r,0,6.28);
+   ctx.beginPath();
+   for(let x=0;x<=W;x+=8){let yy=y+Math.sin(x*freq+phase)*amp+Math.sin(x*freq*.37+phase)*amp*.55;
+     if(k===0)ctx.moveTo(x,yy);else ctx.lineTo(x,yy)}
+   ctx.strokeStyle=pick(r,C);ctx.globalAlpha=rand(r,.05,.2);ctx.lineWidth=rand(r,2,13);ctx.stroke();
+ }
+ ctx.globalAlpha=1;
+ // Layer 2: bodies, with internal cutout shapes and eccentric outlines
+ let bodies=[];
+ for(let i=0;i<pop;i++){
+   let c=pick(r,centers),a=rand(r,0,6.283),d=Math.sqrt(r())*rand(r,70,360);
+   let x=clamp(c.x+Math.cos(a)*d,80,1520),y=clamp(c.y+Math.sin(a)*d,80,1520);
+   if(mode==='migration'){x=clamp(150+i/pop*1300+rand(r,-150,150),60,1540);y=clamp(800+Math.sin(i*.17)*350+rand(r,-180,180),60,1540)}
+   if(mode==='cross-section'){y=clamp(300+Math.floor(r()*3)*430+rand(r,-130,130),70,1530)}
+   if(mode==='eruption'){let ang=rand(r,0,6.28),rad=Math.pow(r(),.7)*560;x=800+Math.cos(ang)*rad;y=850+Math.sin(ang)*rad}
+   let rx=rand(r,25,110)*scale,ry=rand(r,20,95)*scale,rot=rand(r,0,6.28);
+   bodies.push({x,y,rx,ry,rot,c:pick(r,C),detail:pick(r,C),phase:rand(r,0,6.28),type:Math.floor(rand(r,0,4))});
+ }
+ // Draw large bodies first, small ones later
+ bodies.sort((a,b)=>(b.rx*b.ry)-(a.rx*a.ry));
+ for(const b of bodies){
+   ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.rot);
+   let n=64,pts=[];
+   for(let j=0;j<n;j++){let a=j/n*Math.PI*2;let wob=1+mut*(.12*Math.sin(a*3+b.phase)+.09*Math.sin(a*7-b.phase*2)+.05*Math.cos(a*11));pts.push([Math.cos(a)*b.rx*wob,Math.sin(a)*b.ry*wob])}
+   ctx.beginPath();pts.forEach((p,j)=>j?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();
+   ctx.fillStyle=b.c;ctx.globalAlpha=.9;ctx.fill();ctx.globalAlpha=1;
+   ctx.strokeStyle=pal.ink;ctx.lineWidth=rand(r,2,5);ctx.stroke();
+   // Interior nucleus / cavity
+   if(b.type!==0){
+     ctx.beginPath();let nr=.18+ r()*.24;
+     ctx.ellipse(rand(r,-b.rx*.15,b.rx*.15),rand(r,-b.ry*.15,b.ry*.15),b.rx*nr,b.ry*nr,rand(r,0,6.28),0,Math.PI*2);
+     ctx.fillStyle=b.detail;ctx.fill();ctx.strokeStyle=pal.ink;ctx.lineWidth=2;ctx.stroke();
+   }
+   // radial cell striations
+   if(b.type===1||b.type===3){
+     ctx.save();ctx.beginPath();ctx.ellipse(0,0,b.rx*.82,b.ry*.82,0,0,6.283);ctx.clip();
+     for(let q=0;q<11;q++){let xx=rand(r,-b.rx,b.rx),yy=rand(r,-b.ry,b.ry);ctx.beginPath();ctx.moveTo(xx,yy);ctx.bezierCurveTo(xx+rand(r,-30,30),yy-40,xx+rand(r,-50,50),yy+40,xx+rand(r,-20,20),yy+rand(r,20,90));ctx.strokeStyle=pal.ink;ctx.globalAlpha=.38;ctx.lineWidth=2;ctx.stroke()}
+     ctx.restore();ctx.globalAlpha=1;
+   }
+   // occasional pores
+   for(let q=0;q<Math.floor(rand(r,2,8));q++){let px=rand(r,-b.rx*.65,b.rx*.65),py=rand(r,-b.ry*.65,b.ry*.65),pr=rand(r,3,10);ctx.beginPath();ctx.arc(px,py,pr,0,6.283);ctx.fillStyle=pal.ink;ctx.fill()}
+   ctx.restore();
+ }
+ // Layer 3: continuous flow filaments, bent by nearby bodies
+ const lineCount=Math.floor(40+density*220);
+ for(let i=0;i<lineCount;i++){
+   let x=rand(r,0,W),y=rand(r,0,H),steps=Math.floor(rand(r,45,160)),step=rand(r,5,13),angle=rand(r,0,6.28);
+   ctx.beginPath();ctx.moveTo(x,y);
+   for(let j=0;j<steps;j++){
+     let vx=0,vy=0;
+     for(const c of centers){let dx=x-c.x,dy=y-c.y,dist=dx*dx+dy*dy+1000,force=180000/dist;vx+=-dy*force;vy+=dx*force}
+     if(disturbance){let dx=x-disturbance.x*W,dy=y-disturbance.y*H,dd=dx*dx+dy*dy+4000;vx+=dx*90000/dd;vy+=dy*90000/dd}
+     angle+=rand(r,-.22,.22)+Math.atan2(vy,vx)*.025;
+     x+=Math.cos(angle)*step+vx*.006;y+=Math.sin(angle)*step+vy*.006;
+     if(x<0||x>W||y<0||y>H)break;ctx.lineTo(x,y);
+   }
+   ctx.strokeStyle=pick(r,C);ctx.globalAlpha=rand(r,.18,.65);ctx.lineWidth=rand(r,1,4);ctx.stroke();
+ }
+ ctx.globalAlpha=1;
+ // Layer 4: small particulate / spores, denser around bodies
+ let dust=Math.floor(900+density*5200);
+ for(let i=0;i<dust;i++){
+   let x=rand(r,0,W),y=rand(r,0,H),near=false;
+   if(r()<.72){let b=pick(r,bodies);x=rand(r,b.x-b.rx*1.6,b.x+b.rx*1.6);y=rand(r,b.y-b.ry*1.6,b.y+b.ry*1.6)}
+   let rad=rand(r,1,5);ctx.beginPath();ctx.arc(x,y,rad,0,6.283);ctx.fillStyle=pick(r,C);ctx.globalAlpha=rand(r,.2,.8);ctx.fill();
+ }
+ ctx.globalAlpha=1;
+ // Layer 5: topographic loops around selected centres
+ for(const c of centers){
+   for(let k=0;k<9;k++){
+     ctx.beginPath();
+     let rx=c.rx*(.65+k*.16),ry=c.ry*(.65+k*.16);
+     for(let j=0;j<=180;j++){let a=j/180*6.283,mod=1+.035*Math.sin(a*5+c.phase)+.02*Math.cos(a*9);
+       let x=c.x+Math.cos(a)*rx*mod,y=c.y+Math.sin(a)*ry*mod;
+       if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}
+     ctx.strokeStyle=pal.ink;ctx.globalAlpha=.12;ctx.lineWidth=2;ctx.stroke();
+   }
+ }
+ ctx.globalAlpha=1;
+ // Registration / specimen annotations
+ ctx.fillStyle=pal.ink;ctx.font='22px Courier New';ctx.globalAlpha=.75;
+ ctx.fillText('PELAGIC FIELD STUDY',72,82);ctx.fillText('NO. '+String(seed).padStart(6,'0'),72,112);
+ ctx.textAlign='right';ctx.fillText(mode.toUpperCase(),1528,82);ctx.fillText('FIG. '+String(pop).padStart(3,'0'),1528,112);ctx.textAlign='left';
+ ctx.globalAlpha=1;
+ // Thin frame
+ ctx.strokeStyle=pal.ink;ctx.lineWidth=2;ctx.strokeRect(38,38,1524,1524);
+ $('seedLabel').textContent=String(seed).padStart(6,'0');
+}
+function generate(){field()}
+$('generate').onclick=()=>{disturbance=null;generate()};
+$('seed').onclick=()=>{seed=Math.floor(Math.random()*999999)+1;disturbance=null;generate()};
+$('reset').onclick=()=>{seed=18473;disturbance=null;$('mode').value='archipelago';$('palette').value='oxide';$('population').value=62;$('filaments').value=58;$('mutation').value=46;$('scale').value=72;sync();generate()};
+$('save').onclick=()=>{const a=document.createElement('a');a.download=`pelagic_${seed}.png`;a.href=canvas.toDataURL('image/png');a.click()};
+$('saveHtml').onclick=()=>{const blob=new Blob(['<!doctype html>\n'+document.documentElement.outerHTML],{type:'text/html'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pelagic.html';a.click();URL.revokeObjectURL(a.href)};
+canvas.addEventListener('click',e=>{let r=canvas.getBoundingClientRect();disturbance={x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};seed=(seed+Math.floor(Math.random()*9000)+1)%999999;generate()});
+function sync(){for(const [id,out] of [['population','popVal'],['filaments','filVal'],['mutation','mutVal'],['scale','scaleVal']])$(out).textContent=$(id).value}
+['population','filaments','mutation','scale'].forEach(id=>$(id).addEventListener('input',()=>{sync();generate()}));
+['mode','palette'].forEach(id=>$(id).addEventListener('change',generate));
+sync();generate();
+})();
+</script>
+</body></html>

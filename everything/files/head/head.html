@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>head — lowpoly skin wrap</title>
+<style>
+:root{--ink:#111;--paper:#f3ead8;--g:#7bc96f;--y:#ffd23f;--p:#ff6fa5;--b:#5ab0ff}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.3 system-ui,sans-serif;display:flex;overflow:hidden}
+#side{width:300px;flex:none;padding:14px;overflow:auto;border-right:3px solid var(--ink);background:#fff8ea}
+h1{font-size:26px;margin:0 0 4px;font-weight:900}
+.sub{font-size:12px;margin:0 0 12px}
+.row{margin:7px 0}
+.row label{display:flex;justify-content:space-between;font-size:12px;font-weight:700}
+input[type=range]{width:100%;accent-color:#111;margin:2px 0}
+button,select,.file{display:block;text-align:center;font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:999px;padding:7px 12px;background:var(--y);cursor:pointer;width:100%;margin:5px 0;color:var(--ink)}
+button:active{transform:translateY(1px)}
+.b2{background:var(--b)}.b3{background:var(--p)}.b4{background:var(--g)}
+.file input{display:none}
+.checks{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;font-weight:700;margin:6px 0}
+.sec{font-weight:900;font-size:13px;margin:14px 0 4px;border-top:3px solid var(--ink);padding-top:8px}
+#thumb{width:100%;border:3px solid var(--ink);border-radius:12px;display:block;background:#fff;margin:6px 0}
+.num{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700}
+.num input{width:70px;font:inherit;border:3px solid var(--ink);border-radius:10px;padding:3px 6px}
+#stage{flex:1;position:relative;min-width:0}
+#c{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#drop{position:absolute;inset:14px;border:5px dashed var(--ink);border-radius:28px;display:none;align-items:center;justify-content:center;font-size:30px;font-weight:900;background:rgba(255,210,63,.65);pointer-events:none}
+#info{position:absolute;left:14px;bottom:10px;font-size:12px;font-weight:700}
+#msg{position:absolute;right:14px;top:12px;font-weight:800;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 12px;display:none}
+@media (max-width:760px){body{flex-direction:column-reverse}#side{width:100%;height:46vh;border-right:0;border-top:3px solid var(--ink)}}
+</style></head>
+<body>
+<div id="side">
+  <h1>head</h1>
+  <p class="sub">lowpoly head · drop a png on it · export glb</p>
+  <label class="file b4">upload png skin<input id="file" type="file" accept="image/png,image/jpeg,image/webp"></label>
+  <img id="thumb" alt="skin">
+  <div class="row"><label>wrap<span></span></label>
+    <select id="mode"><option value="wrap">wrap 360° (image center = face)</option><option value="front">front projection (face photo)</option></select></div>
+  <div id="sl"></div>
+  <div class="checks">
+    <label><input type="checkbox" id="edges" checked> black edges</label>
+    <label><input type="checkbox" id="shade" checked> shading</label>
+    <label><input type="checkbox" id="spin" checked> spin</label>
+  </div>
+  <button class="b3" id="rand">random head</button>
+  <button id="reset">reset shape</button>
+  <div class="sec">export</div>
+  <div class="num">height <input id="cm" type="number" value="25" min="1" max="500"> cm</div>
+  <button class="b2" id="glb">export glb</button>
+  <button id="tpl">download skin template</button>
+  <p class="sub">The template shows where the face, eyes, nose and back seam land. Paint over it, upload it back.</p>
+</div>
+<div id="stage"><canvas id="c"></canvas><div id="drop">drop the png</div><div id="msg"></div><div id="info"></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+// ---------- params ----------
+const SL=[
+ ['rows','rows (top → chin)',4,20,1,9],
+ ['sides','sides around',5,32,1,12],
+ ['height','height',0.8,1.7,0.01,1.2],
+ ['width','width',0.55,1.3,0.01,0.88],
+ ['depth','depth',0.65,1.4,0.01,1.0],
+ ['jaw','jaw width',0.35,1.15,0.01,0.72],
+ ['chin','chin',0,0.45,0.01,0.12],
+ ['nose','nose',0,0.7,0.01,0.28],
+ ['brow','brow',0,0.35,0.01,0.08],
+ ['cheeks','cheekbones',0,0.35,0.01,0.08],
+ ['ears','ears',0,1.3,0.01,0],
+ ['skull','back of skull',0,0.5,0.01,0.15],
+ ['neck','neck',0,0.9,0.01,0.35],
+ ['rough','rough',0,0.14,0.005,0.02],
+ ['turn','turn skin',-0.5,0.5,0.01,0],
+];
+const P={}; let seed=1;
+function setP(k,v){P[k]=v;const r=$('r_'+k);if(r){r.value=v;$('v_'+k).textContent=(+v).toFixed(SL.find(s=>s[0]===k)[4]>=1?0:2);}}
+for(const [k,lab,mn,mx,st,v] of SL){
+  const d=document.createElement('div');d.className='row';
+  d.innerHTML=`<label>${lab}<span id="v_${k}"></span></label><input type="range" id="r_${k}" min="${mn}" max="${mx}" step="${st}">`;
+  $('sl').appendChild(d);
+  const r=d.querySelector('input');r.oninput=()=>{setP(k,+r.value);rebuild();};
+  setP(k,v);
+}
+function hash(a,b,c){let h=(a*374761393+b*668265263+c*2147483647+seed*1274126177)|0;h=(h^(h>>>13))*1274126177|0;h^=h>>>16;return ((h>>>0)%100000)/100000;}
+const gauss=(x,m,s)=>{const d=(x-m)/s;return Math.exp(-d*d);};
+const sstep=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+
+// ---------- head shape ----------
+const TMAX=0.84; // theta/pi where the jaw ends
+function headPoint(t,phi){
+  const th=t*Math.PI,s=Math.sin(th),c=Math.cos(th);
+  let x=s*Math.sin(phi)*P.width,z=s*Math.cos(phi)*P.depth,y=c*P.height;
+  const f=Math.max(0,Math.cos(phi)),bk=Math.max(0,-Math.cos(phi)),sd=Math.abs(Math.sin(phi));
+  const jt=sstep(0.5,0.95,t);x*=1-jt*(1-P.jaw);z*=1-jt*(1-P.jaw)*0.4;
+  x*=1+P.cheeks*gauss(t,0.56,0.08);
+  z+=P.brow*f**3*gauss(t,0.41,0.05);
+  z+=P.nose*f**10*gauss(t,0.56,0.07);
+  z+=P.chin*f**4*gauss(t,0.83,0.06);
+  z-=P.skull*bk*gauss(t,0.36,0.16);
+  const e=P.ears*sd**10*gauss(t,0.5,0.07);
+  x+=Math.sign(Math.sin(phi))*e;y+=e*0.35;
+  return [x,y,z];
+}
+let mesh=null;
+function rebuild(){mesh=buildMesh();drawThumbNote();}
+function buildMesh(){
+  const R=P.rows|0,S=P.sides|0,mode=$('mode').value;
+  const phi0=Math.PI+P.turn*2*Math.PI; // j=0 sits at the back: seam at the back, image centre on the face
+  const rows=[];
+  const jit=(i,j,k)=>(hash(i,j,k)-0.5)*2*P.rough;
+  for(let i=0;i<=R;i++){
+    const t=i/R*TMAX,row=[];
+    for(let j=0;j<=S;j++){
+      const phi=phi0+j/S*2*Math.PI,p=headPoint(t,phi);
+      const ki=i,kj=i===0?0:j%S;
+      if(i>0){p[0]+=jit(ki,kj,1);p[1]+=jit(ki,kj,2);p[2]+=jit(ki,kj,3);}
+      row.push({p,j});
+    }
+    rows.push(row);
+  }
+  // neck
+  const last=rows[R],yl=Math.min(...last.map(v=>v.p[1]));
+  let jr=0;for(const v of last)jr+=Math.hypot(v.p[0],v.p[2]);jr/=last.length;
+  const rn=Math.min(0.42*P.width,0.8*jr);
+  const ring=(y,r,zo,k)=>{const row=[];for(let j=0;j<=S;j++){const phi=phi0+j/S*2*Math.PI;
+      row.push({p:[Math.sin(phi)*r+jit(k,j%S,1)*.5,y,Math.cos(phi)*r*0.95+zo+jit(k,j%S,3)*.5],j});}return row;};
+  let bottomY=yl;
+  if(P.neck>0.02){rows.push(ring(yl+0.02,rn,-0.1,90));rows.push(ring(yl-P.neck,rn*1.04,-0.12,91));bottomY=yl-P.neck;}
+  const lastRow=rows[rows.length-1];
+  const cy=lastRow.reduce((a,v)=>a+v.p[1],0)/lastRow.length,cz=lastRow.reduce((a,v)=>a+v.p[2],0)/lastRow.length;
+  const cap=[];for(let j=0;j<=S;j++)cap.push({p:[0,cy,cz],j,cap:true});
+  rows.push(cap);
+  // bounds
+  let ytop=-1e9,ybot=1e9,xr=0;
+  for(const row of rows)for(const v of row){ytop=Math.max(ytop,v.p[1]);ybot=Math.min(ybot,v.p[1]);xr=Math.max(xr,Math.abs(v.p[0]));}
+  const uvOf=v=>{
+    const vv=(ytop-v.p[1])/(ytop-ybot);
+    if(mode==='front')return [0.5+v.p[0]/(2*xr*1.02),vv];
+    return [v.cap?(v.j+0.5)/S:v.j/S,vv];
+  };
+  const tris=[],C=[0,(ytop+ybot)/2,0];
+  const add=(a,b,c,bandFix)=>{
+    const A=a.p,B=b.p,Cc=c.p;
+    const u=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],w=[Cc[0]-A[0],Cc[1]-A[1],Cc[2]-A[2]];
+    let n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];
+    const L=Math.hypot(...n);if(L<1e-7)return;
+    n=n.map(q=>q/L);
+    const m=[(A[0]+B[0]+Cc[0])/3,(A[1]+B[1]+Cc[1])/3,(A[2]+B[2]+Cc[2])/3];
+    let out=[m[0]-C[0],m[1]-C[1],m[2]-C[2]];
+    let ua=uvOf(a),ub=uvOf(b),uc=uvOf(c);
+    if(c.cap&&mode==='wrap'){uc=[(a.j+b.j)/2/S,1];}
+    if(n[0]*out[0]+n[1]*out[1]+n[2]*out[2]<0){tris.push({p:[A,Cc,B],uv:[ua,uc,ub],n:n.map(q=>-q)});}
+    else tris.push({p:[A,B,Cc],uv:[ua,ub,uc],n});
+  };
+  for(let i=0;i<rows.length-1;i++)for(let j=0;j<S;j++){
+    const a=rows[i][j],b=rows[i][j+1],c=rows[i+1][j+1],d=rows[i+1][j];
+    if(i===0){add(a,c,d);continue;}             // top: fan around the crown
+    if(i===rows.length-2){add(a,b,d);continue;} // bottom cap
+    add(a,b,c);add(a,c,d);
+  }
+  // feature heights for the template
+  const fv=t=>(ytop-headPoint(t,0)[1])/(ytop-ybot);
+  return {tris,ytop,ybot,xr,mode,S,phi0,feat:{eyes:fv(0.47),nose:fv(0.56),mouth:fv(0.7),chin:fv(0.83)}};
+}
+
+// ---------- skin ----------
+let skin=null,skinFile=null,skinName='default';
+function defaultSkin(){
+  const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d');
+  g.fillStyle='#7bc96f';g.fillRect(0,0,1024,512);
+  const cols=['#ff6fa5','#ffd23f','#5ab0ff','#ff8a3d'];
+  for(let k=0;k<14;k++){g.fillStyle=cols[k%4];g.strokeStyle='#111';g.lineWidth=6;
+    const x=((k*97)%1024),bw=40+(k*53)%90,y=(k*61)%160;
+    if(Math.abs(x+bw/2-512)<200)continue;g.beginPath();g.rect(x,y,bw,40+(k*37)%70);g.fill();g.stroke();}
+  g.fillStyle='#ffd23f';g.fillRect(0,400,1024,112);g.fillStyle='#111';g.fillRect(0,396,1024,8);
+  g.strokeStyle='#111';g.lineWidth=7;
+  const pill=(x,y)=>{g.fillStyle='#fff';g.beginPath();g.roundRect(x-26,y-40,52,80,26);g.fill();g.stroke();g.fillStyle='#111';g.beginPath();g.roundRect(x-11,y-18,22,40,11);g.fill();};
+  const ey=0.47*512;pill(512-62,ey);pill(512+62,ey);
+  g.beginPath();g.moveTo(512-55,0.69*512);g.quadraticCurveTo(512,0.75*512,512+55,0.69*512);g.stroke();
+  return c;
+}
+function setSkin(img,file){
+  // preview copy capped at 2048 wide
+  const s=Math.min(1,2048/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*s));c.height=Math.max(1,Math.round(img.height*s));
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  skin=c;skinFile=file||null;$('thumb').src=c.toDataURL('image/png');
+}
+function loadFile(f){
+  if(!f||!/^image\//.test(f.type)){flash('that is not an image');return;}
+  const url=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{setSkin(im,f);skinName=f.name.replace(/\.[^.]+$/,'');URL.revokeObjectURL(url);flash('skin on');};
+  im.onerror=()=>flash('could not read that image');im.src=url;
+}
+$('file').onchange=e=>loadFile(e.target.files[0]);
+const stage=$('stage');
+['dragenter','dragover'].forEach(t=>stage.addEventListener(t,e=>{e.preventDefault();$('drop').style.display='flex';}));
+['dragleave','drop'].forEach(t=>stage.addEventListener(t,e=>{e.preventDefault();$('drop').style.display='none';}));
+stage.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
+let flashT=0;function flash(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(flashT);flashT=setTimeout(()=>m.style.display='none',1800);}
+function drawThumbNote(){$('info').textContent=`${mesh.tris.length} faces · drag to turn · drop a png anywhere`;}
+
+// ---------- canvas renderer (no WebGL needed) ----------
+const cv=$('c'),ctx=cv.getContext('2d');
+let yaw=0.5,pitch=0.12,drag=null;
+cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';});
+cv.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*0.01;pitch=Math.max(-1.3,Math.min(1.3,pitch+(e.clientY-drag[1])*0.01));drag=[e.clientX,e.clientY];});
+cv.addEventListener('pointerup',()=>{drag=null;cv.style.cursor='grab';});
+function resize(){const d=Math.min(2,devicePixelRatio||1);cv.width=Math.round(cv.clientWidth*d);cv.height=Math.round(cv.clientHeight*d);}
+addEventListener('resize',resize);
+function frame(){
+  if($('spin').checked&&!drag)yaw+=0.006;
+  render();requestAnimationFrame(frame);
+}
+function render(){
+  const W=cv.width,H=cv.height;
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#f3ead8';ctx.fillRect(0,0,W,H);
+  if(!mesh||!skin)return;
+  const cyw=Math.cos(yaw),syw=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const ym=(mesh.ytop+mesh.ybot)/2,camD=6;
+  const sc=Math.min(W,H)*0.42/Math.max((mesh.ytop-mesh.ybot)/2,mesh.xr,1);
+  const L=[-0.45,0.6,0.66];const ll=Math.hypot(...L);L[0]/=ll;L[1]/=ll;L[2]/=ll;
+  const tw=skin.width,th=skin.height,edges=$('edges').checked,shade=$('shade').checked;
+  const list=[];
+  const rot=q=>{const x1=q[0]*cyw+q[2]*syw,z1=-q[0]*syw+q[2]*cyw,y0=q[1]-(q===null?0:0);return [x1,(y0)*cp-z1*sp,(y0)*sp+z1*cp];};
+  for(const t of mesh.tris){
+    const pc=t.p.map(q=>rot([q[0],q[1]-ym,q[2]]));
+    const n=rot(t.n);
+    const view=[-pc[0][0],-pc[0][1],camD-pc[0][2]];
+    if(n[0]*view[0]+n[1]*view[1]+n[2]*view[2]<=0)continue;
+    const s=pc.map(q=>{const k=camD/(camD-q[2]);return [W/2+q[0]*sc*k,H/2-q[1]*sc*k];});
+    const lam=Math.max(0,n[0]*L[0]+n[1]*L[1]+n[2]*L[2]);
+    list.push({s,uv:t.uv,z:(pc[0][2]+pc[1][2]+pc[2][2])/3,lam});
+  }
+  list.sort((a,b)=>a.z-b.z);
+  const lw=Math.max(1.5,Math.min(W,H)/320);
+  for(const f of list){
+    const [s0,s1,s2]=f.s,cx=(s0[0]+s1[0]+s2[0])/3,cy=(s0[1]+s1[1]+s2[1])/3;
+    const inf=q=>{const dx=q[0]-cx,dy=q[1]-cy,d=Math.hypot(dx,dy)||1;return [q[0]+dx/d*0.9,q[1]+dy/d*0.9];};
+    const a=inf(s0),b=inf(s1),c=inf(s2);
+    ctx.save();ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineTo(c[0],c[1]);ctx.closePath();ctx.clip();
+    const t0=[f.uv[0][0]*tw,f.uv[0][1]*th],t1=[f.uv[1][0]*tw,f.uv[1][1]*th],t2=[f.uv[2][0]*tw,f.uv[2][1]*th];
+    const du1=t1[0]-t0[0],dv1=t1[1]-t0[1],du2=t2[0]-t0[0],dv2=t2[1]-t0[1],det=du1*dv2-du2*dv1;
+    if(Math.abs(det)>1e-6){
+      const dx1=s1[0]-s0[0],dy1=s1[1]-s0[1],dx2=s2[0]-s0[0],dy2=s2[1]-s0[1];
+      const A=(dx1*dv2-dx2*dv1)/det,Cc=(dx2*du1-dx1*du2)/det,B=(dy1*dv2-dy2*dv1)/det,D=(dy2*du1-dy1*du2)/det;
+      ctx.setTransform(A,B,Cc,D,s0[0]-A*t0[0]-Cc*t0[1],s0[1]-B*t0[0]-D*t0[1]);
+      ctx.drawImage(skin,0,0);
+    }else{ // texture-degenerate face: sample one pixel colour
+      ctx.fillStyle=pickColor(f.uv[0]);ctx.fill();
+    }
+    ctx.restore();
+    if(shade){ctx.fillStyle=`rgba(0,0,0,${((1-f.lam)*0.42).toFixed(3)})`;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineTo(c[0],c[1]);ctx.closePath();ctx.fill();}
+    if(edges){ctx.strokeStyle='#111';ctx.lineWidth=lw;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(s0[0],s0[1]);ctx.lineTo(s1[0],s1[1]);ctx.lineTo(s2[0],s2[1]);ctx.closePath();ctx.stroke();}
+  }
+}
+function pickColor(uv){const g=skin.getContext('2d');const d=g.getImageData(Math.min(skin.width-1,Math.max(0,uv[0]*skin.width|0)),Math.min(skin.height-1,Math.max(0,uv[1]*skin.height|0)),1,1).data;return `rgb(${d[0]},${d[1]},${d[2]})`;}
+
+// ---------- GLB export ----------
+async function skinBytes(){
+  if(skinFile&&(skinFile.type==='image/png'||skinFile.type==='image/jpeg'))return {bytes:new Uint8Array(await skinFile.arrayBuffer()),mime:skinFile.type};
+  const b=await new Promise(r=>skin.toBlob(r,'image/png'));return {bytes:new Uint8Array(await b.arrayBuffer()),mime:'image/png'};
+}
+async function makeGLB(){
+  const tris=mesh.tris,n=tris.length*3;
+  const k=(Math.max(1,+$('cm').value||25)/100)/(mesh.ytop-mesh.ybot);
+  const pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2);
+  const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+  tris.forEach((t,i)=>{for(let v=0;v<3;v++){const o=(i*3+v);
+    const q=[t.p[v][0]*k,(t.p[v][1]-mesh.ybot)*k,t.p[v][2]*k];
+    for(let a=0;a<3;a++){pos[o*3+a]=q[a];nor[o*3+a]=t.n[a];mn[a]=Math.min(mn[a],q[a]);mx[a]=Math.max(mx[a],q[a]);}
+    uv[o*2]=t.uv[v][0];uv[o*2+1]=t.uv[v][1];}});
+  const img=await skinBytes();
+  const pad4=x=>(x+3)&~3;
+  const parts=[pos,nor,uv,img.bytes],views=[];let off=0;
+  parts.forEach((p,i)=>{const len=p.byteLength;views.push(i<3?{buffer:0,byteOffset:off,byteLength:len,target:34962}:{buffer:0,byteOffset:off,byteLength:len});off=pad4(off+len);});
+  const binLen=off,bin=new Uint8Array(binLen);
+  parts.forEach((p,i)=>bin.set(new Uint8Array(p.buffer||p,p.byteOffset||0,p.byteLength),views[i].byteOffset));
+  const json={asset:{version:'2.0',generator:'head (lowpoly skin wrap)'},scene:0,scenes:[{nodes:[0]}],
+    nodes:[{mesh:0,name:'head'}],
+    meshes:[{name:'head',primitives:[{attributes:{POSITION:0,NORMAL:1,TEXCOORD_0:2},material:0,mode:4}]}],
+    materials:[{name:'skin',pbrMetallicRoughness:{baseColorTexture:{index:0},metallicFactor:0,roughnessFactor:1}}],
+    textures:[{sampler:0,source:0}],samplers:[{magFilter:9729,minFilter:9729,wrapS:33071,wrapT:33071}],
+    images:[{bufferView:3,mimeType:img.mime,name:skinName}],
+    buffers:[{byteLength:binLen}],bufferViews:views,
+    accessors:[{bufferView:0,componentType:5126,count:n,type:'VEC3',min:mn,max:mx},
+      {bufferView:1,componentType:5126,count:n,type:'VEC3'},
+      {bufferView:2,componentType:5126,count:n,type:'VEC2'}]};
+  let js=new TextEncoder().encode(JSON.stringify(json));
+  const jl=pad4(js.length),jsP=new Uint8Array(jl).fill(0x20);jsP.set(js);
+  const total=12+8+jl+8+binLen,out=new ArrayBuffer(total),dv=new DataView(out);
+  dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,total,true);
+  dv.setUint32(12,jl,true);dv.setUint32(16,0x4E4F534A,true);new Uint8Array(out,20,jl).set(jsP);
+  dv.setUint32(20+jl,binLen,true);dv.setUint32(24+jl,0x004E4942,true);new Uint8Array(out,28+jl,binLen).set(bin);
+  return new Blob([out],{type:'model/gltf-binary'});
+}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}
+$('glb').onclick=async()=>{try{const b=await makeGLB();download(b,`head_${skinName}_${seed}.glb`);flash('glb saved');}catch(e){console.error(e);flash('export failed: '+e.message);}};
+
+// ---------- skin template ----------
+function makeTemplate(){
+  const W=skin&&skinFile?skin.width:2048,H=skin&&skinFile?skin.height:1024;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);
+  g.strokeStyle='#999';g.lineWidth=Math.max(1,W/1024);
+  for(const t of mesh.tris){g.beginPath();t.uv.forEach((q,i)=>i?g.lineTo(q[0]*W,q[1]*H):g.moveTo(q[0]*W,q[1]*H));g.closePath();g.stroke();}
+  const fs=Math.round(H/30);g.font=`800 ${fs}px system-ui,sans-serif`;g.fillStyle='#e0245e';g.strokeStyle='#e0245e';g.lineWidth=Math.max(2,W/600);
+  const cx=mesh.mode==='front'?0.5*W:(0.5-0)*W; // face centre
+  g.setLineDash([12,10]);g.beginPath();g.moveTo(cx,0);g.lineTo(cx,H);g.stroke();g.setLineDash([]);
+  for(const [k,v] of Object.entries(mesh.feat)){const y=v*H;g.beginPath();g.moveTo(cx-W*0.08,y);g.lineTo(cx+W*0.08,y);g.stroke();g.fillText(k,cx+W*0.085,y+fs*0.35);}
+  g.fillText('FACE',cx-fs*1.5,fs*1.3);
+  if(mesh.mode==='wrap'){g.fillText('back seam',8,fs*1.3);g.fillText('back seam',W-fs*6,fs*1.3);
+    g.fillText('left ear side',W*0.25-fs*3,H*0.5);g.fillText('right ear side',W*0.75-fs*3,H*0.5);}
+  else g.fillText('front projection: back of head shows this mirrored',8,H-fs*0.6);
+  return c;
+}
+$('tpl').onclick=()=>makeTemplate().toBlob(b=>download(b,`head_template_${mesh.mode}.png`),'image/png');
+
+// ---------- controls ----------
+$('mode').onchange=rebuild;
+$('rand').onclick=()=>{seed=1+Math.floor(Math.random()*99999);for(const [k,,mn,mx,st] of SL){if(k==='turn')continue;let v=mn+Math.random()*(mx-mn);
+  if(k==='rows')v=5+Math.random()*9;if(k==='sides')v=7+Math.random()*13;if(k==='rough')v=Math.random()*0.06;if(k==='ears'&&Math.random()<0.5)v=0;
+  setP(k,st>=1?Math.round(v):Math.round(v/st)*st);}rebuild();};
+$('reset').onclick=()=>{for(const [k,,,,,v] of SL)setP(k,v);seed=1;rebuild();};
+
+setSkin(defaultSkin());rebuild();resize();requestAnimationFrame(frame);
+{const q=new URLSearchParams(location.search);
+ if(q.get('yaw')){yaw=+q.get('yaw');$('spin').checked=false;}
+ if(q.get('rand')){seed=+q.get('rand');let s=seed;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+   for(const [k,,mn,mx,st] of SL){if(k==='turn')continue;const v=mn+r()*(mx-mn);setP(k,st>=1?Math.round(v):Math.round(v/st)*st);}rebuild();}
+ if(q.get('selftest'))makeGLB().then(b=>b.arrayBuffer()).then(ab=>{let s='';const u=new Uint8Array(ab);for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);
+   const p=document.createElement('pre');p.id='glb64';p.textContent=btoa(s);document.body.appendChild(p);});}
+window.__head={makeGLB,makeTemplate,get mesh(){return mesh},render,setP,rebuild,yaw:v=>{yaw=v}};
+</script>
+</body></html>

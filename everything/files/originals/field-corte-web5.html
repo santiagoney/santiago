@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>field × corte-web</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --panel: 288px;
+  --bg: #080706;
+  --surface: #0e0d0b;
+  --surface2: #141210;
+  --border: #211f1c;
+  --border2: #2e2b26;
+  --border3: #3a3630;
+  --text: #6e6860;
+  --text-mid: #9a9088;
+  --text-hi: #c8c0b4;
+  --text-bright: #e4ddd4;
+  --accent: #c8a96a;
+  --accent-lo: #c8a96a22;
+  --accent-mid: #c8a96a55;
+  --accent-hi: #e8c97a;
+  --danger: #b04040;
+  --ok: #7c9070;
+  --serif: 'Crimson Pro', Georgia, serif;
+  --mono: 'JetBrains Mono', 'Courier New', monospace;
+  --radius: 3px;
+  --radius-lg: 5px;
+  --transition: 0.12s ease;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 10px;
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+::-webkit-scrollbar { width: 3px; height: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border3); border-radius: 2px; }
+* { scrollbar-width: thin; scrollbar-color: var(--border3) transparent; }
+
+#sidebar {
+  width: var(--panel);
+  min-width: var(--panel);
+  height: 100vh;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+#sidebar::after {
+  content: '';
+  position: absolute;
+  top: 0; right: 0; bottom: 0;
+  width: 1px;
+  background: linear-gradient(to bottom, transparent, var(--border2) 20%, var(--border2) 80%, transparent);
+  pointer-events: none;
+}
+
+#sidebar-header {
+  padding: 16px 18px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+#sidebar-header .wordmark {
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 300;
+  font-style: italic;
+  color: var(--text-bright);
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+#sidebar-header .wordmark span { color: var(--accent); }
+#sidebar-header .version {
+  font-family: var(--mono);
+  font-size: 8px;
+  color: var(--text);
+  letter-spacing: 0.12em;
+  opacity: 0.5;
+}
+
+#sidebar-body { flex: 1; overflow-y: auto; overflow-x: hidden; }
+
+.section { padding: 13px 18px; border-bottom: 1px solid var(--border); }
+.section-label {
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text);
+  margin-bottom: 11px;
+  opacity: 0.7;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+.row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; gap: 8px; }
+.row:last-child { margin-bottom: 0; }
+.row label { color: var(--text-mid); font-size: 9px; white-space: nowrap; }
+.row .val { color: var(--accent-hi); font-size: 9px; min-width: 30px; text-align: right; }
+
+input[type=range] {
+  -webkit-appearance: none; appearance: none;
+  flex: 1; height: 2px; background: var(--border3); border-radius: 2px; outline: none;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--accent); cursor: pointer; border: 1px solid var(--bg);
+}
+
+select, input[type=text], input[type=number], textarea {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  color: var(--text-hi);
+  font-family: var(--mono);
+  font-size: 9px;
+  padding: 6px 7px;
+  border-radius: var(--radius);
+  outline: none;
+}
+select:focus, input:focus, textarea:focus { border-color: var(--accent-mid); }
+textarea { resize: vertical; min-height: 44px; line-height: 1.5; }
+
+.btn-row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.btn {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  color: var(--text-hi);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  padding: 7px 8px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: border-color var(--transition), background var(--transition), color var(--transition);
+  min-width: 0;
+}
+.btn:hover { border-color: var(--accent-mid); color: var(--text-bright); }
+.btn.on { background: var(--accent-lo); border-color: var(--accent-mid); color: var(--accent-hi); }
+.btn.primary { background: var(--accent); color: #14110a; border-color: var(--accent); font-weight: 600; }
+.btn.primary:hover { background: var(--accent-hi); border-color: var(--accent-hi); }
+.btn.wide { flex-basis: 100%; }
+.btn:disabled { opacity: 0.4; cursor: default; pointer-events: none; }
+
+.tabs { display: flex; gap: 4px; margin-bottom: 10px; }
+.tab {
+  flex: 1; text-align: center; padding: 6px 4px; font-size: 8.5px; letter-spacing: .05em;
+  background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--radius);
+  cursor: pointer; color: var(--text-mid);
+}
+.tab.on { background: var(--accent-lo); border-color: var(--accent-mid); color: var(--accent-hi); }
+.src-pane { display: none; }
+.src-pane.on { display: block; }
+.hint { font-size: 8px; color: var(--text); opacity: 0.65; line-height: 1.5; margin-top: 6px; }
+
+#thumb-row { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+#thumb-row img {
+  width: 38px; height: 38px; object-fit: cover; border-radius: 2px;
+  border: 1px solid var(--border2);
+}
+
+#main {
+  flex: 1;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 30%, #0c0b09 0%, var(--bg) 70%);
+}
+
+#canvas-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 90vw;
+  max-height: 78vh;
+}
+#out {
+  max-width: 90vw;
+  max-height: 78vh;
+  box-shadow: 0 30px 90px rgba(0,0,0,0.6);
+  border-radius: 2px;
+  background: #050403;
+}
+
+#status-bar {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text-mid);
+  letter-spacing: 0.04em;
+  background: rgba(14,13,11,0.85);
+  border: 1px solid var(--border2);
+  padding: 7px 14px;
+  border-radius: var(--radius-lg);
+  max-width: 70vw;
+  text-align: center;
+  backdrop-filter: blur(4px);
+}
+#status-bar .ok { color: var(--ok); }
+#status-bar .err { color: var(--danger); }
+
+#toast {
+  position: absolute; top: 18px; right: 18px;
+  font-family: var(--mono); font-size: 9px; color: var(--accent-hi);
+  background: rgba(14,13,11,0.9); border: 1px solid var(--accent-mid);
+  padding: 7px 12px; border-radius: var(--radius);
+  opacity: 0; transition: opacity 0.25s ease; pointer-events: none;
+}
+#toast.show { opacity: 1; }
+
+.gallery-strip {
+  position: absolute; top: 18px; left: 18px; right: 18px;
+  display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
+}
+.gallery-strip img {
+  width: 52px; height: 52px; object-fit: cover; border-radius: 2px;
+  border: 1px solid var(--border2); cursor: pointer; flex-shrink: 0;
+  opacity: 0.7; transition: opacity var(--transition), border-color var(--transition);
+}
+.gallery-strip img:hover { opacity: 1; border-color: var(--accent-mid); }
+
+.spinner {
+  width: 13px; height: 13px; border-radius: 50%;
+  border: 1.5px solid var(--border3); border-top-color: var(--accent);
+  display: inline-block; vertical-align: -2px; margin-right: 6px;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner.hidden { display: none; }
+
+#drop-hint {
+  font-size: 8px; color: var(--text); opacity: 0.5; margin-top: 6px; line-height: 1.5;
+}
+</style>
+</head>
+<body>
+
+<div id="sidebar">
+  <div id="sidebar-header">
+    <div class="wordmark">field <span>×</span> web</div>
+    <div class="version">corte-web v1</div>
+  </div>
+  <div id="sidebar-body">
+
+    <div class="section">
+      <div class="section-label">source</div>
+      <div class="tabs">
+        <div class="tab on" data-src="random">random</div>
+        <div class="tab" data-src="keyword">keyword</div>
+        <div class="tab" data-src="urls">urls</div>
+        <div class="tab" data-src="upload">upload</div>
+      </div>
+
+      <div class="src-pane on" data-pane="random">
+        <div class="hint">Pulls random photos from Picsum, deterministic per seed — same seed, same source images.</div>
+      </div>
+      <div class="src-pane" data-pane="keyword">
+        <input type="text" id="keyword-input" placeholder="e.g. flowers, static, moths, blood orange">
+        <div class="hint">Pulls tagged photos from LoremFlickr, auto-falls back through a CORS proxy, and tops up with generic random photos if the exact tag comes up short.</div>
+      </div>
+      <div class="src-pane" data-pane="urls">
+        <textarea id="urls-input" placeholder="paste direct image URLs, one per line"></textarea>
+        <div class="hint">Tries each URL directly, then via a CORS proxy if the host blocks it. Most reliable option after upload.</div>
+      </div>
+      <div class="src-pane" data-pane="upload">
+        <input type="file" id="upload-input" accept="image/*" multiple>
+        <div class="hint">Always works — no network needed, files never leave your browser.</div>
+      </div>
+
+      <div class="row" style="margin-top:10px;">
+        <label>image count</label>
+        <span class="val" id="val-srccount">5</span>
+      </div>
+      <input type="range" id="src-count" min="2" max="8" value="5" step="1">
+    </div>
+
+    <div class="section">
+      <div class="section-label">cut</div>
+      <div class="row">
+        <label>shape</label>
+        <select id="shape-type" style="width:auto;flex:1;margin-left:8px;">
+          <option value="mixed">mixed</option>
+          <option value="tear">tear</option>
+          <option value="splat">splat</option>
+          <option value="radial">radial</option>
+          <option value="wave">wave</option>
+          <option value="bezier">bezier</option>
+          <option value="angular">angular</option>
+        </select>
+      </div>
+      <div class="row"><label>cuts</label><span class="val" id="val-ncuts">110</span></div>
+      <input type="range" id="n-cuts" min="10" max="220" value="110" step="1">
+      <div class="row" style="margin-top:9px;"><label>tension</label><span class="val" id="val-tension">18</span></div>
+      <input type="range" id="tension" min="0" max="100" value="18" step="1">
+      <div class="row" style="margin-top:9px;"><label>pts min</label><span class="val" id="val-ptsmin">6</span></div>
+      <input type="range" id="pts-min" min="3" max="20" value="6" step="1">
+      <div class="row" style="margin-top:9px;"><label>pts max</label><span class="val" id="val-ptsmax">14</span></div>
+      <input type="range" id="pts-max" min="3" max="26" value="14" step="1">
+      <div class="row" style="margin-top:9px;"><label>edge bleed</label><span class="val" id="val-scatter">30</span></div>
+      <input type="range" id="scatter" min="0" max="100" value="30" step="1">
+
+      <div class="row" style="margin-top:11px;">
+        <label>placement</label>
+        <select id="placement-mode" style="width:auto;flex:1;margin-left:8px;">
+          <option value="scatter">scatter</option>
+          <option value="flow">flow-field swarm</option>
+          <option value="spiral">spiral</option>
+          <option value="grid">grid drift</option>
+          <option value="edges">edge crowd</option>
+          <option value="clusters">clusters</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top:9px;">
+        <label>symmetry</label>
+        <select id="symmetry-mode" style="width:auto;flex:1;margin-left:8px;">
+          <option value="none">none</option>
+          <option value="mirror-h">mirror h</option>
+          <option value="mirror-v">mirror v</option>
+          <option value="quad">quad</option>
+          <option value="kaleido">kaleidoscope</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top:9px;">
+        <label>recursion (droste)</label>
+        <div class="btn" id="btn-droste-toggle" style="flex:0 0 auto;padding:4px 10px;">off</div>
+      </div>
+      <div class="row" style="margin-top:9px;"><label>depth</label><span class="val" id="val-drostedepth">2</span></div>
+      <input type="range" id="droste-depth" min="1" max="5" value="2" step="1">
+      <div class="hint">Droste re-cuts the canvas back into itself — collage inside the collage.</div>
+
+      <div class="row" style="margin-top:11px;">
+        <label>sort</label>
+        <select id="sort-order" style="width:auto;flex:1;margin-left:8px;">
+          <option value="random">random</option>
+          <option value="area-desc">area desc</option>
+          <option value="area-asc">area asc</option>
+          <option value="alt">alt</option>
+          <option value="first">first</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top:9px;">
+        <label>blend</label>
+        <select id="blend-mode" style="width:auto;flex:1;margin-left:8px;">
+          <option value="source-over">normal</option>
+          <option value="multiply">multiply</option>
+          <option value="screen">screen</option>
+          <option value="overlay">overlay</option>
+          <option value="hard-light">hard-light</option>
+          <option value="soft-light">soft-light</option>
+          <option value="difference">difference</option>
+          <option value="exclusion">exclusion</option>
+          <option value="color-dodge">color-dodge</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">texture pass</div>
+      <div class="row">
+        <label>enabled</label>
+        <div class="btn" id="btn-texture-toggle" style="flex:0 0 auto;padding:4px 10px;">off</div>
+      </div>
+      <div class="row" style="margin-top:9px;"><label>density</label><span class="val" id="val-texdensity">50</span></div>
+      <input type="range" id="tex-density" min="5" max="100" value="50" step="1">
+      <div class="row" style="margin-top:9px;"><label>opacity</label><span class="val" id="val-texop">35</span></div>
+      <input type="range" id="tex-opacity" min="0" max="100" value="35" step="1">
+    </div>
+
+    <div class="section">
+      <div class="section-label">canvas</div>
+      <div class="btn-row" style="margin-top:0;">
+        <div class="btn size-btn" data-w="1000" data-h="1000">1000²</div>
+        <div class="btn size-btn on" data-w="1500" data-h="1500">1500²</div>
+        <div class="btn size-btn" data-w="2000" data-h="2000">2000²</div>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <label>seed</label>
+        <input type="text" id="seed-input" value="" placeholder="auto" style="width:auto;flex:1;margin-left:8px;">
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">background</div>
+      <div class="row">
+        <label>flat color</label>
+        <input type="color" id="bg-color" value="#050403" style="width:36px;height:22px;padding:0;border:1px solid var(--border2);background:none;cursor:pointer;">
+      </div>
+      <div class="row" style="margin-top:9px;">
+        <label>use source image</label>
+        <div class="btn" id="btn-bg-image" style="flex:0 0 auto;padding:4px 10px;">off</div>
+      </div>
+      <div class="row" style="margin-top:9px;"><label>blur</label><span class="val" id="val-bgblur">14</span></div>
+      <input type="range" id="bg-blur" min="0" max="60" value="14" step="1">
+      <div class="row" style="margin-top:9px;"><label>dim</label><span class="val" id="val-bgdim">55</span></div>
+      <input type="range" id="bg-dim" min="0" max="90" value="55" step="1">
+      <div class="hint">Backdrop uses one of the fetched source images, blurred + dimmed, instead of a flat fill.</div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">post-process</div>
+      <div class="row">
+        <label>duotone</label>
+        <div class="btn" id="btn-duotone-toggle" style="flex:0 0 auto;padding:4px 10px;">off</div>
+      </div>
+      <div class="row" style="margin-top:9px;">
+        <label>shadow / highlight</label>
+        <input type="color" id="duotone-a" value="#0c0b09" style="width:30px;height:20px;padding:0;border:1px solid var(--border2);background:none;cursor:pointer;">
+        <input type="color" id="duotone-b" value="#e8c97a" style="width:30px;height:20px;padding:0;border:1px solid var(--border2);background:none;cursor:pointer;">
+      </div>
+      <div class="row" style="margin-top:9px;"><label>strength</label><span class="val" id="val-duotonestr">55</span></div>
+      <input type="range" id="duotone-strength" min="0" max="100" value="55" step="1">
+
+      <div class="row" style="margin-top:13px;">
+        <label>glitch</label>
+        <div class="btn" id="btn-glitch-toggle" style="flex:0 0 auto;padding:4px 10px;">off</div>
+      </div>
+      <div class="row" style="margin-top:9px;"><label>amount</label><span class="val" id="val-glitchamt">35</span></div>
+      <input type="range" id="glitch-amount" min="0" max="100" value="35" step="1">
+      <div class="hint">RGB-split + sliced scanline bands — the "weirder / broken" pass.</div>
+
+      <div class="row" style="margin-top:13px;">
+        <label>vignette</label>
+        <div class="btn" id="btn-vignette-toggle" style="flex:0 0 auto;padding:4px 10px;">off</div>
+      </div>
+      <div class="row" style="margin-top:9px;"><label>strength</label><span class="val" id="val-vigstr">45</span></div>
+      <input type="range" id="vignette-strength" min="0" max="100" value="45" step="1">
+
+      <div class="row" style="margin-top:13px;">
+        <label>edge stroke</label>
+        <div class="btn" id="btn-edge-toggle" style="flex:0 0 auto;padding:4px 10px;">off</div>
+      </div>
+      <div class="row" style="margin-top:9px;">
+        <label>color</label>
+        <input type="color" id="edge-color" value="#e8c97a" style="width:36px;height:22px;padding:0;border:1px solid var(--border2);background:none;cursor:pointer;">
+      </div>
+      <div class="row" style="margin-top:9px;"><label>opacity</label><span class="val" id="val-edgeop">40</span></div>
+      <input type="range" id="edge-opacity" min="0" max="100" value="40" step="1">
+      <div class="hint">Thin outline traced around each cut — torn-paper collage edge.</div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">destroy</div>
+
+      <div class="row">
+        <label>pixel sort</label>
+        <div class="btn" id="btn-pixsort-toggle" style="flex:0 0 auto;padding:4px 10px;">off</div>
+      </div>
+      <div class="row" style="margin-top:9px;">
+        <label>axis</label>
+        <select id="pixsort-axis" style="width:auto;flex:1;margin-left:8px;">
+          <option value="h">horizontal</option>
+          <option value="v">vertical</option>
+          <option value="both">both</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top:9px;"><label>threshold</label><span class="val" id="val-pixthresh">45</span></div>
+      <input type="range" id="pixsort-threshold" min="1" max="99" value="45" step="1">
+      <div class="hint">Sorts contiguous pixel runs by brightness — the classic melted-data smear.</div>
+
+      <div class="row" style="margin-top:13px;">
+        <label>slice shuffle</label>
+        <div class="btn" id="btn-slice-toggle" style="flex:0 0 auto;padding:4px 10px;">off</div>
+      </div>
+      <div class="row" style="margin-top:9px;"><label>slabs</label><span class="val" id="val-sliceamt">14</span></div>
+      <input type="range" id="slice-amount" min="2" max="60" value="14" step="1">
+
+      <div class="row" style="margin-top:13px;">
+        <label>echo / feedback</label>
+        <div class="btn" id="btn-echo-toggle" style="flex:0 0 auto;padding:4px 10px;">off</div>
+      </div>
+      <div class="row" style="margin-top:9px;"><label>steps</label><span class="val" id="val-echosteps">5</span></div>
+      <input type="range" id="echo-steps" min="1" max="14" value="5" step="1">
+      <div class="row" style="margin-top:9px;"><label>spin</label><span class="val" id="val-echospin">6</span></div>
+      <input type="range" id="echo-spin" min="0" max="45" value="6" step="1">
+      <div class="hint">Recursive scaled overdraw — video-feedback tunnel.</div>
+
+      <div class="row" style="margin-top:13px;">
+        <label>melt / warp</label>
+        <div class="btn" id="btn-melt-toggle" style="flex:0 0 auto;padding:4px 10px;">off</div>
+      </div>
+      <div class="row" style="margin-top:9px;"><label>amount</label><span class="val" id="val-meltamt">30</span></div>
+      <input type="range" id="melt-amount" min="1" max="100" value="30" step="1">
+
+      <div class="row" style="margin-top:13px;">
+        <label>halftone</label>
+        <div class="btn" id="btn-halftone-toggle" style="flex:0 0 auto;padding:4px 10px;">off</div>
+      </div>
+      <div class="row" style="margin-top:9px;"><label>cell</label><span class="val" id="val-htcell">10</span></div>
+      <input type="range" id="halftone-cell" min="3" max="40" value="10" step="1">
+      <div class="row" style="margin-top:9px;"><label>mix</label><span class="val" id="val-htmix">70</span></div>
+      <input type="range" id="halftone-mix" min="0" max="100" value="70" step="1">
+    </div>
+
+    <div class="section">
+      <div class="section-label">title</div>
+      <div class="row">
+        <span style="color:var(--text-hi);font-family:var(--serif);font-style:italic;font-size:12px;line-height:1.4;" id="poem-line">—</span>
+      </div>
+      <div class="btn-row">
+        <div class="btn" id="btn-poem">new line</div>
+        <div class="btn" id="btn-poem-copy">copy</div>
+      </div>
+      <div class="hint">Generated title in the garden/fruit/blood register — for mint titles.</div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">batch</div>
+      <div class="row"><label>count</label><span class="val" id="val-batchcount">6</span></div>
+      <input type="range" id="batch-count" min="2" max="16" value="6" step="1">
+      <div class="btn-row">
+        <div class="btn" id="btn-batch">generate batch</div>
+        <div class="btn" id="btn-zip">download zip</div>
+      </div>
+      <div class="hint">Batch reruns with a fresh seed each time, same settings — like "make ten more." Zip grabs whatever's currently in the gallery strip.</div>
+    </div>
+
+    <div class="section" style="border-bottom:none;">
+      <div class="btn-row" style="margin-top:0;">
+        <div class="btn primary wide" id="btn-generate">
+          <span class="spinner hidden" id="gen-spinner"></span>generate</div>
+      </div>
+      <div class="btn-row">
+        <div class="btn" id="btn-reroll">reroll seed</div>
+        <div class="btn" id="btn-surprise">surprise me</div>
+      </div>
+      <div class="btn-row">
+        <div class="btn wide" id="btn-download">download png</div>
+      </div>
+      <div id="thumb-row"></div>
+      <div class="hint" id="src-status" style="margin-top:10px;"></div>
+    </div>
+
+  </div>
+</div>
+
+<div id="main">
+  <div class="gallery-strip" id="gallery"></div>
+  <div id="canvas-wrap">
+    <canvas id="out" width="1500" height="1500"></canvas>
+  </div>
+  <div id="status-bar">field × web — ready ✦</div>
+  <div id="toast"></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════════
+const out = document.getElementById('out');
+const octx = out.getContext('2d');
+let CW = 1500, CH = 1500;
+out.width = CW; out.height = CH;
+
+let sourceMode = 'random';
+let loadedImages = []; // {img, w, h}
+let history = []; // dataURLs (session only)
+let busy = false;
+
+function toast(msg, ms=1800){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>t.classList.remove('show'), ms);
+}
+function setStatus(html){ document.getElementById('status-bar').innerHTML = html; }
+
+// ═══════════════════════════════════════════════════════════════════
+// PRNG (seeded, deterministic)
+// ═══════════════════════════════════════════════════════════════════
+function hashStr(s){
+  let h = 1779033703 ^ s.length;
+  for (let i=0;i<s.length;i++){
+    h = Math.imul(h ^ s.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  return function(){
+    h = Math.imul(h ^ (h >>> 16), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    h ^= h >>> 16;
+    return h >>> 0;
+  };
+}
+function mulberry32(seed){
+  let a = seed;
+  return function(){
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+let rand = Math.random;
+function initRand(seedStr){
+  if(!seedStr){ seedStr = 'seed-' + Date.now() + '-' + Math.floor(Math.random()*1e6); }
+  const seeder = hashStr(seedStr);
+  rand = mulberry32(seeder());
+  document.getElementById('seed-input').value = seedStr;
+  return seedStr;
+}
+function rr(min,max){ return min + rand()*(max-min); }
+function ri(min,max){ return Math.floor(rr(min,max+1)); }
+function pick(arr){ return arr[Math.floor(rand()*arr.length)]; }
+
+// ═══════════════════════════════════════════════════════════════════
+// IMAGE LOADING — internet sources, always via fetch→blob (avoids
+// canvas taint if the host is CORS-friendly; skipped otherwise)
+// ═══════════════════════════════════════════════════════════════════
+async function loadViaFetch(url){
+  const res = await fetch(url, { mode: 'cors' });
+  if(!res.ok) throw new Error('http ' + res.status);
+  const blob = await res.blob();
+  const objUrl = URL.createObjectURL(blob);
+  const img = await new Promise((resolve, reject)=>{
+    const im = new Image();
+    im.onload = ()=>resolve(im);
+    im.onerror = reject;
+    im.src = objUrl;
+  });
+  return img;
+}
+function loadViaFileReader(file){
+  return new Promise((resolve, reject)=>{
+    const fr = new FileReader();
+    fr.onload = ()=>{
+      const im = new Image();
+      im.onload = ()=>resolve(im);
+      im.onerror = reject;
+      im.src = fr.result;
+    };
+    fr.onerror = reject;
+    fr.readAsDataURL(file);
+  });
+}
+
+async function fetchSourceImages(seedStr){
+  const n = parseInt(document.getElementById('src-count').value);
+  const statusEl = document.getElementById('src-status');
+  loadedImages = [];
+
+  if(sourceMode === 'upload'){
+    const files = Array.from(document.getElementById('upload-input').files || []).slice(0, n);
+    if(files.length === 0){ throw new Error('choose at least one file'); }
+    let ok = 0, fail = 0;
+    for(const f of files){
+      try{ const im = await loadViaFileReader(f); loadedImages.push(im); ok++; }
+      catch(e){ fail++; }
+    }
+    statusEl.innerHTML = `<span style="color:var(--ok)">${ok} loaded</span>` + (fail?` · <span style="color:var(--danger)">${fail} failed</span>`:'');
+    if(loadedImages.length === 0) throw new Error('no images loaded');
+    return;
+  }
+
+  // every candidate is tried direct first, then through a CORS-guaranteed
+  // proxy (wsrv.nl) as a fallback — this is what fixes most "blocked" hosts
+  function toProxied(rawUrl){
+    const stripped = rawUrl.replace(/^https?:\/\//i, '');
+    return `https://wsrv.nl/?url=${encodeURIComponent(stripped)}&w=1400&h=1400&fit=cover&output=png`;
+  }
+  async function loadOne(rawUrl){
+    try{ return await loadViaFetch(rawUrl); }
+    catch(e){
+      try{ return await loadViaFetch(toProxied(rawUrl)); }
+      catch(e2){ return null; }
+    }
+  }
+
+  let primaryUrls = [];
+  let exactLabel = '';
+  const overfetch = Math.min(n*2, n+6); // ask for more than needed so failures don't leave us short
+
+  if(sourceMode === 'random'){
+    exactLabel = 'random';
+    for(let i=0;i<overfetch;i++){
+      primaryUrls.push(`https://picsum.photos/seed/${encodeURIComponent(seedStr)}-${i}/1200/1200`);
+    }
+  } else if(sourceMode === 'keyword'){
+    const kw = document.getElementById('keyword-input').value.trim() || 'texture';
+    exactLabel = `"${kw}"`;
+    for(let i=0;i<overfetch;i++){
+      primaryUrls.push(`https://loremflickr.com/1200/1200/${encodeURIComponent(kw)}?lock=${Math.abs(hashStr(seedStr+i)())}`);
+    }
+  } else if(sourceMode === 'urls'){
+    exactLabel = 'pasted';
+    primaryUrls = document.getElementById('urls-input').value.split('\n').map(s=>s.trim()).filter(Boolean);
+    if(primaryUrls.length === 0){ throw new Error('paste at least one image URL'); }
+  }
+
+  const results = await Promise.allSettled(primaryUrls.map(loadOne));
+  loadedImages = results.filter(r=>r.status==='fulfilled' && r.value).map(r=>r.value).slice(0, n);
+  let exactOk = loadedImages.length;
+
+  // top up with generic random photos if the exact source still came up short —
+  // "find something anywhere" rather than hard-failing
+  let fillerOk = 0;
+  if(loadedImages.length < n){
+    const stillNeed = (n - loadedImages.length) * 2;
+    const fillerUrls = [];
+    for(let i=0;i<stillNeed;i++){
+      fillerUrls.push(`https://picsum.photos/seed/${encodeURIComponent(seedStr)}-fill-${i}-${Date.now()%9973}/1200/1200`);
+    }
+    const fillResults = await Promise.allSettled(fillerUrls.map(loadOne));
+    const filled = fillResults.filter(r=>r.status==='fulfilled' && r.value).map(r=>r.value);
+    fillerOk = Math.min(filled.length, n - loadedImages.length);
+    loadedImages = loadedImages.concat(filled).slice(0, n);
+  }
+
+  statusEl.innerHTML = `<span style="color:var(--ok)">${exactOk} ${exactLabel}</span>`
+    + (fillerOk ? ` · <span style="color:var(--accent-hi)">+${fillerOk} filler</span>` : '')
+    + (loadedImages.length < n ? ` · <span style="color:var(--danger)">short ${n-loadedImages.length}</span>` : '');
+
+  if(loadedImages.length < 2){
+    throw new Error('too few images loaded — try upload, or paste URLs directly');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SHAPE PATHS — closed curves via catmull-rom→bezier, per shapeType
+// ═══════════════════════════════════════════════════════════════════
+function catmullRomPath(ctx, pts, tensionPct, closed=true){
+  const t = 1 - (tensionPct/100)*0.92; // 1=loose(rounded), lower=tighter
+  const n = pts.length;
+  if(n < 3){ return; }
+  const get = i => pts[(i % n + n) % n];
+  ctx.moveTo(pts[0].x, pts[0].y);
+  const count = closed ? n : n-1;
+  for(let i=0;i<count;i++){
+    const p0 = get(i-1), p1 = get(i), p2 = get(i+1), p3 = get(i+2);
+    const c1x = p1.x + (p2.x - p0.x)/6*t;
+    const c1y = p1.y + (p2.y - p0.y)/6*t;
+    const c2x = p2.x - (p3.x - p1.x)/6*t;
+    const c2y = p2.y - (p3.y - p1.y)/6*t;
+    ctx.bezierCurveTo(c1x, c1y, c2x, c2y, p2.x, p2.y);
+  }
+}
+
+function genPoints(shape, cx, cy, baseR, nPts){
+  const pts = [];
+  if(shape === 'angular'){
+    for(let i=0;i<nPts;i++){
+      const a = (i/nPts)*Math.PI*2 + rr(-0.15,0.15);
+      const r = baseR * rr(0.55, 1.15);
+      pts.push({x: cx+Math.cos(a)*r, y: cy+Math.sin(a)*r});
+    }
+  } else if(shape === 'tear'){
+    for(let i=0;i<nPts;i++){
+      const a = (i/nPts)*Math.PI*2;
+      // elongate along one axis, pinch the opposite side
+      const pinch = 0.35 + 0.65*Math.pow((1-Math.cos(a))/2, 1.6);
+      const r = baseR * pinch * rr(0.85,1.1);
+      pts.push({x: cx+Math.cos(a)*r*1.1, y: cy+Math.sin(a)*r*1.5});
+    }
+  } else if(shape === 'radial'){
+    const petals = ri(4,9);
+    for(let i=0;i<nPts;i++){
+      const a = (i/nPts)*Math.PI*2;
+      const wob = 0.5 + 0.5*Math.cos(a*petals);
+      const r = baseR * (0.45 + 0.6*wob) * rr(0.9,1.05);
+      pts.push({x: cx+Math.cos(a)*r, y: cy+Math.sin(a)*r});
+    }
+  } else if(shape === 'wave'){
+    const stretch = rr(1.6, 2.6);
+    const waves = ri(2,5);
+    const half = Math.floor(nPts/2);
+    for(let i=0;i<half;i++){
+      const t = i/(half-1||1);
+      const x = cx + (t-0.5)*baseR*2*stretch;
+      const y = cy - baseR*0.5 + Math.sin(t*Math.PI*waves)*baseR*0.35;
+      pts.push({x,y});
+    }
+    for(let i=0;i<half;i++){
+      const t = 1-i/(half-1||1);
+      const x = cx + (t-0.5)*baseR*2*stretch;
+      const y = cy + baseR*0.5 + Math.sin(t*Math.PI*waves + Math.PI)*baseR*0.35;
+      pts.push({x,y});
+    }
+  } else { // bezier / splat / default organic blob
+    const lobes = shape === 'splat' ? ri(2,4) : 0;
+    for(let i=0;i<nPts;i++){
+      const a = (i/nPts)*Math.PI*2;
+      let r = baseR * rr(0.55,1.15);
+      if(lobes){ r *= 0.75 + 0.5*Math.max(0, Math.cos(a*lobes)); }
+      pts.push({x: cx+Math.cos(a)*r, y: cy+Math.sin(a)*r});
+    }
+  }
+  return pts;
+}
+
+function boundsOf(pts){
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  pts.forEach(p=>{ minX=Math.min(minX,p.x); minY=Math.min(minY,p.y); maxX=Math.max(maxX,p.x); maxY=Math.max(maxY,p.y); });
+  return {x:minX,y:minY,w:maxX-minX,h:maxY-minY};
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TEXTURE PASS — lightweight generative overlay (field-culture stand-in)
+// ═══════════════════════════════════════════════════════════════════
+function drawTexturePass(ctx, w, h, density, opacityPct){
+  const n = Math.floor(density * (w*h) / 900000) + 20;
+  ctx.save();
+  ctx.globalCompositeOperation = 'soft-light';
+  ctx.globalAlpha = opacityPct/100;
+  for(let i=0;i<n;i++){
+    const x = rr(0,w), y = rr(0,h);
+    const len = rr(6, 60);
+    const a = rr(0, Math.PI*2);
+    const px = octx.getImageData(Math.max(0,Math.min(w-1,Math.floor(x))), Math.max(0,Math.min(h-1,Math.floor(y))), 1, 1).data;
+    const tone = rand() > 0.5 ? `rgba(${Math.min(255,px[0]+40)},${Math.min(255,px[1]+40)},${Math.min(255,px[2]+40)},0.9)` : `rgba(${Math.max(0,px[0]-40)},${Math.max(0,px[1]-40)},${Math.max(0,px[2]-40)},0.9)`;
+    ctx.strokeStyle = tone;
+    ctx.lineWidth = rr(0.5, 2.2);
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    ctx.lineTo(x+Math.cos(a)*len, y+Math.sin(a)*len);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// PLACEMENT — where cut centers land
+// ═══════════════════════════════════════════════════════════════════
+function makePlacer(mode, w, h, nCuts, bleed){
+  if(mode === 'flow'){
+    // value-noise-ish flow field: walkers drift along a smooth angle field
+    const fa = rr(0.002,0.006), fb = rr(0.002,0.006), fc = rr(0,Math.PI*2);
+    const walkers = [];
+    const nW = Math.max(3, Math.floor(nCuts/12));
+    for(let i=0;i<nW;i++) walkers.push({x:rr(0,w), y:rr(0,h)});
+    let wi = 0;
+    return ()=>{
+      const p = walkers[wi++ % walkers.length];
+      const ang = Math.sin(p.x*fa)*Math.cos(p.y*fb)*Math.PI*2 + fc;
+      const step = rr(w*0.02, w*0.08);
+      p.x += Math.cos(ang)*step; p.y += Math.sin(ang)*step;
+      if(p.x<-bleed||p.x>w+bleed) p.x = rr(0,w);
+      if(p.y<-bleed||p.y>h+bleed) p.y = rr(0,h);
+      return {x:p.x, y:p.y};
+    };
+  }
+  if(mode === 'spiral'){
+    let i = 0;
+    const turns = rr(2.5, 6), phase = rr(0,Math.PI*2);
+    const maxR = Math.max(w,h)*0.62;
+    return ()=>{
+      const t = (i++)/Math.max(1,nCuts-1);
+      const a = phase + t*Math.PI*2*turns;
+      const r = t*maxR;
+      return {x: w/2+Math.cos(a)*r + rr(-w*0.03,w*0.03),
+              y: h/2+Math.sin(a)*r + rr(-h*0.03,h*0.03)};
+    };
+  }
+  if(mode === 'grid'){
+    const cols = Math.max(2, Math.round(Math.sqrt(nCuts)));
+    const rows = Math.ceil(nCuts/cols);
+    const drift = rr(0.15,0.5);
+    let i = 0;
+    return ()=>{
+      const k = i++;
+      const cxi = k % cols, cyi = Math.floor(k/cols) % rows;
+      const cellW = w/cols, cellH = h/rows;
+      return {x: (cxi+0.5)*cellW + rr(-cellW*drift, cellW*drift),
+              y: (cyi+0.5)*cellH + rr(-cellH*drift, cellH*drift)};
+    };
+  }
+  if(mode === 'edges'){
+    return ()=>{
+      // bias mass toward the border, leave the middle sparse
+      const side = ri(0,3);
+      const depth = Math.pow(rand(),2.2);
+      if(side===0) return {x: rr(-bleed,w+bleed), y: -bleed + depth*h*0.5};
+      if(side===1) return {x: rr(-bleed,w+bleed), y: h+bleed - depth*h*0.5};
+      if(side===2) return {x: -bleed + depth*w*0.5, y: rr(-bleed,h+bleed)};
+      return {x: w+bleed - depth*w*0.5, y: rr(-bleed,h+bleed)};
+    };
+  }
+  if(mode === 'clusters'){
+    const nC = ri(3,7);
+    const centers = [];
+    for(let i=0;i<nC;i++) centers.push({x:rr(w*0.1,w*0.9), y:rr(h*0.1,h*0.9), r:rr(w*0.08,w*0.28)});
+    return ()=>{
+      const c = pick(centers);
+      const a = rr(0,Math.PI*2), rad = Math.pow(rand(),0.6)*c.r;
+      return {x: c.x+Math.cos(a)*rad, y: c.y+Math.sin(a)*rad};
+    };
+  }
+  return ()=>({x: rr(-bleed, w+bleed), y: rr(-bleed, h+bleed)});
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SYMMETRY — fold the finished cut layer onto itself
+// ═══════════════════════════════════════════════════════════════════
+function applySymmetry(ctx, w, h, mode){
+  if(mode === 'none') return;
+  const snap = document.createElement('canvas');
+  snap.width = w; snap.height = h;
+  snap.getContext('2d').drawImage(ctx.canvas, 0, 0);
+
+  if(mode === 'mirror-h'){
+    ctx.save(); ctx.translate(w,0); ctx.scale(-1,1);
+    ctx.drawImage(snap, 0,0, w/2,h, 0,0, w/2,h);
+    ctx.restore();
+  } else if(mode === 'mirror-v'){
+    ctx.save(); ctx.translate(0,h); ctx.scale(1,-1);
+    ctx.drawImage(snap, 0,0, w,h/2, 0,0, w,h/2);
+    ctx.restore();
+  } else if(mode === 'quad'){
+    const q = document.createElement('canvas');
+    q.width = w; q.height = h;
+    const qc = q.getContext('2d');
+    qc.drawImage(snap, 0,0, w/2,h/2, 0,0, w/2,h/2);
+    qc.save(); qc.translate(w,0); qc.scale(-1,1);
+    qc.drawImage(snap, 0,0, w/2,h/2, 0,0, w/2,h/2); qc.restore();
+    qc.save(); qc.translate(0,h); qc.scale(1,-1);
+    qc.drawImage(snap, 0,0, w/2,h/2, 0,0, w/2,h/2); qc.restore();
+    qc.save(); qc.translate(w,h); qc.scale(-1,-1);
+    qc.drawImage(snap, 0,0, w/2,h/2, 0,0, w/2,h/2); qc.restore();
+    ctx.clearRect(0,0,w,h);
+    ctx.drawImage(q,0,0);
+  } else if(mode === 'kaleido'){
+    const slices = ri(6,12);
+    const k = document.createElement('canvas');
+    k.width = w; k.height = h;
+    const kc = k.getContext('2d');
+    const R = Math.hypot(w,h);
+    for(let i=0;i<slices;i++){
+      kc.save();
+      kc.translate(w/2,h/2);
+      kc.rotate((i/slices)*Math.PI*2);
+      if(i%2) kc.scale(1,-1);
+      kc.beginPath();
+      kc.moveTo(0,0);
+      kc.arc(0,0,R, -Math.PI/slices, Math.PI/slices);
+      kc.closePath();
+      kc.clip();
+      kc.translate(-w/2,-h/2);
+      kc.drawImage(snap,0,0);
+      kc.restore();
+    }
+    ctx.clearRect(0,0,w,h);
+    ctx.drawImage(k,0,0);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// DESTRUCTIVE PASSES
+// ═══════════════════════════════════════════════════════════════════
+function applyPixelSort(ctx,w,h,axis,thresholdPct){
+  const thr = (thresholdPct/100)*255;
+  const img = ctx.getImageData(0,0,w,h);
+  const d = img.data;
+  const lum = (i)=> 0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+
+  function sortLine(idxs){
+    // collect runs of pixels above threshold, sort each run by luminance
+    let run = [];
+    const flush = ()=>{
+      if(run.length>1){
+        const px = run.map(i=>[d[i],d[i+1],d[i+2],d[i+3],lum(i)]);
+        px.sort((a,b)=>a[4]-b[4]);
+        run.forEach((i,k)=>{ d[i]=px[k][0]; d[i+1]=px[k][1]; d[i+2]=px[k][2]; d[i+3]=px[k][3]; });
+      }
+      run = [];
+    };
+    for(const i of idxs){ if(lum(i)>thr) run.push(i); else flush(); }
+    flush();
+  }
+
+  if(axis==='h'||axis==='both'){
+    for(let y=0;y<h;y++){
+      const idxs=[]; for(let x=0;x<w;x++) idxs.push((y*w+x)*4);
+      sortLine(idxs);
+    }
+  }
+  if(axis==='v'||axis==='both'){
+    for(let x=0;x<w;x++){
+      const idxs=[]; for(let y=0;y<h;y++) idxs.push((y*w+x)*4);
+      sortLine(idxs);
+    }
+  }
+  ctx.putImageData(img,0,0);
+}
+
+function applySliceShuffle(ctx,w,h,slabs){
+  const snap = document.createElement('canvas');
+  snap.width=w; snap.height=h;
+  snap.getContext('2d').drawImage(ctx.canvas,0,0);
+  for(let i=0;i<slabs;i++){
+    const vertical = rand()>0.5;
+    if(vertical){
+      const sw = ri(Math.floor(w*0.02), Math.floor(w*0.18));
+      const sx = ri(0, Math.max(0,w-sw));
+      const dx = ri(0, Math.max(0,w-sw));
+      ctx.drawImage(snap, sx,0,sw,h, dx,0,sw,h);
+    } else {
+      const sh = ri(Math.floor(h*0.02), Math.floor(h*0.18));
+      const sy = ri(0, Math.max(0,h-sh));
+      const dy = ri(0, Math.max(0,h-sh));
+      ctx.drawImage(snap, 0,sy,w,sh, 0,dy,w,sh);
+    }
+  }
+}
+
+function applyEcho(ctx,w,h,steps,spinDeg){
+  const snap = document.createElement('canvas');
+  snap.width=w; snap.height=h;
+  snap.getContext('2d').drawImage(ctx.canvas,0,0);
+  ctx.save();
+  for(let i=1;i<=steps;i++){
+    const s = 1 - i*(0.62/steps);
+    const a = (spinDeg*Math.PI/180)*i;
+    ctx.globalAlpha = 0.62*(1 - i/(steps+1));
+    ctx.globalCompositeOperation = i%2 ? 'lighter' : 'source-over';
+    ctx.save();
+    ctx.translate(w/2,h/2); ctx.rotate(a); ctx.scale(s,s); ctx.translate(-w/2,-h/2);
+    ctx.drawImage(snap,0,0);
+    ctx.restore();
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function applyMelt(ctx,w,h,amtPct){
+  const snap = document.createElement('canvas');
+  snap.width=w; snap.height=h;
+  snap.getContext('2d').drawImage(ctx.canvas,0,0);
+  const amp = (amtPct/100)*w*0.09;
+  const freq = rr(0.004,0.016);
+  const phase = rr(0,Math.PI*2);
+  ctx.clearRect(0,0,w,h);
+  // row-wise sine displacement + downward drip
+  for(let y=0;y<h;y++){
+    const dx = Math.sin(y*freq+phase)*amp + Math.sin(y*freq*3.7)*amp*0.35;
+    const dy = Math.abs(Math.sin(y*freq*0.5+phase))*amp*0.4;
+    ctx.drawImage(snap, 0,y,w,1, dx, y+dy, w,1);
+  }
+}
+
+function applyHalftone(ctx,w,h,cell,mixPct){
+  const mix = mixPct/100;
+  if(mix<=0) return;
+  const src = ctx.getImageData(0,0,w,h).data;
+  const ht = document.createElement('canvas');
+  ht.width=w; ht.height=h;
+  const hc = ht.getContext('2d');
+  hc.fillStyle = '#000';
+  hc.fillRect(0,0,w,h);
+  for(let y=0;y<h;y+=cell){
+    for(let x=0;x<w;x+=cell){
+      const i = ((y+((cell/2)|0))*w + (x+((cell/2)|0)))*4;
+      const r=src[i]||0, g=src[i+1]||0, b=src[i+2]||0;
+      const l = (0.299*r+0.587*g+0.114*b)/255;
+      const rad = (cell*0.72)*Math.sqrt(l);
+      if(rad<0.4) continue;
+      hc.fillStyle = `rgb(${r},${g},${b})`;
+      hc.beginPath();
+      hc.arc(x+cell/2, y+cell/2, rad, 0, Math.PI*2);
+      hc.fill();
+    }
+  }
+  ctx.save();
+  ctx.globalAlpha = mix;
+  ctx.drawImage(ht,0,0);
+  ctx.restore();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// POEM TITLE GENERATOR (Marosa register)
+// ═══════════════════════════════════════════════════════════════════
+const POEM = {
+  a: ['the garden','the fruit','the blood','the mouth','the hour','a small animal','the window','the river','the ash','the milk','the wound','the orchard','the throat','the winter','a dead bird','the salt'],
+  v: ['opens','forgets','remembers','swallows','burns','turns','waits','drowns','answers','breaks','keeps','bleeds into','folds over','listens to','sleeps under','runs from'],
+  b: ['my childhood','the dark','a name','the rain','everything','the last light','her hands','the long field','no one','the first frost','the whole house','a slow fire','the other side','the summer','my mother','the sea']
+};
+function makePoemLine(){
+  const forms = [
+    ()=>`${pick(POEM.a)} ${pick(POEM.v)} ${pick(POEM.b)}`,
+    ()=>`${pick(POEM.a)}, ${pick(POEM.a)}`,
+    ()=>`${pick(POEM.b)} ${pick(POEM.v)} ${pick(POEM.a)}`,
+    ()=>`${pick(POEM.a)} ${pick(POEM.v)}`,
+  ];
+  return pick(forms)();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// POST-PROCESS PASSES
+// ═══════════════════════════════════════════════════════════════════
+function hexToRgb(hex){ const v=parseInt(hex.slice(1),16); return {r:(v>>16)&255,g:(v>>8)&255,b:v&255}; }
+
+function applyDuotone(ctx,w,h,colorA,colorB,strengthPct){
+  const strength = strengthPct/100; if(strength<=0) return;
+  const a = hexToRgb(colorA), b = hexToRgb(colorB);
+  const img = ctx.getImageData(0,0,w,h); const d = img.data;
+  for(let i=0;i<d.length;i+=4){
+    const lum = (0.299*d[i]+0.587*d[i+1]+0.114*d[i+2])/255;
+    const nr = a.r+(b.r-a.r)*lum, ng = a.g+(b.g-a.g)*lum, nb = a.b+(b.b-a.b)*lum;
+    d[i]   += (nr-d[i])*strength;
+    d[i+1] += (ng-d[i+1])*strength;
+    d[i+2] += (nb-d[i+2])*strength;
+  }
+  ctx.putImageData(img,0,0);
+}
+
+function applyGlitch(ctx,w,h,amtPct){
+  if(amtPct<=0) return;
+  const shift = Math.max(1, Math.round((amtPct/100)*w*0.025));
+  const img = ctx.getImageData(0,0,w,h);
+  const src = new Uint8ClampedArray(img.data);
+  const d = img.data;
+  for(let y=0;y<h;y++){
+    const rowOff = y*w;
+    for(let x=0;x<w;x++){
+      const i=(rowOff+x)*4;
+      const rx = x+shift<w ? x+shift : w-1;
+      const bx = x-shift>=0 ? x-shift : 0;
+      d[i]   = src[(rowOff+rx)*4];
+      d[i+2] = src[(rowOff+bx)*4+2];
+    }
+  }
+  ctx.putImageData(img,0,0);
+  const bands = Math.floor((amtPct/100)*10)+2;
+  for(let i=0;i<bands;i++){
+    const bandH = ri(4, Math.max(6, Math.floor(h*0.03)));
+    const by = ri(0, Math.max(0,h-bandH));
+    const dx = ri(-shift*4, shift*4);
+    ctx.drawImage(ctx.canvas, 0, by, w, bandH, dx, by, w, bandH);
+  }
+}
+
+function applyVignette(ctx,w,h,strengthPct){
+  if(strengthPct<=0) return;
+  const grad = ctx.createRadialGradient(w/2,h/2,w*0.25, w/2,h/2,w*0.72);
+  grad.addColorStop(0,'rgba(0,0,0,0)');
+  grad.addColorStop(1,`rgba(0,0,0,${(strengthPct/100)*0.85})`);
+  ctx.save();
+  ctx.globalCompositeOperation='multiply';
+  ctx.fillStyle=grad;
+  ctx.fillRect(0,0,w,h);
+  ctx.restore();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// MAIN GENERATE
+// ═══════════════════════════════════════════════════════════════════
+async function generate(){
+  if(busy) return;
+  busy = true;
+  document.getElementById('gen-spinner').classList.remove('hidden');
+  document.getElementById('btn-generate').style.pointerEvents = 'none';
+
+  let seedStr = document.getElementById('seed-input').value.trim();
+  seedStr = initRand(seedStr);
+
+  applySizeFromUI();
+  out.width = CW; out.height = CH;
+
+  try{
+    setStatus(`<span class="spinner"></span>fetching source images…`);
+    await fetchSourceImages(seedStr);
+
+    setStatus(`<span class="spinner"></span>cutting ${loadedImages.length} sources…`);
+    octx.clearRect(0,0,CW,CH);
+
+    const useBgImage = document.getElementById('btn-bg-image').classList.contains('on');
+    if(useBgImage && loadedImages.length){
+      const bgImg = pick(loadedImages);
+      const blurPx = parseInt(document.getElementById('bg-blur').value);
+      const dim = parseInt(document.getElementById('bg-dim').value);
+      // cover-fit crop so the backdrop fills the whole canvas edge to edge
+      const scale = Math.max(CW/bgImg.width, CH/bgImg.height);
+      const dw = bgImg.width*scale, dh = bgImg.height*scale;
+      octx.save();
+      octx.filter = `blur(${blurPx}px) brightness(${100-dim}%)`;
+      octx.drawImage(bgImg, (CW-dw)/2, (CH-dh)/2, dw, dh);
+      octx.restore();
+      octx.filter = 'none';
+    } else {
+      octx.fillStyle = document.getElementById('bg-color').value;
+      octx.fillRect(0,0,CW,CH);
+    }
+
+    const shapeSel = document.getElementById('shape-type').value;
+    const nCuts = parseInt(document.getElementById('n-cuts').value);
+    const tension = parseInt(document.getElementById('tension').value);
+    const ptsMin = parseInt(document.getElementById('pts-min').value);
+    const ptsMax = Math.max(ptsMin+2, parseInt(document.getElementById('pts-max').value));
+    const scatter = parseInt(document.getElementById('scatter').value);
+    const sortOrder = document.getElementById('sort-order').value;
+    const blendMode = document.getElementById('blend-mode').value;
+    const shapePool = ['tear','splat','radial','wave','bezier','angular'];
+    const edgeOn = document.getElementById('btn-edge-toggle').classList.contains('on');
+    const edgeColor = document.getElementById('edge-color').value;
+    const edgeOpacity = parseInt(document.getElementById('edge-opacity').value);
+
+    const placementMode = document.getElementById('placement-mode').value;
+    const avgBleed = Math.max(0.15, scatter/100) * (CW*0.14) * 1.4;
+    const placer = makePlacer(placementMode, CW, CH, nCuts, avgBleed);
+
+    const cuts = [];
+    for(let i=0;i<nCuts;i++){
+      const shape = shapeSel === 'mixed' ? pick(shapePool) : shapeSel;
+      const baseR = rr(CW*0.06, CW*0.22);
+      const pos = placer();
+      const cx = pos.x, cy = pos.y;
+      const nPts = ri(ptsMin, ptsMax);
+      const pts = genPoints(shape, cx, cy, baseR, nPts);
+      const b = boundsOf(pts);
+      cuts.push({ shape, pts, area: b.w*b.h, srcIdx: ri(0, loadedImages.length-1), bounds: b, rot: rr(-0.25,0.25) });
+    }
+
+    if(sortOrder === 'area-desc') cuts.sort((a,b)=>b.area-a.area);
+    else if(sortOrder === 'area-asc') cuts.sort((a,b)=>a.area-b.area);
+    else if(sortOrder === 'alt') cuts.sort((a,b)=> (a.srcIdx%2) - (b.srcIdx%2));
+    else if(sortOrder === 'random') cuts.sort(()=>rand()-0.5);
+    // 'first' = leave generation order as-is
+
+    cuts.forEach(cut=>{
+      const img = loadedImages[cut.srcIdx];
+      octx.save();
+      octx.beginPath();
+      catmullRomPath(octx, cut.pts, cut.shape==='angular' ? 0 : tension, true);
+      octx.closePath();
+      octx.clip();
+      octx.globalCompositeOperation = blendMode;
+
+      // sample a randomized crop window from the source image for variety
+      const cropScale = rr(0.35, 0.9);
+      const cw = img.width * cropScale, ch = img.height * cropScale;
+      const cx0 = rr(0, img.width - cw), cy0 = rr(0, img.height - ch);
+      const b = cut.bounds;
+      const pad = b.w*0.15;
+
+      octx.translate(b.x + b.w/2, b.y + b.h/2);
+      octx.rotate(cut.rot);
+      octx.translate(-(b.x + b.w/2), -(b.y + b.h/2));
+      octx.drawImage(img, cx0, cy0, cw, ch, b.x - pad, b.y - pad, b.w + pad*2, b.h + pad*2);
+      octx.restore();
+
+      if(edgeOn){
+        octx.save();
+        octx.beginPath();
+        catmullRomPath(octx, cut.pts, cut.shape==='angular' ? 0 : tension, true);
+        octx.closePath();
+        octx.globalCompositeOperation = 'source-over';
+        octx.globalAlpha = edgeOpacity/100;
+        octx.strokeStyle = edgeColor;
+        octx.lineWidth = Math.max(1, CW*0.0018);
+        octx.stroke();
+        octx.restore();
+      }
+    });
+
+    // ── DROSTE: re-cut the canvas back into itself ──
+    if(document.getElementById('btn-droste-toggle').classList.contains('on')){
+      const depth = parseInt(document.getElementById('droste-depth').value);
+      for(let d=0; d<depth; d++){
+        setStatus(`<span class="spinner"></span>droste pass ${d+1}/${depth}…`);
+        const snap = document.createElement('canvas');
+        snap.width = CW; snap.height = CH;
+        snap.getContext('2d').drawImage(out, 0, 0);
+        const nRec = Math.max(3, Math.floor(nCuts/6));
+        for(let i=0;i<nRec;i++){
+          const shape = shapeSel === 'mixed' ? pick(shapePool) : shapeSel;
+          const baseR = rr(CW*0.08, CW*0.3);
+          const p = placer();
+          const pts = genPoints(shape, p.x, p.y, baseR, ri(ptsMin, ptsMax));
+          const b = boundsOf(pts);
+          octx.save();
+          octx.beginPath();
+          catmullRomPath(octx, pts, shape==='angular'?0:tension, true);
+          octx.closePath();
+          octx.clip();
+          octx.globalCompositeOperation = blendMode;
+          const zoom = rr(0.25, 0.75);
+          const sw = CW*zoom, sh = CH*zoom;
+          octx.drawImage(snap, rr(0,CW-sw), rr(0,CH-sh), sw, sh, b.x, b.y, b.w, b.h);
+          octx.restore();
+        }
+      }
+    }
+
+    // ── SYMMETRY ──
+    const symMode = document.getElementById('symmetry-mode').value;
+    if(symMode !== 'none'){
+      setStatus(`<span class="spinner"></span>symmetry…`);
+      applySymmetry(octx, CW, CH, symMode);
+    }
+
+    if(document.getElementById('btn-texture-toggle').classList.contains('on')){
+      setStatus(`<span class="spinner"></span>texture pass…`);
+      const density = parseInt(document.getElementById('tex-density').value);
+      const texOp = parseInt(document.getElementById('tex-opacity').value);
+      drawTexturePass(octx, CW, CH, density, texOp);
+    }
+
+    // ── DESTRUCTIVE PASSES ──
+    if(document.getElementById('btn-melt-toggle').classList.contains('on')){
+      setStatus(`<span class="spinner"></span>melting…`);
+      applyMelt(octx, CW, CH, parseInt(document.getElementById('melt-amount').value));
+    }
+    if(document.getElementById('btn-slice-toggle').classList.contains('on')){
+      setStatus(`<span class="spinner"></span>slice shuffle…`);
+      applySliceShuffle(octx, CW, CH, parseInt(document.getElementById('slice-amount').value));
+    }
+    if(document.getElementById('btn-pixsort-toggle').classList.contains('on')){
+      setStatus(`<span class="spinner"></span>pixel sorting…`);
+      applyPixelSort(octx, CW, CH, document.getElementById('pixsort-axis').value, parseInt(document.getElementById('pixsort-threshold').value));
+    }
+    if(document.getElementById('btn-echo-toggle').classList.contains('on')){
+      setStatus(`<span class="spinner"></span>echo…`);
+      applyEcho(octx, CW, CH, parseInt(document.getElementById('echo-steps').value), parseInt(document.getElementById('echo-spin').value));
+    }
+    if(document.getElementById('btn-halftone-toggle').classList.contains('on')){
+      setStatus(`<span class="spinner"></span>halftone…`);
+      applyHalftone(octx, CW, CH, parseInt(document.getElementById('halftone-cell').value), parseInt(document.getElementById('halftone-mix').value));
+    }
+
+    if(document.getElementById('btn-duotone-toggle').classList.contains('on')){
+      setStatus(`<span class="spinner"></span>duotone…`);
+      applyDuotone(octx, CW, CH, document.getElementById('duotone-a').value, document.getElementById('duotone-b').value, parseInt(document.getElementById('duotone-strength').value));
+    }
+    if(document.getElementById('btn-glitch-toggle').classList.contains('on')){
+      setStatus(`<span class="spinner"></span>glitch…`);
+      applyGlitch(octx, CW, CH, parseInt(document.getElementById('glitch-amount').value));
+    }
+    if(document.getElementById('btn-vignette-toggle').classList.contains('on')){
+      applyVignette(octx, CW, CH, parseInt(document.getElementById('vignette-strength').value));
+    }
+
+    const dataUrl = out.toDataURL('image/png');
+    pushHistory(dataUrl);
+    setStatus(`<span class="ok">✓ generated</span> — ${loadedImages.length} sources · ${nCuts} cuts · seed "${seedStr}"`);
+    toast('GENERATED ✦');
+  } catch(err){
+    setStatus(`<span class="err">✗ ${err.message}</span>`);
+    toast('FAILED — see status', 2600);
+  } finally {
+    busy = false;
+    document.getElementById('gen-spinner').classList.add('hidden');
+    document.getElementById('btn-generate').style.pointerEvents = 'auto';
+  }
+}
+
+function pushHistory(dataUrl){
+  history.unshift(dataUrl);
+  history = history.slice(0, 12);
+  renderGallery();
+}
+function renderGallery(){
+  const g = document.getElementById('gallery');
+  g.innerHTML = '';
+  history.forEach((d,i)=>{
+    const im = document.createElement('img');
+    im.src = d;
+    im.title = i===0 ? 'current' : `restore #${i}`;
+    im.addEventListener('click', ()=>{
+      const im2 = new Image();
+      im2.onload = ()=>{ out.width=im2.width; out.height=im2.height; octx.clearRect(0,0,out.width,out.height); octx.drawImage(im2,0,0); };
+      im2.src = d;
+    });
+    g.appendChild(im);
+  });
+}
+
+function applySizeFromUI(){
+  const active = document.querySelector('.size-btn.on');
+  CW = parseInt(active.dataset.w);
+  CH = parseInt(active.dataset.h);
+}
+
+function downloadPng(){
+  const a = document.createElement('a');
+  a.download = `field-web-${Date.now()}.png`;
+  a.href = out.toDataURL('image/png');
+  a.click();
+  toast('DOWNLOADED');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// UI WIRING
+// ═══════════════════════════════════════════════════════════════════
+function bindRange(id, valId, fmt=(v)=>v){
+  const el = document.getElementById(id), val = document.getElementById(valId);
+  const upd = ()=>{ val.textContent = fmt(el.value); };
+  el.addEventListener('input', upd); upd();
+}
+bindRange('src-count','val-srccount');
+bindRange('n-cuts','val-ncuts');
+bindRange('tension','val-tension');
+bindRange('pts-min','val-ptsmin');
+bindRange('pts-max','val-ptsmax');
+bindRange('scatter','val-scatter');
+bindRange('tex-density','val-texdensity');
+bindRange('tex-opacity','val-texop');
+bindRange('bg-blur','val-bgblur');
+bindRange('bg-dim','val-bgdim');
+bindRange('duotone-strength','val-duotonestr');
+bindRange('glitch-amount','val-glitchamt');
+bindRange('vignette-strength','val-vigstr');
+bindRange('edge-opacity','val-edgeop');
+bindRange('batch-count','val-batchcount');
+bindRange('droste-depth','val-drostedepth');
+bindRange('pixsort-threshold','val-pixthresh');
+bindRange('slice-amount','val-sliceamt');
+bindRange('echo-steps','val-echosteps');
+bindRange('echo-spin','val-echospin');
+bindRange('melt-amount','val-meltamt');
+bindRange('halftone-cell','val-htcell');
+bindRange('halftone-mix','val-htmix');
+
+function setToggle(id, on){
+  const el = document.getElementById(id);
+  el.classList.toggle('on', on);
+  el.textContent = on ? 'on' : 'off';
+}
+function wireToggle(id){
+  document.getElementById(id).addEventListener('click', function(){
+    setToggle(id, !this.classList.contains('on'));
+  });
+}
+wireToggle('btn-bg-image');
+wireToggle('btn-texture-toggle');
+wireToggle('btn-duotone-toggle');
+wireToggle('btn-glitch-toggle');
+wireToggle('btn-vignette-toggle');
+wireToggle('btn-edge-toggle');
+wireToggle('btn-droste-toggle');
+wireToggle('btn-pixsort-toggle');
+wireToggle('btn-slice-toggle');
+wireToggle('btn-echo-toggle');
+wireToggle('btn-melt-toggle');
+wireToggle('btn-halftone-toggle');
+
+// ── POEM TITLES ──
+function newPoem(){
+  const line = makePoemLine();
+  document.getElementById('poem-line').textContent = line;
+  return line;
+}
+document.getElementById('btn-poem').addEventListener('click', newPoem);
+document.getElementById('btn-poem-copy').addEventListener('click', ()=>{
+  const line = document.getElementById('poem-line').textContent;
+  if(!line || line==='—'){ toast('generate a line first'); return; }
+  navigator.clipboard.writeText(line).then(()=>toast('TITLE COPIED')).catch(()=>toast('copy failed'));
+});
+
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+    document.querySelectorAll('.src-pane').forEach(p=>p.classList.remove('on'));
+    tab.classList.add('on');
+    sourceMode = tab.dataset.src;
+    document.querySelector(`.src-pane[data-pane="${sourceMode}"]`).classList.add('on');
+  });
+});
+
+document.querySelectorAll('.size-btn').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('.size-btn').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+  });
+});
+
+document.getElementById('btn-generate').addEventListener('click', generate);
+document.getElementById('btn-reroll').addEventListener('click', ()=>{
+  document.getElementById('seed-input').value = '';
+  generate();
+});
+document.getElementById('btn-download').addEventListener('click', downloadPng);
+
+// ── SURPRISE ME ──
+function setRange(id, v){ const el=document.getElementById(id); el.value=v; el.dispatchEvent(new Event('input')); }
+function surpriseMe(){
+  const shapes = ['mixed','tear','splat','radial','wave','bezier','angular'];
+  const sorts = ['random','area-desc','area-asc','alt','first'];
+  const blends = ['source-over','multiply','screen','overlay','hard-light','soft-light','difference','exclusion','color-dodge'];
+  document.getElementById('shape-type').value = pick(shapes);
+  document.getElementById('sort-order').value = pick(sorts);
+  document.getElementById('blend-mode').value = pick(blends);
+  setRange('n-cuts', ri(40,180));
+  setRange('tension', ri(0,60));
+  setRange('pts-min', ri(4,8));
+  setRange('pts-max', ri(10,22));
+  setRange('scatter', ri(10,90));
+
+  setToggle('btn-texture-toggle', rand()>0.35);
+  setRange('tex-density', ri(20,80));
+  setRange('tex-opacity', ri(15,55));
+
+  setToggle('btn-bg-image', rand()>0.4);
+  setRange('bg-blur', ri(4,30));
+  setRange('bg-dim', ri(30,75));
+
+  setToggle('btn-duotone-toggle', rand()>0.5);
+  setRange('duotone-strength', ri(25,75));
+
+  setToggle('btn-glitch-toggle', rand()>0.6);
+  setRange('glitch-amount', ri(10,55));
+
+  setToggle('btn-vignette-toggle', rand()>0.25);
+  setRange('vignette-strength', ri(15,55));
+
+  setToggle('btn-edge-toggle', rand()>0.45);
+  setRange('edge-opacity', ri(20,60));
+
+  // ── the crazy stuff ──
+  document.getElementById('placement-mode').value = pick(['scatter','flow','spiral','grid','edges','clusters']);
+  document.getElementById('symmetry-mode').value = pick(['none','none','mirror-h','mirror-v','quad','kaleido']);
+
+  setToggle('btn-droste-toggle', rand()>0.6);
+  setRange('droste-depth', ri(1,3));
+
+  setToggle('btn-melt-toggle', rand()>0.7);
+  setRange('melt-amount', ri(10,60));
+
+  setToggle('btn-slice-toggle', rand()>0.65);
+  setRange('slice-amount', ri(6,30));
+
+  setToggle('btn-pixsort-toggle', rand()>0.7);
+  document.getElementById('pixsort-axis').value = pick(['h','v','both']);
+  setRange('pixsort-threshold', ri(25,70));
+
+  setToggle('btn-echo-toggle', rand()>0.75);
+  setRange('echo-steps', ri(3,10));
+  setRange('echo-spin', ri(0,25));
+
+  setToggle('btn-halftone-toggle', rand()>0.8);
+  setRange('halftone-cell', ri(5,20));
+  setRange('halftone-mix', ri(40,90));
+
+  newPoem();
+  document.getElementById('seed-input').value = '';
+  generate();
+}
+document.getElementById('btn-surprise').addEventListener('click', surpriseMe);
+
+// ── BATCH ──
+async function generateBatch(){
+  if(busy) return;
+  const count = parseInt(document.getElementById('batch-count').value);
+  for(let i=0;i<count;i++){
+    setStatus(`<span class="spinner"></span>batch ${i+1}/${count}…`);
+    document.getElementById('seed-input').value = '';
+    await generate();
+  }
+  toast(`BATCH DONE — ${count} generated`);
+}
+document.getElementById('btn-batch').addEventListener('click', generateBatch);
+
+// ── ZIP EXPORT ──
+function dataURLToUint8(dataUrl){
+  const bin = atob(dataUrl.split(',')[1]);
+  const arr = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) arr[i] = bin.charCodeAt(i);
+  return arr;
+}
+async function downloadZip(){
+  if(!window.JSZip){ toast('zip library failed to load'); return; }
+  if(history.length===0){ toast('nothing to zip yet'); return; }
+  const zip = new JSZip();
+  history.forEach((d,i)=>{ zip.file(`field-web-${String(i+1).padStart(2,'0')}.png`, dataURLToUint8(d)); });
+  const blob = await zip.generateAsync({type:'blob'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `field-web-batch-${Date.now()}.zip`;
+  a.click();
+  toast('ZIP DOWNLOADED');
+}
+document.getElementById('btn-zip').addEventListener('click', downloadZip);
+
+// init
+initRand('');
+newPoem();
+setStatus('field × web — ready ✦ pick a source, then generate');
+</script>
+</body>
+</html>

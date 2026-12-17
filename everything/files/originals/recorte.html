@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>RECORTE — organic collage builder</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;700&display=swap');
+:root {
+  --bg:#080808;--panel:#0e0e0e;--border:#1a1a1a;--border2:#252525;
+  --accent:#c8ff00;--accent2:#ff4d00;--text:#d0d0c8;--muted:#333;--muted2:#555;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'IBM Plex Mono',monospace;
+  height:100vh;overflow:hidden;display:grid;
+  grid-template-rows:36px 1fr 22px;
+  grid-template-columns:248px 1fr}
+
+header{grid-column:1/-1;background:var(--panel);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 12px;gap:14px}
+.logo{font-size:14px;font-weight:700;letter-spacing:5px;color:var(--accent)}
+.sub{font-size:8px;color:var(--muted2);letter-spacing:1px}
+.hs{font-size:8px;color:var(--muted2);border-left:1px solid var(--border);padding-left:10px}
+.hs strong{color:var(--accent);display:block;font-size:12px;line-height:1.2}
+
+.sidebar{background:var(--panel);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden;grid-row:2}
+
+#dz{margin:8px;border:1.5px dashed var(--border2);border-radius:3px;
+  padding:12px 8px;text-align:center;cursor:pointer;position:relative;
+  font-size:8px;color:var(--muted2);line-height:2;flex-shrink:0;transition:all .15s}
+#dz:hover,#dz.over{border-color:var(--accent);background:rgba(200,255,0,.03)}
+#dz input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+#dz strong{color:var(--accent);display:block;font-size:9px}
+#dz-msg{font-size:8px;color:var(--accent);min-height:10px;margin-top:2px}
+
+.strip{height:50px;overflow-x:auto;display:flex;gap:2px;padding:0 8px 4px;
+  flex-shrink:0;scrollbar-width:thin;scrollbar-color:var(--border2) transparent}
+.strip::-webkit-scrollbar{height:3px}
+.strip::-webkit-scrollbar-thumb{background:var(--border2)}
+.th{width:44px;height:44px;flex-shrink:0;object-fit:cover;
+  border:1.5px solid var(--border2);cursor:pointer;border-radius:2px;transition:all .1s}
+.th:hover{border-color:var(--muted2)}
+.th.off{opacity:.12;filter:grayscale(1);border-color:var(--accent2)}
+
+.scrl{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--border2) transparent}
+.sec{border-bottom:1px solid var(--border);padding:6px 10px}
+.sh{font-size:7px;letter-spacing:2px;text-transform:uppercase;color:var(--muted2);
+  margin-bottom:5px;display:flex;align-items:center;gap:5px}
+.sh::after{content:'';flex:1;height:1px;background:var(--border)}
+.row{display:flex;align-items:center;gap:5px;margin-bottom:4px}
+.row:last-child{margin-bottom:0}
+.lbl{font-size:8px;color:var(--muted2);width:70px;flex-shrink:0}
+input[type=range]{flex:1;appearance:none;height:2px;background:var(--border2);
+  accent-color:var(--accent);cursor:pointer;outline:none}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:8px;height:8px;
+  background:var(--accent);border-radius:50%;cursor:pointer}
+.val{font-size:9px;color:var(--accent);width:34px;text-align:right;flex-shrink:0}
+select{flex:1;background:var(--bg);border:1px solid var(--border2);color:var(--text);
+  font-family:inherit;font-size:8px;padding:2px 4px;outline:none;cursor:pointer}
+select:focus{border-color:var(--accent)}
+input[type=color]{width:26px;height:16px;border:1px solid var(--border2);
+  padding:1px;background:none;cursor:pointer;border-radius:2px;flex-shrink:0}
+
+.btns{display:flex;gap:4px;padding:6px 8px;flex-shrink:0;border-top:1px solid var(--border)}
+.btn{flex:1;font-family:inherit;font-size:8px;letter-spacing:.3px;padding:6px 4px;
+  background:none;border:1px solid var(--border2);color:var(--muted2);cursor:pointer;
+  border-radius:2px;transition:all .1s;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.go{background:var(--accent);color:#000;border-color:var(--accent);font-weight:700}
+.btn.go:hover{opacity:.85}
+.btn:disabled{opacity:.2;cursor:not-allowed;pointer-events:none}
+
+/* CENTER */
+.center{display:flex;flex-direction:column;overflow:hidden;background:#050505;grid-row:2}
+.ctb{display:flex;align-items:center;gap:6px;padding:5px 10px;
+  border-bottom:1px solid var(--border);background:var(--panel);flex-shrink:0}
+.ctb-lbl{font-size:8px;color:var(--muted2);letter-spacing:1px;flex:1}
+.tbtn{font-family:inherit;font-size:8px;padding:3px 8px;background:none;
+  border:1px solid var(--border2);color:var(--muted2);cursor:pointer;border-radius:2px;transition:all .1s}
+.tbtn:hover,.tbtn.on{border-color:var(--accent);color:var(--accent)}
+
+.cvwrap{flex:1;overflow:auto;padding:20px;
+  background:#050505;
+  background-image:radial-gradient(circle,#111 1px,transparent 1px);
+  background-size:20px 20px}
+#cv{display:block;image-rendering:auto;box-shadow:0 0 80px rgba(0,0,0,.97)}
+
+.statusbar{grid-column:1/-1;background:var(--panel);border-top:1px solid var(--border);
+  display:flex;align-items:center;gap:12px;padding:0 10px;font-size:8px;color:var(--muted2)}
+#st{color:var(--accent2)}
+#progwrap{flex:1;height:2px;background:var(--border);border-radius:1px;overflow:hidden;margin:0 8px}
+#prog{height:100%;background:var(--accent);width:0%;transition:width .25s}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">RECORTE</div>
+  <div class="sub">organic collage builder</div>
+  <div class="hs"><strong id="hn-i">0</strong>imgs</div>
+  <div class="hs"><strong id="hn-p">0</strong>pieces</div>
+  <div class="hs"><strong id="hn-sz">—</strong>canvas</div>
+</header>
+
+<div class="sidebar">
+  <div id="dz">
+    <input type="file" id="fi" multiple accept="image/*">
+    <strong>drop images here</strong>
+    load as many as you want
+    <div id="dz-msg"></div>
+  </div>
+  <div class="strip" id="strip"></div>
+
+  <div class="scrl">
+
+    <div class="sec">
+      <div class="sh">CANVAS</div>
+      <div class="row"><span class="lbl">width</span>
+        <input type=range id="cW" min="512" max="12288" step="256" value="4096">
+        <span class="val" id="cW-v">4096</span></div>
+      <div class="row"><span class="lbl">height</span>
+        <input type=range id="cH" min="512" max="12288" step="256" value="4096">
+        <span class="val" id="cH-v">4096</span></div>
+      <div class="row"><span class="lbl">background</span>
+        <input type=color id="bgCol" value="#000000">
+        <select id="bgMode" style="flex:.8">
+          <option value="solid">solid</option>
+          <option value="transparent">none</option>
+        </select></div>
+    </div>
+
+    <div class="sec">
+      <div class="sh">PIECES</div>
+      <div class="row"><span class="lbl">count</span>
+        <input type=range id="nPieces" min="4" max="120" value="28" step="1">
+        <span class="val" id="np-v">28</span></div>
+      <div class="row"><span class="lbl">size min</span>
+        <input type=range id="szMin" min="5" max="95" value="18" step="1">
+        <span class="val" id="szMin-v">18%</span></div>
+      <div class="row"><span class="lbl">size max</span>
+        <input type=range id="szMax" min="10" max="200" value="75" step="1">
+        <span class="val" id="szMax-v">75%</span></div>
+      <div class="row"><span class="lbl">coverage</span>
+        <input type=range id="coverage" min="1" max="4" value="2" step="1">
+        <span class="val" id="cov-v">2×</span></div>
+      <div class="row"><span class="lbl">img zoom</span>
+        <input type=range id="zoom" min="50" max="250" value="110" step="5">
+        <span class="val" id="zm-v">110%</span></div>
+      <div class="row"><span class="lbl">wander</span>
+        <input type=range id="wander" min="0" max="100" value="40" step="1">
+        <span class="val" id="wd-v">40%</span></div>
+    </div>
+
+    <div class="sec">
+      <div class="sh">SHAPE</div>
+      <div class="row"><span class="lbl">type</span>
+        <select id="shType">
+          <option value="blob">blob</option>
+          <option value="bezier">bezier</option>
+          <option value="mixed" selected>mixed</option>
+          <option value="angular">angular</option>
+          <option value="splat">splat</option>
+          <option value="rect">rect</option>
+        </select></div>
+      <div class="row"><span class="lbl">tension</span>
+        <input type=range id="tension" min="0" max="100" value="68" step="1">
+        <span class="val" id="tn-v">68</span></div>
+      <div class="row"><span class="lbl">scatter</span>
+        <input type=range id="scatter" min="0" max="100" value="30" step="1">
+        <span class="val" id="sc-v">30</span></div>
+      <div class="row"><span class="lbl">rotation</span>
+        <input type=range id="rot" min="0" max="45" value="8" step="1">
+        <span class="val" id="rt-v">8°</span></div>
+    </div>
+
+    <div class="sec">
+      <div class="sh">BLEND</div>
+      <div class="row"><span class="lbl">feather</span>
+        <input type=range id="feather" min="0" max="200" value="32" step="2">
+        <span class="val" id="fe-v">32px</span></div>
+      <div class="row"><span class="lbl">opacity</span>
+        <input type=range id="opacity" min="20" max="100" value="96" step="1">
+        <span class="val" id="op-v">96%</span></div>
+      <div class="row"><span class="lbl">blend mode</span>
+        <select id="blend">
+          <option value="source-over" selected>normal</option>
+          <option value="multiply">multiply</option>
+          <option value="screen">screen</option>
+          <option value="overlay">overlay</option>
+          <option value="soft-light">soft-light</option>
+          <option value="hard-light">hard-light</option>
+          <option value="color-dodge">color-dodge</option>
+          <option value="luminosity">luminosity</option>
+        </select></div>
+      <div class="row"><span class="lbl">edge stroke</span>
+        <input type=range id="stroke" min="0" max="20" value="0" step="1">
+        <span class="val" id="stk-v">0</span>
+        <input type=color id="strokeCol" value="#000000"></div>
+      <div class="row"><span class="lbl">shadow</span>
+        <input type=range id="shadow" min="0" max="60" value="0" step="2">
+        <span class="val" id="sh-v">0</span></div>
+    </div>
+
+    <div class="sec">
+      <div class="sh">EDGE-AWARE CUT</div>
+      <div class="row"><span class="lbl">edge detect</span>
+        <select id="edgeCut">
+          <option value="off">off — pure random</option>
+          <option value="on" selected>on — follow image edges</option>
+        </select></div>
+      <div class="row"><span class="lbl">sensitivity</span>
+        <input type=range id="edgeSens" min="5" max="80" value="25" step="1">
+        <span class="val" id="es-v">25</span></div>
+    </div>
+
+    <div class="sec">
+      <div class="sh">POST</div>
+      <div class="row"><span class="lbl">grain</span>
+        <input type=range id="grain" min="0" max="100" value="8" step="1">
+        <span class="val" id="gr-v">8%</span></div>
+      <div class="row"><span class="lbl">vignette</span>
+        <input type=range id="vig" min="0" max="100" value="20" step="1">
+        <span class="val" id="vg-v">20%</span></div>
+    </div>
+
+    <div class="sec">
+      <div class="sh">EXPORT</div>
+      <div class="row"><span class="lbl">preview at</span>
+        <select id="prevSc">
+          <option value="0.15">15%</option>
+          <option value="0.25" selected>25%</option>
+          <option value="0.5">50%</option>
+          <option value="1">100%</option>
+        </select></div>
+      <div class="row"><span class="lbl">format</span>
+        <select id="fmt">
+          <option value="png">PNG (lossless)</option>
+          <option value="jpeg">JPEG</option>
+        </select></div>
+    </div>
+
+  </div>
+
+  <div class="btns">
+    <button class="btn" id="btnShuffle" disabled>↻ seed</button>
+    <button class="btn go" id="btnRender" disabled>▶ render</button>
+    <button class="btn" id="btnFull" disabled>full res</button>
+    <button class="btn" id="btnExport" disabled>↓ save</button>
+  </div>
+</div>
+
+<div class="center">
+  <div class="ctb">
+    <span class="ctb-lbl" id="cv-info">—</span>
+    <button class="tbtn on" id="tbPrev">preview</button>
+  </div>
+  <div class="cvwrap" id="cvwrap"><canvas id="cv" width="800" height="800"></canvas></div>
+</div>
+
+<div class="statusbar">
+  <span id="st">load images to begin</span>
+  <div id="progwrap"><div id="prog"></div></div>
+  <span id="st-dim"></span>
+</div>
+
+<script>
+// ─── STATE ────────────────────────────────────────────────────────────────────
+const images = [], excluded = new Set();
+let lastSeed = 0, renderedCanvas = null;
+
+// ─── RNG ─────────────────────────────────────────────────────────────────────
+function mulberry32(s){
+  return function(){
+    s|=0;s=s+0x6D2B79F5|0;
+    let t=Math.imul(s^s>>>15,1|s);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return((t^t>>>14)>>>0)/4294967296;
+  };
+}
+
+// ─── DOM HELPERS ─────────────────────────────────────────────────────────────
+const G = id => document.getElementById(id);
+const GV = id => parseFloat(G(id).value);
+const GS = id => G(id).value;
+function setProg(p,msg){ G('prog').style.width=p+'%'; if(msg) G('st').textContent=msg; }
+function tick(){ return new Promise(r=>setTimeout(r,0)); }
+
+// ─── SLIDERS ─────────────────────────────────────────────────────────────────
+[['cW','cW-v',''],['cH','cH-v',''],['nPieces','np-v',''],
+ ['szMin','szMin-v','%'],['szMax','szMax-v','%'],['coverage','cov-v','×'],
+ ['zoom','zm-v','%'],['wander','wd-v','%'],
+ ['tension','tn-v',''],['scatter','sc-v',''],['rot','rt-v','°'],
+ ['feather','fe-v','px'],['opacity','op-v','%'],['stroke','stk-v',''],['shadow','sh-v',''],
+ ['edgeSens','es-v',''],['grain','gr-v','%'],['vig','vg-v','%']
+].forEach(([id,dv,s])=>{ G(id).oninput=()=>G(dv).textContent=G(id).value+s; });
+
+// ─── EDGE MAP ─────────────────────────────────────────────────────────────────
+function getEdgeMap(img, maxRes=200){
+  const sc = maxRes/Math.max(img.naturalWidth,img.naturalHeight);
+  const ew = Math.round(img.naturalWidth*sc), eh = Math.round(img.naturalHeight*sc);
+  const c = document.createElement('canvas'); c.width=ew; c.height=eh;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img,0,0,ew,eh);
+  const d = ctx.getImageData(0,0,ew,eh).data;
+  // luminance
+  const lum = new Float32Array(ew*eh);
+  for(let i=0;i<ew*eh;i++) lum[i]=(d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114)/255;
+  // Sobel
+  const e = new Float32Array(ew*eh);
+  for(let y=1;y<eh-1;y++){
+    for(let x=1;x<ew-1;x++){
+      const tl=lum[(y-1)*ew+x-1],tc=lum[(y-1)*ew+x],tr=lum[(y-1)*ew+x+1];
+      const ml=lum[y*ew+x-1],mr=lum[y*ew+x+1];
+      const bl=lum[(y+1)*ew+x-1],bc=lum[(y+1)*ew+x],br=lum[(y+1)*ew+x+1];
+      const gx=-tl-2*ml-bl+tr+2*mr+br;
+      const gy=-tl-2*tc-tr+bl+2*bc+br;
+      e[y*ew+x]=Math.sqrt(gx*gx+gy*gy);
+    }
+  }
+  let mx=0; for(let i=0;i<e.length;i++) if(e[i]>mx) mx=e[i];
+  if(mx>0) for(let i=0;i<e.length;i++) e[i]/=mx;
+  return {edges:e,lum,ew,eh,sc};
+}
+
+// Sample edge strength at normalized image coords (0..1)
+function sampleEdge(em, nx, ny){
+  const x = Math.max(0,Math.min(em.ew-1,Math.round(nx*em.ew)));
+  const y = Math.max(0,Math.min(em.eh-1,Math.round(ny*em.eh)));
+  return em.edges[y*em.ew+x];
+}
+
+// ─── SHAPE BUILDERS ───────────────────────────────────────────────────────────
+function catmullToBez(pts,t){
+  const n=pts.length;
+  return pts.map((p1,i)=>{
+    const p0=pts[(i-1+n)%n],p2=pts[(i+1)%n],p3=pts[(i+2)%n],T=t*3;
+    return{x1:p1.x+(p2.x-p0.x)/6*T,y1:p1.y+(p2.y-p0.y)/6*T,
+           x2:p2.x-(p3.x-p1.x)/6*T,y2:p2.y-(p3.y-p1.y)/6*T,x:p2.x,y:p2.y};
+  });
+}
+
+// Edge-aware blob: jitter points toward strong edges in the source image
+function buildBlobShape(rng, cx, cy, rx, ry, n, tension, scatter, edgeMap, edgeSens, imgX, imgY, imgW, imgH, canvasW, canvasH){
+  const pts=[];
+  const base=rng()*Math.PI*2;
+  for(let i=0;i<n;i++){
+    const a=base+(i/n)*Math.PI*2+(rng()-.5)*(Math.PI/n)*.8;
+    let px=cx+Math.cos(a)*rx*(0.55+rng()*0.45);
+    let py=cy+Math.sin(a)*ry*(0.55+rng()*0.45);
+    // random scatter
+    px+=(rng()-.5)*rx*scatter;
+    py+=(rng()-.5)*ry*scatter;
+
+    // Edge-aware: perturb point toward nearest edge in source image
+    if(edgeMap && edgeSens>0){
+      const nx=(px-imgX)/imgW, ny=(py-imgY)/imgH;
+      if(nx>=0&&nx<=1&&ny>=0&&ny<=1){
+        const ev=sampleEdge(edgeMap,nx,ny);
+        // search nearby for stronger edge and nudge toward it
+        let bestDx=0,bestDy=0,bestE=ev;
+        const steps=6, searchR=rx*0.15;
+        for(let s=0;s<steps;s++){
+          const da=(s/steps)*Math.PI*2;
+          const tx=(px+Math.cos(da)*searchR-imgX)/imgW;
+          const ty=(py+Math.sin(da)*searchR-imgY)/imgH;
+          if(tx<0||tx>1||ty<0||ty>1) continue;
+          const te=sampleEdge(edgeMap,tx,ty);
+          if(te>bestE){bestE=te;bestDx=Math.cos(da)*searchR;bestDy=Math.sin(da)*searchR;}
+        }
+        const pull=edgeSens*(bestE-ev);
+        px+=bestDx*pull; py+=bestDy*pull;
+      }
+    }
+    pts.push({x:px,y:py});
+  }
+  const segs=catmullToBez(pts,tension);
+  return{start:pts[0],segs};
+}
+
+function buildSplatShape(rng,cx,cy,rx,ry,n){
+  const pts=[],base=rng()*Math.PI*2;
+  for(let i=0;i<n;i++){
+    const a=base+(i/n)*Math.PI*2;
+    pts.push({x:cx+Math.cos(a)*rx*(.6+rng()*.9),y:cy+Math.sin(a)*ry*(.6+rng()*.9)});
+    const am=base+((i+.5)/n)*Math.PI*2;
+    pts.push({x:cx+Math.cos(am)*rx*(.2+rng()*.3),y:cy+Math.sin(am)*ry*(.2+rng()*.3)});
+  }
+  const segs=pts.map((p,i)=>{const nx=pts[(i+1)%pts.length];return{x1:p.x,y1:p.y,x2:nx.x,y2:nx.y,x:nx.x,y:nx.y};});
+  return{start:pts[0],segs};
+}
+
+function buildAngularShape(rng,cx,cy,rx,ry,n,scatter){
+  const pts=[],base=rng()*Math.PI*2;
+  for(let i=0;i<n;i++){
+    const a=base+(i/n)*Math.PI*2+(rng()-.5)*(Math.PI/n)*.8;
+    pts.push({x:cx+Math.cos(a)*rx*(.6+rng()*.4)+(rng()-.5)*rx*scatter,
+              y:cy+Math.sin(a)*ry*(.6+rng()*.4)+(rng()-.5)*ry*scatter});
+  }
+  const segs=pts.map((p,i)=>{const nx=pts[(i+1)%pts.length];return{x1:p.x,y1:p.y,x2:nx.x,y2:nx.y,x:nx.x,y:nx.y};});
+  return{start:pts[0],segs};
+}
+
+function buildRectShape(rng,cx,cy,rx,ry,rotRad){
+  const hw=rx,hh=ry;
+  const corners=[{x:-hw,y:-hh},{x:hw,y:-hh},{x:hw,y:hh},{x:-hw,y:hh}];
+  const cos=Math.cos(rotRad),sin=Math.sin(rotRad);
+  const pts=corners.map(p=>({x:cx+p.x*cos-p.y*sin,y:cy+p.x*sin+p.y*cos}));
+  const segs=pts.map((p,i)=>{const nx=pts[(i+1)%4];return{x1:p.x,y1:p.y,x2:nx.x,y2:nx.y,x:nx.x,y:nx.y};});
+  return{start:pts[0],segs};
+}
+
+function buildShape(rng,type,cx,cy,rx,ry,n,tension,scatter,rotRad,edgeMap,edgeSens,imgX,imgY,imgW,imgH,cW,cH){
+  let t=type;
+  if(t==='mixed') t=['blob','blob','blob','bezier','angular','splat'][Math.floor(rng()*6)];
+  if(t==='splat')   return buildSplatShape(rng,cx,cy,rx,ry,n);
+  if(t==='angular') return buildAngularShape(rng,cx,cy,rx,ry,n,scatter);
+  if(t==='rect')    return buildRectShape(rng,cx,cy,rx,ry,rotRad);
+  // blob / bezier — same, bezier has lower scatter
+  const sc=t==='bezier'?scatter*0.3:scatter;
+  return buildBlobShape(rng,cx,cy,rx,ry,n,tension,sc,edgeMap,edgeSens,imgX,imgY,imgW,imgH,cW,cH);
+}
+
+function applyClip(ctx,shape){
+  ctx.beginPath();
+  ctx.moveTo(shape.start.x,shape.start.y);
+  for(const s of shape.segs){
+    if(s.x1!==undefined) ctx.bezierCurveTo(s.x1,s.y1,s.x2,s.y2,s.x,s.y);
+    else ctx.lineTo(s.x,s.y);
+  }
+  ctx.closePath();
+  ctx.clip();
+}
+function strokeShape(ctx,shape){
+  ctx.beginPath();
+  ctx.moveTo(shape.start.x,shape.start.y);
+  for(const s of shape.segs){
+    if(s.x1!==undefined) ctx.bezierCurveTo(s.x1,s.y1,s.x2,s.y2,s.x,s.y);
+    else ctx.lineTo(s.x,s.y);
+  }
+  ctx.closePath();
+}
+
+function applyGrain(ctx,W,H,amt,rng){
+  const id=ctx.getImageData(0,0,W,H),d=id.data;
+  for(let i=0;i<d.length;i+=4){const g=(rng()-.5)*amt*100;
+    d[i]=Math.min(255,Math.max(0,d[i]+g));d[i+1]=Math.min(255,Math.max(0,d[i+1]+g));d[i+2]=Math.min(255,Math.max(0,d[i+2]+g));}
+  ctx.putImageData(id,0,0);
+}
+
+// ─── CORE RENDER ──────────────────────────────────────────────────────────────
+async function renderCollage(targetCanvas, seed, active, edgeMaps, onProgress){
+  const W=targetCanvas.width, H=targetCanvas.height;
+  const ctx=targetCanvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  const rng=mulberry32(seed);
+
+  const nPieces   = Math.round(GV('nPieces'));
+  const szMin     = GV('szMin')/100;
+  const szMax     = Math.max(szMin+0.01, GV('szMax')/100);
+  const coverage  = GV('coverage');
+  const zoom      = GV('zoom')/100;
+  const wander    = GV('wander')/100;
+  const shType    = GS('shType');
+  const tension   = GV('tension')/100;
+  const scatter   = GV('scatter')/100;
+  const rotMax    = GV('rot')*Math.PI/180;
+  const feather   = GV('feather');
+  const opacity   = GV('opacity')/100;
+  const blend     = GS('blend');
+  const strokePx  = GV('stroke');
+  const strokeCol = GS('strokeCol');
+  const shadowPx  = GV('shadow');
+  const edgeCut   = GS('edgeCut')==='on';
+  const edgeSens  = GV('edgeSens')/100;
+  const grain     = GV('grain')/100;
+  const vig       = GV('vig')/100;
+  const bgMode    = GS('bgMode');
+  const bgCol     = GS('bgCol');
+
+  // Background
+  if(bgMode!=='transparent'){
+    ctx.fillStyle=bgCol;
+    ctx.fillRect(0,0,W,H);
+  }
+
+  // Build piece list — distribute evenly across canvas with some randomness
+  // Use a coverage grid so corners and edges get filled
+  const totalPieces = nPieces * Math.round(coverage);
+  const pieces = [];
+  const minDim = Math.min(W,H);
+
+  // Grid-guided placement: divide canvas into cells, place at least one piece per cell
+  const gridCols = Math.ceil(Math.sqrt(totalPieces));
+  const gridRows = Math.ceil(totalPieces/gridCols);
+  const cellW = W/gridCols, cellH = H/gridRows;
+
+  for(let g=0; g<totalPieces; g++){
+    const col = g % gridCols, row = Math.floor(g/gridCols);
+    // Center within cell + random offset
+    const baseCx = (col+0.5)*cellW, baseCy = (row+0.5)*cellH;
+    const cx = baseCx + (rng()-.5)*cellW*0.9;
+    const cy = baseCy + (rng()-.5)*cellH*0.9;
+
+    const src = active[Math.floor(rng()*active.length)];
+    const em  = edgeMaps.get(src);
+    const sizeR = szMin + rng()*(szMax-szMin);
+    const rx = minDim*sizeR*(.5+rng()*.8);
+    const ry = minDim*sizeR*(.4+rng()*.9);
+    const n  = 5 + Math.floor(rng()*7);
+    const rotRad = (rng()-.5)*2*rotMax;
+
+    // Where in the source image do we sample from?
+    // imgX,imgY = top-left corner of the source image as drawn on canvas
+    // We place each piece to show the part of the image near the piece center
+    const imgScale = Math.max(W/src.naturalWidth, H/src.naturalHeight) * zoom;
+    const imgW = src.naturalWidth * imgScale;
+    const imgH = src.naturalHeight * imgScale;
+    // Anchor the image so its center can wander
+    const anchorX = W/2 + (rng()-.5)*W*wander;
+    const anchorY = H/2 + (rng()-.5)*H*wander;
+    const imgX = anchorX - imgW/2;
+    const imgY = anchorY - imgH/2;
+
+    const shape = buildShape(rng,shType,cx,cy,rx,ry,n,tension,scatter,rotRad,
+      edgeCut?em:null, edgeSens, imgX,imgY,imgW,imgH, W,H);
+
+    pieces.push({src,shape,imgX,imgY,imgW,imgH,rotRad,opacity});
+  }
+
+  G('hn-p').textContent = pieces.length;
+
+  // Draw pieces
+  for(let i=0; i<pieces.length; i++){
+    if(i%8===0){
+      onProgress && onProgress(10+80*(i/pieces.length), `drawing piece ${i+1}/${pieces.length}…`);
+      await tick();
+    }
+    const p=pieces[i];
+
+    // Shadow
+    if(shadowPx>0){
+      ctx.save();
+      ctx.shadowBlur=shadowPx;
+      ctx.shadowColor='rgba(0,0,0,.5)';
+      ctx.shadowOffsetX=2; ctx.shadowOffsetY=2;
+      strokeShape(ctx,p.shape);
+      ctx.fillStyle='rgba(0,0,0,.001)';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Draw image clipped to shape
+    ctx.save();
+    applyClip(ctx, p.shape);
+    ctx.globalAlpha = p.opacity;
+    ctx.globalCompositeOperation = blend;
+    ctx.drawImage(p.src, p.imgX, p.imgY, p.imgW, p.imgH);
+
+    // Feather: eat the shape edge with shadow-blur destination-out
+    if(feather>0){
+      ctx.globalCompositeOperation='destination-out';
+      ctx.shadowBlur=feather;
+      ctx.shadowColor='rgba(0,0,0,1)';
+      ctx.strokeStyle='rgba(0,0,0,0)';
+      ctx.lineWidth=feather*1.5;
+      strokeShape(ctx,p.shape);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Stroke outline
+    if(strokePx>0){
+      ctx.save();
+      strokeShape(ctx,p.shape);
+      ctx.strokeStyle=strokeCol;
+      ctx.lineWidth=strokePx;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // Post
+  if(grain>0) applyGrain(ctx,W,H,grain,mulberry32(seed+3));
+  if(vig>0){
+    const gr=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.1,W/2,H/2,Math.max(W,H)*.9);
+    gr.addColorStop(0,'rgba(0,0,0,0)');
+    gr.addColorStop(1,`rgba(0,0,0,${vig})`);
+    ctx.fillStyle=gr;
+    ctx.fillRect(0,0,W,H);
+  }
+
+  onProgress && onProgress(100,'done');
+}
+
+// ─── FILE LOADING ─────────────────────────────────────────────────────────────
+const dz=G('dz'), fi=G('fi');
+dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};
+dz.ondragleave=()=>dz.classList.remove('over');
+dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');loadFiles([...e.dataTransfer.files])};
+fi.onchange=()=>{if(fi.files.length)loadFiles([...fi.files]);fi.value=''};
+
+function loadFiles(files){
+  const imgFs=files.filter(f=>/\.(png|jpe?g|webp|gif)$/i.test(f.name));
+  if(!imgFs.length){G('dz-msg').textContent='no images';return;}
+  G('dz-msg').textContent=`loading ${imgFs.length}…`;
+  let done=0;
+  imgFs.forEach(f=>{
+    const url=URL.createObjectURL(f);
+    const img=new Image();
+    img.onload=()=>{
+      images.push({img,url,name:f.name});
+      addThumb(images.length-1);
+      done++;
+      if(done===imgFs.length){
+        G('dz-msg').textContent=`✓ ${images.length} image${images.length!==1?'s':''} loaded`;
+        G('hn-i').textContent=images.length;
+        G('btnRender').disabled=false;
+        G('btnShuffle').disabled=false;
+      }
+    };
+    img.src=url;
+  });
+}
+
+function addThumb(i){
+  const el=document.createElement('img');
+  el.className='th';el.src=images[i].url;el.title=images[i].name;
+  el.onclick=()=>{excluded.has(i)?excluded.delete(i):excluded.add(i);el.classList.toggle('off',excluded.has(i));};
+  G('strip').appendChild(el);
+}
+
+// ─── RENDER FLOW ──────────────────────────────────────────────────────────────
+async function doRender(fullRes){
+  const active=images.filter((_,i)=>!excluded.has(i)).map(x=>x.img);
+  if(!active.length){G('st').textContent='no images';return;}
+
+  G('btnRender').disabled=true;
+  G('btnFull').disabled=true;
+  G('btnExport').disabled=true;
+  setProg(5,'computing edge maps…');
+  await tick();
+
+  // Build edge maps
+  const edgeMaps=new Map();
+  active.forEach(img=>{ if(!edgeMaps.has(img)) edgeMaps.set(img,getEdgeMap(img)); });
+
+  const outW=Math.round(GV('cW')), outH=Math.round(GV('cH'));
+  const prevSc=parseFloat(GS('prevSc'));
+  const targetW=fullRes?outW:Math.round(outW*prevSc);
+  const targetH=fullRes?outH:Math.round(outH*prevSc);
+
+  const cv=G('cv');
+  cv.width=targetW; cv.height=targetH;
+  cv.style.width=targetW+'px'; cv.style.height=targetH+'px';
+
+  G('hn-sz').textContent=`${outW}×${outH}`;
+  G('cv-info').textContent=`${targetW}×${targetH}px${fullRes?'':` (preview ${Math.round(prevSc*100)}%)`}`;
+  G('st-dim').textContent=`canvas ${outW}×${outH}`;
+
+  // For preview we scale the edge maps are fine at their res — just scale the canvas
+  // Edge-aware cuts work in canvas coords so no extra scaling needed
+  await renderCollage(cv, lastSeed, active, edgeMaps, (p,msg)=>setProg(p,msg));
+
+  renderedCanvas=cv;
+  G('btnRender').disabled=false;
+  G('btnFull').disabled=false;
+  G('btnExport').disabled=false;
+  G('st').textContent=fullRes?`full res ${targetW}×${targetH} ready`:`preview ready — hit "full res" for export quality`;
+}
+
+G('btnRender').onclick=()=>{ lastSeed=(Math.random()*0xffffffff)>>>0; doRender(false); };
+G('btnShuffle').onclick=()=>{ lastSeed=(Math.random()*0xffffffff)>>>0; doRender(false); };
+G('btnFull').onclick=()=>doRender(true);
+
+G('btnExport').onclick=()=>{
+  if(!renderedCanvas) return;
+  const fmt=GS('fmt');
+  const mime=fmt==='jpeg'?'image/jpeg':'image/png';
+  renderedCanvas.toBlob(blob=>{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download=`recorte_${renderedCanvas.width}x${renderedCanvas.height}_${lastSeed.toString(16)}.${fmt}`;
+    a.click();
+  },mime,.95);
+};
+
+// Live re-render on param change (debounced, preview only)
+let liveTimer=null;
+document.querySelectorAll('input[type=range],select,input[type=color]').forEach(el=>{
+  el.addEventListener('input',()=>{
+    clearTimeout(liveTimer);
+    liveTimer=setTimeout(()=>{ if(images.length&&!G('btnRender').disabled) doRender(false); },500);
+  });
+});
+</script>
+</body>
+</html>

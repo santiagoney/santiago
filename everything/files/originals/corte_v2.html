@@ -1,0 +1,1634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CORTE v2</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@300;400;700&display=swap');
+
+:root {
+  --bg: #f0ebe3;
+  --ink: #1a1714;
+  --rust: #b84a2e;
+  --panel: #e8e2d9;
+  --muted: #8a8279;
+  --border: #ccc8c0;
+  --gold: #c8900a;
+  --teal: #2a7a7a;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'IBM Plex Mono', monospace;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  grid-template-rows: 100vh;
+  overflow: hidden;
+}
+
+.sidebar {
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.logo {
+  padding: 1rem 1.2rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.logo h1 { font-family: 'DM Serif Display', serif; font-size: 2.2rem; line-height: 0.9; letter-spacing: -0.02em; }
+.logo h1 em { font-style: italic; color: var(--rust); }
+.logo-meta { text-align: right; }
+.logo-meta p { font-size: 0.46rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+.logo-meta .version { font-size: 0.44rem; color: var(--rust); letter-spacing: 0.12em; }
+
+.drop-zone {
+  margin: 0.55rem 0.6rem;
+  border: 1.5px dashed var(--border);
+  background: var(--bg);
+  border-radius: 2px;
+  padding: 0.7rem 0.8rem;
+  text-align: center;
+  cursor: pointer;
+  position: relative;
+  transition: border-color 0.2s, background 0.2s;
+  flex-shrink: 0;
+}
+.drop-zone:hover, .drop-zone.over { border-color: var(--rust); background: #f8f0e8; }
+.drop-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.drop-zone p { font-size: 0.54rem; color: var(--muted); line-height: 1.6; }
+.drop-zone p strong { color: var(--ink); display: block; font-size: 0.6rem; }
+
+.img-count { font-size: 0.46rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); padding: 0 0.65rem 0.2rem; flex-shrink: 0; display:flex; justify-content:space-between; align-items:center; }
+.img-count span { cursor:pointer; color:var(--rust); }
+.img-strip {
+  height: 72px; overflow-x: auto; overflow-y: hidden;
+  display: flex; gap: 3px; padding: 0 0.65rem 0.4rem; flex-shrink: 0;
+  scrollbar-width: thin; scrollbar-color: #ccc transparent;
+}
+.img-thumb { height: 66px; width: 66px; flex-shrink: 0; object-fit: cover; border-radius: 1px; opacity: 0.85; cursor: pointer; transition: opacity 0.15s; border: 1.5px solid transparent; position:relative; }
+.img-thumb:hover { opacity: 1; }
+.img-thumb.excluded { opacity: 0.18; filter: grayscale(1); border-color: var(--rust); }
+
+.ctrl-scroll { flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #ccc transparent; }
+
+.section { border-bottom: 1px solid var(--border); }
+.section-hd {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.4rem 0.75rem; cursor: pointer; user-select: none;
+  font-size: 0.48rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted);
+  transition: color 0.15s;
+}
+.section-hd:hover { color: var(--ink); }
+.section-hd .arrow { transition: transform 0.2s; display: inline-block; font-size:0.55rem; }
+.section.closed .arrow { transform: rotate(-90deg); }
+.section-body { padding: 0.3rem 0.75rem 0.6rem; display: flex; flex-direction: column; gap: 0.38rem; }
+.section.closed .section-body { display: none; }
+
+.ctrl-row { display: flex; align-items: center; gap: 0.4rem; }
+.ctrl-row label { font-size: 0.46rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); width: 62px; flex-shrink: 0; }
+input[type=range] { flex: 1; accent-color: var(--rust); cursor: pointer; height: 2px; }
+.val { font-size: 0.54rem; color: var(--rust); min-width: 2.8rem; text-align: right; font-weight:700; }
+
+select, input[type=number] {
+  background: var(--bg); border: 1px solid var(--border);
+  color: var(--ink); font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.54rem; padding: 0.2rem 0.3rem; cursor: pointer;
+}
+select { flex: 1; }
+input[type=color] { width: 2rem; height: 1.3rem; padding: 0.06rem; cursor: pointer; border: 1px solid var(--border); flex-shrink: 0; }
+
+.check-row { display: flex; align-items: center; gap: 0.4rem; }
+.check-row label { font-size: 0.46rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+input[type=checkbox] { accent-color: var(--rust); cursor: pointer; }
+
+.size-pills { display: flex; gap: 3px; flex-wrap: wrap; }
+.pill {
+  font-family: 'IBM Plex Mono', monospace; font-size: 0.44rem; letter-spacing: 0.05em; text-transform: uppercase;
+  padding: 0.16rem 0.38rem; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; transition: all 0.15s;
+}
+.pill:hover, .pill.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+.seed-row { display: flex; align-items: center; gap: 0.35rem; }
+.seed-row label { font-size: 0.46rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+.seed-row input[type=number] { flex: 1; }
+.seed-row button { background: transparent; border: 1px solid var(--border); color: var(--muted); font-size: 0.75rem; cursor: pointer; padding: 0.1rem 0.32rem; transition: color 0.15s; }
+.seed-row button:hover { color: var(--rust); border-color: var(--rust); }
+
+.actions { padding: 0.6rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem; flex-shrink: 0; border-top: 1px solid var(--border); }
+.actions .full { grid-column: 1/-1; }
+.btn { font-family: 'IBM Plex Mono', monospace; font-size: 0.56rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; padding: 0.5rem; border: none; cursor: pointer; width: 100%; transition: background 0.15s, color 0.15s; }
+.btn-primary { background: var(--ink); color: var(--bg); }
+.btn-primary:hover { background: var(--rust); }
+.btn-primary:disabled { background: #ccc; color: #999; cursor: default; }
+.btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+.btn-ghost:hover { border-color: var(--ink); color: var(--ink); }
+.btn-ghost:disabled { opacity: 0.3; cursor: default; }
+.btn-accent { background: transparent; border: 1px solid var(--rust); color: var(--rust); }
+.btn-accent:hover { background: var(--rust); color: var(--bg); }
+.btn-accent:disabled { opacity: 0.3; cursor: default; }
+
+/* progress bar */
+.progress-bar { height: 2px; background: var(--border); margin: 0 0.6rem 0.3rem; border-radius: 1px; overflow:hidden; flex-shrink:0; display:none; }
+.progress-bar.active { display:block; }
+.progress-fill { height: 100%; background: var(--rust); width: 0%; transition: width 0.08s linear; }
+
+/* history strip */
+.history-row { display:flex; gap:3px; padding: 0 0.65rem 0.35rem; overflow-x:auto; scrollbar-width:none; flex-shrink:0; }
+.history-thumb { width:44px; height:44px; object-fit:cover; cursor:pointer; opacity:0.7; flex-shrink:0; border:1.5px solid transparent; transition:opacity 0.15s, border-color 0.15s; }
+.history-thumb:hover { opacity:1; border-color:var(--rust); }
+
+/* tag: new feature indicator */
+.tag-new { font-size:0.36rem; background:var(--rust); color:white; padding:0.06rem 0.24rem; letter-spacing:0.06em; margin-left:0.3rem; vertical-align:middle; }
+
+/* two-col grid for some controls */
+.ctrl-2col { display:grid; grid-template-columns:1fr 1fr; gap:0.3rem; }
+.ctrl-2col .btn { font-size:0.44rem; padding:0.3rem; }
+
+/* layer list */
+.layer-list { display:flex; flex-direction:column; gap:2px; }
+.layer-item { display:flex; align-items:center; gap:0.3rem; font-size:0.44rem; color:var(--muted); padding:0.15rem 0.3rem; background:var(--bg); border:1px solid var(--border); cursor:grab; }
+.layer-item .lname { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.layer-item .lvis { cursor:pointer; font-size:0.6rem; }
+
+.stage {
+  display: flex; align-items: center; justify-content: center; overflow: auto; position: relative;
+  background:
+    repeating-linear-gradient(0deg,transparent,transparent 39px,#ddd9d2 39px,#ddd9d2 40px),
+    repeating-linear-gradient(90deg,transparent,transparent 39px,#ddd9d2 39px,#ddd9d2 40px),
+    var(--bg);
+}
+
+/* rulers */
+.ruler-h { position:absolute; top:0; left:0; right:0; height:18px; background:rgba(240,235,227,0.9); border-bottom:1px solid var(--border); pointer-events:none; z-index:10; display:none; }
+.ruler-v { position:absolute; top:0; left:0; bottom:0; width:18px; background:rgba(240,235,227,0.9); border-right:1px solid var(--border); pointer-events:none; z-index:10; display:none; }
+.show-rulers .ruler-h, .show-rulers .ruler-v { display:block; }
+
+canvas#out { display: block; box-shadow: 0 8px 60px rgba(0,0,0,0.18), 0 2px 12px rgba(0,0,0,0.1); cursor:crosshair; }
+.stage-empty { text-align: center; pointer-events: none; }
+.stage-empty-icon { font-size: 5rem; opacity: 0.07; display: block; margin-bottom: 1rem; }
+.stage-empty p { font-size: 0.6rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); opacity: 0.5; }
+
+/* zoom info */
+.zoom-info { position:absolute; bottom:0.8rem; right:0.8rem; font-size:0.44rem; color:var(--muted); letter-spacing:0.1em; background:rgba(240,235,227,0.85); padding:0.2rem 0.5rem; pointer-events:none; border:1px solid var(--border); }
+
+/* tooltip */
+.tip { position:absolute; background:var(--ink); color:var(--bg); font-size:0.44rem; padding:0.2rem 0.4rem; pointer-events:none; letter-spacing:0.06em; z-index:100; display:none; }
+
+/* notification */
+.notif { position:fixed; bottom:1rem; right:1rem; background:var(--ink); color:var(--bg); font-size:0.5rem; letter-spacing:0.1em; padding:0.5rem 1rem; transform:translateY(3rem); opacity:0; transition:all 0.25s; z-index:999; }
+.notif.show { transform:translateY(0); opacity:1; }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="logo">
+    <div>
+      <h1>COR<em>TE</em></h1>
+    </div>
+    <div class="logo-meta">
+      <p>bezier collage engine</p>
+      <div class="version">v2.0</div>
+    </div>
+  </div>
+
+  <div class="drop-zone" id="dropZone">
+    <input type="file" accept="image/*" multiple id="fileInput">
+    <p><strong>drop images here</strong>png · jpg · webp — click thumb to exclude</p>
+  </div>
+
+  <div class="img-count" id="imgCount">0 images <span id="clearImgs" title="clear all">✕ clear</span></div>
+  <div class="img-strip" id="imgStrip"></div>
+
+  <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
+
+  <!-- history -->
+  <div id="historySection" style="display:none">
+    <div style="font-size:0.44rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);padding:0.2rem 0.65rem 0.15rem">History</div>
+    <div class="history-row" id="historyRow"></div>
+  </div>
+
+  <div class="ctrl-scroll">
+
+    <!-- SHAPE -->
+    <div class="section" id="sec-shape">
+      <div class="section-hd" onclick="toggleSec('sec-shape')">Shape <span class="arrow">▾</span></div>
+      <div class="section-body">
+        <div class="ctrl-row"><label>Type</label>
+          <select id="shapeType">
+            <option value="bezier">Bezier organic</option>
+            <option value="angular">Angular / cut</option>
+            <option value="mixed">Mixed</option>
+            <option value="strip">Strips</option>
+            <option value="radial">Radial burst</option>
+            <option value="wave">Wave bands</option>
+            <option value="triangle">Triangles</option>
+            <option value="hex">Hexagonal</option>
+            <option value="tear">Teardrop</option>
+            <option value="splat">Splat</option>
+          </select>
+        </div>
+        <div class="ctrl-row"><label>Cuts</label><input type="range" id="nCuts" min="1" max="80" value="14"><span class="val" id="nCutsVal">14</span></div>
+        <div class="ctrl-row"><label>Pts min</label><input type="range" id="ptsMin" min="3" max="12" value="3"><span class="val" id="ptsMinVal">3</span></div>
+        <div class="ctrl-row"><label>Pts max</label><input type="range" id="ptsMax" min="3" max="20" value="9"><span class="val" id="ptsMaxVal">9</span></div>
+        <div class="ctrl-row"><label>Tension</label><input type="range" id="tension" min="0" max="100" value="55"><span class="val" id="tensionVal">55</span></div>
+        <div class="ctrl-row"><label>Scatter</label><input type="range" id="scatter" min="0" max="100" value="40"><span class="val" id="scatterVal">40</span></div>
+        <div class="ctrl-row"><label>Size min</label><input type="range" id="shapeMin" min="5" max="90" value="15"><span class="val" id="shapeMinVal">15%</span></div>
+        <div class="ctrl-row"><label>Size max</label><input type="range" id="shapeMax" min="10" max="160" value="85"><span class="val" id="shapeMaxVal">85%</span></div>
+        <div class="ctrl-row"><label>Rotation</label><input type="range" id="shapeRot" min="0" max="180" value="0"><span class="val" id="shapeRotVal">0°</span></div>
+        <div class="ctrl-row"><label>Convexity</label><input type="range" id="convexity" min="0" max="100" value="50"><span class="val" id="convexityVal">50</span></div>
+        <div class="ctrl-row"><label>Aspect</label><input type="range" id="shapeAspect" min="20" max="300" value="100"><span class="val" id="shapeAspectVal">1:1</span></div>
+        <div class="check-row"><input type="checkbox" id="shapeJitter"><label for="shapeJitter">Point jitter</label></div>
+      </div>
+    </div>
+
+    <!-- IMAGE -->
+    <div class="section" id="sec-img">
+      <div class="section-hd" onclick="toggleSec('sec-img')">Image <span class="arrow">▾</span></div>
+      <div class="section-body">
+        <div class="ctrl-row"><label>Scale min</label><input type="range" id="imgScaleMin" min="20" max="150" value="50"><span class="val" id="imgScaleMinVal">50%</span></div>
+        <div class="ctrl-row"><label>Scale max</label><input type="range" id="imgScaleMax" min="50" max="300" value="150"><span class="val" id="imgScaleMaxVal">150%</span></div>
+        <div class="ctrl-row"><label>Offset</label><input type="range" id="imgOffset" min="0" max="100" value="35"><span class="val" id="imgOffsetVal">35</span></div>
+        <div class="ctrl-row"><label>Rotation</label><input type="range" id="imgRot" min="0" max="180" value="0"><span class="val" id="imgRotVal">0°</span></div>
+        <div class="ctrl-row"><label>Opacity</label><input type="range" id="imgOpacity" min="10" max="100" value="100"><span class="val" id="imgOpacityVal">100%</span></div>
+        <div class="ctrl-row"><label>Blend</label>
+          <select id="blendMode">
+            <option value="source-over">Normal</option>
+            <option value="multiply">Multiply</option>
+            <option value="screen">Screen</option>
+            <option value="overlay">Overlay</option>
+            <option value="hard-light">Hard light</option>
+            <option value="soft-light">Soft light</option>
+            <option value="difference">Difference</option>
+            <option value="exclusion">Exclusion</option>
+            <option value="color-burn">Color burn</option>
+            <option value="color-dodge">Color dodge</option>
+            <option value="luminosity">Luminosity</option>
+            <option value="hue">Hue</option>
+            <option value="saturation">Saturation</option>
+            <option value="darken">Darken</option>
+            <option value="lighten">Lighten</option>
+          </select>
+        </div>
+        <div class="ctrl-row"><label>Flip</label>
+          <select id="flipMode">
+            <option value="none">None</option>
+            <option value="h">Horiz random</option>
+            <option value="v">Vert random</option>
+            <option value="both">Both random</option>
+          </select>
+        </div>
+        <div class="ctrl-row"><label>Saturation</label><input type="range" id="imgSat" min="0" max="200" value="100"><span class="val" id="imgSatVal">100%</span></div>
+        <div class="ctrl-row"><label>Brightness</label><input type="range" id="imgBright" min="30" max="200" value="100"><span class="val" id="imgBrightVal">100%</span></div>
+        <div class="ctrl-row"><label>Contrast</label><input type="range" id="imgContrast" min="30" max="200" value="100"><span class="val" id="imgContrastVal">100%</span></div>
+        <div class="ctrl-row"><label>Hue rot</label><input type="range" id="imgHue" min="0" max="360" value="0"><span class="val" id="imgHueVal">0°</span></div>
+        <div class="ctrl-row"><label>Sepia</label><input type="range" id="imgSepia" min="0" max="100" value="0"><span class="val" id="imgSepiaVal">0%</span></div>
+        <div class="check-row">
+          <input type="checkbox" id="imgGrayscale">
+          <label for="imgGrayscale">Grayscale</label>
+          &nbsp;&nbsp;
+          <input type="checkbox" id="imgInvert">
+          <label for="imgInvert">Invert</label>
+        </div>
+        <div class="ctrl-row"><label>Blur</label><input type="range" id="imgBlur" min="0" max="20" value="0"><span class="val" id="imgBlurVal">0px</span></div>
+        <div class="ctrl-row"><label>Opacity var</label><input type="range" id="imgOpacityVar" min="0" max="80" value="0"><span class="val" id="imgOpacityVarVal">0</span></div>
+      </div>
+    </div>
+
+    <!-- LAYOUT -->
+    <div class="section" id="sec-layout">
+      <div class="section-hd" onclick="toggleSec('sec-layout')">Layout <span class="arrow">▾</span></div>
+      <div class="section-body">
+        <div class="ctrl-row"><label>Placement</label>
+          <select id="placementMode">
+            <option value="random">Fully random</option>
+            <option value="grid">Loose grid</option>
+            <option value="center">Center bias</option>
+            <option value="edges">Edge bias</option>
+            <option value="thirds">Rule of thirds</option>
+            <option value="spiral">Spiral</option>
+            <option value="radial-ring">Radial ring</option>
+            <option value="diagonal">Diagonal</option>
+            <option value="cluster">Cluster zones</option>
+          </select>
+        </div>
+        <div class="ctrl-row"><label>Z-order</label>
+          <select id="sortOrder">
+            <option value="area-desc">Large → small</option>
+            <option value="area-asc">Small → large</option>
+            <option value="random">Random</option>
+            <option value="center-last">Center last</option>
+            <option value="alt">Alternating</option>
+          </select>
+        </div>
+        <div class="ctrl-row"><label>Repeat</label>
+          <select id="repeatMode">
+            <option value="none">No constraint</option>
+            <option value="avoid">Avoid consecutive</option>
+            <option value="cycle">Cycle through imgs</option>
+          </select>
+        </div>
+        <div class="ctrl-row"><label>Margin</label><input type="range" id="layoutMargin" min="0" max="30" value="0"><span class="val" id="layoutMarginVal">0%</span></div>
+      </div>
+    </div>
+
+    <!-- EDGE / GAP -->
+    <div class="section" id="sec-edge">
+      <div class="section-hd" onclick="toggleSec('sec-edge')">Edge &amp; Gap <span class="arrow">▾</span></div>
+      <div class="section-body">
+        <div class="ctrl-row"><label>Gap</label><input type="range" id="gapSize" min="0" max="60" value="0"><span class="val" id="gapSizeVal">0</span></div>
+        <div class="ctrl-row"><label>Gap col</label><input type="color" id="gapColor" value="#ffffff"></div>
+        <div class="ctrl-row"><label>Stroke</label><input type="range" id="strokeSize" min="0" max="60" value="0"><span class="val" id="strokeSizeVal">0</span></div>
+        <div class="ctrl-row"><label>Stroke col</label><input type="color" id="strokeColor" value="#000000"></div>
+        <div class="ctrl-row"><label>Stroke α</label><input type="range" id="strokeAlpha" min="0" max="100" value="100"><span class="val" id="strokeAlphaVal">100%</span></div>
+        <div class="ctrl-row"><label>Stroke var</label><input type="range" id="strokeVar" min="0" max="100" value="0"><span class="val" id="strokeVarVal">0</span></div>
+        <div class="ctrl-row"><label>Feather</label><input type="range" id="feather" min="0" max="100" value="0"><span class="val" id="featherVal">0</span></div>
+        <div class="ctrl-row"><label>Shadow</label><input type="range" id="shadowSize" min="0" max="120" value="0"><span class="val" id="shadowSizeVal">0</span></div>
+        <div class="ctrl-row"><label>Shdw col</label><input type="color" id="shadowColor" value="#000000"></div>
+        <div class="ctrl-row"><label>Shdw α</label><input type="range" id="shadowAlpha" min="0" max="100" value="60"><span class="val" id="shadowAlphaVal">60%</span></div>
+        <div class="ctrl-row"><label>Shdw X</label><input type="range" id="shadowX" min="-100" max="100" value="25"><span class="val" id="shadowXVal">25</span></div>
+        <div class="ctrl-row"><label>Shdw Y</label><input type="range" id="shadowY" min="-100" max="100" value="40"><span class="val" id="shadowYVal">40</span></div>
+        <div class="ctrl-row"><label>Inner glow</label><input type="range" id="innerGlow" min="0" max="80" value="0"><span class="val" id="innerGlowVal">0</span></div>
+        <div class="ctrl-row"><label>Glow col</label><input type="color" id="glowColor" value="#ffffff"></div>
+      </div>
+    </div>
+
+    <!-- BACKGROUND -->
+    <div class="section" id="sec-bg">
+      <div class="section-hd" onclick="toggleSec('sec-bg')">Background <span class="arrow">▾</span></div>
+      <div class="section-body">
+        <div class="ctrl-row"><label>Type</label>
+          <select id="bgType">
+            <option value="solid">Solid</option>
+            <option value="transparent">Transparent</option>
+            <option value="gradient-lin">Linear gradient</option>
+            <option value="gradient-rad">Radial gradient</option>
+            <option value="gradient-ang">Angular gradient</option>
+            <option value="image">Image (blurred)</option>
+            <option value="image-sharp">Image (sharp)</option>
+            <option value="noise">Noise texture</option>
+            <option value="paper">Paper texture</option>
+            <option value="grid-bg">Grid</option>
+            <option value="dots-bg">Dots</option>
+          </select>
+        </div>
+        <div class="ctrl-row"><label>Color A</label><input type="color" id="bgColor" value="#ffffff"></div>
+        <div class="ctrl-row" id="bgColor2Row"><label>Color B</label><input type="color" id="bgColor2" value="#d4c8b8"></div>
+        <div class="ctrl-row"><label>BG opacity</label><input type="range" id="bgOpacity" min="0" max="100" value="100"><span class="val" id="bgOpacityVal">100%</span></div>
+        <div class="ctrl-row"><label>Grain</label><input type="range" id="grain" min="0" max="100" value="0"><span class="val" id="grainVal">0</span></div>
+        <div class="ctrl-row"><label>Vignette</label><input type="range" id="vignette" min="0" max="100" value="0"><span class="val" id="vignetteVal">0</span></div>
+        <div class="ctrl-row"><label>Halftone</label><input type="range" id="halftone" min="0" max="60" value="0"><span class="val" id="halftoneVal">0</span></div>
+        <div class="ctrl-row"><label>Scanlines</label><input type="range" id="scanlines" min="0" max="100" value="0"><span class="val" id="scanlinesVal">0</span></div>
+        <div class="ctrl-row"><label>Chromatic</label><input type="range" id="chromatic" min="0" max="40" value="0"><span class="val" id="chromaticVal">0</span></div>
+        <div class="ctrl-row"><label>Global hue</label><input type="range" id="globalHue" min="0" max="360" value="0"><span class="val" id="globalHueVal">0°</span></div>
+      </div>
+    </div>
+
+    <!-- TEXT OVERLAY -->
+    <div class="section closed" id="sec-text">
+      <div class="section-hd" onclick="toggleSec('sec-text')">Text overlay <span class="tag-new">NEW</span> <span class="arrow">▾</span></div>
+      <div class="section-body">
+        <div class="ctrl-row" style="flex-direction:column;align-items:stretch;gap:0.2rem">
+          <label style="width:auto">Content</label>
+          <textarea id="textContent" style="background:var(--bg);border:1px solid var(--border);color:var(--ink);font-family:'IBM Plex Mono',monospace;font-size:0.54rem;padding:0.3rem;resize:vertical;min-height:50px" placeholder="text to overlay..."></textarea>
+        </div>
+        <div class="ctrl-row"><label>Font</label>
+          <select id="textFont">
+            <option value="'IBM Plex Mono',monospace">IBM Plex Mono</option>
+            <option value="'DM Serif Display',serif">DM Serif Display</option>
+            <option value="serif">Serif</option>
+            <option value="monospace">Monospace</option>
+            <option value="sans-serif">Sans</option>
+          </select>
+        </div>
+        <div class="ctrl-row"><label>Size</label><input type="range" id="textSize" min="12" max="400" value="80"><span class="val" id="textSizeVal">80</span></div>
+        <div class="ctrl-row"><label>Color</label><input type="color" id="textColor" value="#ffffff"></div>
+        <div class="ctrl-row"><label>Opacity</label><input type="range" id="textOpacity" min="0" max="100" value="80"><span class="val" id="textOpacityVal">80%</span></div>
+        <div class="ctrl-row"><label>Blend</label>
+          <select id="textBlend">
+            <option value="source-over">Normal</option>
+            <option value="multiply">Multiply</option>
+            <option value="screen">Screen</option>
+            <option value="overlay">Overlay</option>
+            <option value="difference">Difference</option>
+            <option value="exclusion">Exclusion</option>
+          </select>
+        </div>
+        <div class="ctrl-row"><label>X pos</label><input type="range" id="textX" min="0" max="100" value="50"><span class="val" id="textXVal">50%</span></div>
+        <div class="ctrl-row"><label>Y pos</label><input type="range" id="textY" min="0" max="100" value="85"><span class="val" id="textYVal">85%</span></div>
+        <div class="ctrl-row"><label>Letter sp</label><input type="range" id="textSpacing" min="-20" max="200" value="0"><span class="val" id="textSpacingVal">0</span></div>
+        <div class="ctrl-row"><label>Align</label>
+          <select id="textAlign">
+            <option value="center">Center</option>
+            <option value="left">Left</option>
+            <option value="right">Right</option>
+          </select>
+        </div>
+        <div class="ctrl-row"><label>Rotation</label><input type="range" id="textRot" min="-90" max="90" value="0"><span class="val" id="textRotVal">0°</span></div>
+        <div class="ctrl-row"><label>Stroke</label><input type="range" id="textStroke" min="0" max="20" value="0"><span class="val" id="textStrokeVal">0</span></div>
+        <div class="ctrl-row"><label>Strk col</label><input type="color" id="textStrokeColor" value="#000000"></div>
+        <div class="check-row"><input type="checkbox" id="textRepeat"><label for="textRepeat">Repeat / scatter</label></div>
+      </div>
+    </div>
+
+    <!-- COLOR GRADE -->
+    <div class="section closed" id="sec-grade">
+      <div class="section-hd" onclick="toggleSec('sec-grade')">Color grade <span class="tag-new">NEW</span> <span class="arrow">▾</span></div>
+      <div class="section-body">
+        <div class="ctrl-row"><label>Look</label>
+          <select id="gradeLook">
+            <option value="none">None</option>
+            <option value="warm">Warm print</option>
+            <option value="cold">Cold press</option>
+            <option value="fade">Faded / matte</option>
+            <option value="noir">High contrast</option>
+            <option value="cross">Crossprocess</option>
+            <option value="duotone">Duotone</option>
+            <option value="cyanotype">Cyanotype</option>
+            <option value="riso">Risograph</option>
+          </select>
+        </div>
+        <div class="ctrl-row"><label>Intensity</label><input type="range" id="gradeIntensity" min="0" max="100" value="50"><span class="val" id="gradeIntensityVal">50%</span></div>
+        <div class="ctrl-row"><label>Duo col A</label><input type="color" id="duoA" value="#1a1714"></div>
+        <div class="ctrl-row"><label>Duo col B</label><input type="color" id="duoB" value="#b84a2e"></div>
+      </div>
+    </div>
+
+    <!-- PRESETS -->
+    <div class="section closed" id="sec-preset">
+      <div class="section-hd" onclick="toggleSec('sec-preset')">Presets <span class="tag-new">NEW</span> <span class="arrow">▾</span></div>
+      <div class="section-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">
+          <button class="btn btn-ghost" onclick="applyPreset('organic')">Organic</button>
+          <button class="btn btn-ghost" onclick="applyPreset('geometric')">Geometric</button>
+          <button class="btn btn-ghost" onclick="applyPreset('dense')">Dense</button>
+          <button class="btn btn-ghost" onclick="applyPreset('minimal')">Minimal</button>
+          <button class="btn btn-ghost" onclick="applyPreset('print')">Old print</button>
+          <button class="btn btn-ghost" onclick="applyPreset('punk')">Punk zine</button>
+          <button class="btn btn-ghost" onclick="applyPreset('surreal')">Surreal</button>
+          <button class="btn btn-ghost" onclick="applyPreset('photo')">Photomontage</button>
+        </div>
+        <div style="margin-top:0.3rem;display:flex;gap:0.25rem">
+          <button class="btn btn-ghost" style="flex:1" onclick="savePreset()">Save preset</button>
+          <button class="btn btn-ghost" style="flex:1" onclick="loadPreset()">Load preset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- OUTPUT -->
+    <div class="section" id="sec-out">
+      <div class="section-hd" onclick="toggleSec('sec-out')">Output <span class="arrow">▾</span></div>
+      <div class="section-body">
+        <div style="font-size:0.44rem;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.1rem">Canvas</div>
+        <div class="size-pills">
+          <button class="pill active" data-w="2000" data-h="2000">sq 2k</button>
+          <button class="pill" data-w="2000" data-h="2828">A4</button>
+          <button class="pill" data-w="1080" data-h="1920">9:16</button>
+          <button class="pill" data-w="1920" data-h="1080">16:9</button>
+          <button class="pill" data-w="3000" data-h="3000">sq 3k</button>
+          <button class="pill" data-w="4000" data-h="4000">sq 4k</button>
+          <button class="pill" data-w="2480" data-h="3508">A4 300</button>
+        </div>
+        <div class="seed-row" style="margin-top:0.25rem">
+          <label>Seed</label>
+          <input type="number" id="seedInput" value="42" min="0" max="9999999">
+          <button id="randSeed" title="new random seed">⟳</button>
+        </div>
+        <div class="check-row">
+          <input type="checkbox" id="autoRegen">
+          <label for="autoRegen">Auto regen on change</label>
+        </div>
+        <div class="check-row">
+          <input type="checkbox" id="showRulers">
+          <label for="showRulers">Show rulers</label>
+        </div>
+        <div style="margin-top:0.25rem;display:flex;gap:0.25rem">
+          <button class="btn btn-ghost" style="flex:1;font-size:0.46rem" id="copyClipboard">Copy</button>
+          <button class="btn btn-ghost" style="flex:1;font-size:0.46rem" id="saveWebP">WebP</button>
+          <button class="btn btn-ghost" style="flex:1;font-size:0.46rem" id="saveJPG">JPG</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-primary full" id="buildBtn" disabled>GENERATE</button>
+    <button class="btn btn-accent" id="animBtn" disabled>▶ ANIMATE</button>
+    <button class="btn btn-ghost" id="saveBtn" disabled>SAVE PNG</button>
+  </div>
+</aside>
+
+<main class="stage" id="stage">
+  <div class="ruler-h" id="rulerH"></div>
+  <div class="ruler-v" id="rulerV"></div>
+  <div class="stage-empty" id="stageEmpty">
+    <span class="stage-empty-icon">✦</span>
+    <p>drop images · generate · space = new seed</p>
+  </div>
+  <canvas id="out" style="display:none"></canvas>
+  <div class="zoom-info" id="zoomInfo" style="display:none">100%</div>
+</main>
+
+<div class="tip" id="tip"></div>
+<div class="notif" id="notif"></div>
+
+<script>
+// ── RNG ───────────────────────────────────────────────────────────────────────
+function makeRng(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => {
+    s |= 0; s = s + 0x6D2B79F5 | 0;
+    let t = Math.imul(s ^ s >>> 15, 1 | s);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let images = [], excluded = new Set();
+let canvasW = 2000, canvasH = 2000;
+let historySnapshots = [];
+let animating = false, animFrame = null;
+let currentZoom = 1;
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+const G  = id => document.getElementById(id);
+const GV = id => +G(id).value;
+const GS = id => G(id).value;
+const GC = id => G(id).checked;
+const SS = (id, v) => { G(id).value = v; };
+
+function toggleSec(id) { G(id).classList.toggle('closed'); }
+
+function wire(id, fmt) {
+  const el = G(id), valEl = G(id + 'Val');
+  el.oninput = () => {
+    if (valEl) valEl.textContent = fmt ? fmt(+el.value) : el.value;
+    maybeRegen();
+  };
+}
+
+function pct(v) { return v + '%'; }
+function deg(v) { return v + '°'; }
+function px(v)  { return v + 'px'; }
+
+function notify(msg) {
+  const n = G('notif');
+  n.textContent = msg;
+  n.classList.add('show');
+  setTimeout(() => n.classList.remove('show'), 1800);
+}
+
+wire('nCuts'); wire('ptsMin'); wire('ptsMax'); wire('tension'); wire('scatter');
+wire('shapeMin', pct); wire('shapeMax', pct); wire('shapeRot', deg); wire('convexity');
+wire('shapeAspect', v => v === 100 ? '1:1' : v < 100 ? `1:${(100/v).toFixed(1)}` : `${(v/100).toFixed(1)}:1`);
+wire('imgScaleMin', pct); wire('imgScaleMax', pct);
+wire('imgOffset'); wire('imgRot', deg); wire('imgOpacity', pct);
+wire('imgSat', pct); wire('imgBright', pct); wire('imgContrast', pct);
+wire('imgHue', deg); wire('imgSepia', pct); wire('imgBlur', px); wire('imgOpacityVar');
+wire('gapSize'); wire('strokeSize'); wire('strokeAlpha', pct); wire('strokeVar');
+wire('feather'); wire('shadowSize'); wire('shadowAlpha', pct);
+wire('shadowX'); wire('shadowY');
+wire('innerGlow');
+wire('grain'); wire('vignette'); wire('halftone'); wire('bgOpacity', pct);
+wire('scanlines'); wire('chromatic'); wire('globalHue', deg);
+wire('textSize'); wire('textOpacity', pct); wire('textX', pct); wire('textY', pct);
+wire('textSpacing'); wire('textRot', deg); wire('textStroke');
+wire('layoutMargin', pct);
+wire('gradeIntensity', pct);
+
+['shapeType','blendMode','flipMode','sortOrder','placementMode','repeatMode','bgType',
+ 'bgColor','bgColor2','gapColor','strokeColor','shadowColor','glowColor',
+ 'gradeLook','duoA','duoB','textFont','textColor','textBlend','textAlign','textStrokeColor'].forEach(id => {
+  const el = G(id);
+  if (!el) return;
+  const fn = () => { if (id === 'bgType') updateBgUI(); maybeRegen(); };
+  el.oninput = el.onchange = fn;
+});
+
+['imgGrayscale','imgInvert','shapeJitter','textRepeat','showRulers'].forEach(id => {
+  const el = G(id);
+  if (!el) return;
+  el.onchange = () => {
+    if (id === 'showRulers') G('stage').classList.toggle('show-rulers', el.checked);
+    else maybeRegen();
+  };
+});
+
+G('textContent').oninput = maybeRegen;
+
+function updateBgUI() {
+  const v = GS('bgType');
+  G('bgColor2Row').style.display = v.startsWith('gradient') ? 'flex' : 'none';
+}
+updateBgUI();
+
+function maybeRegen() {
+  if (GC('autoRegen') && !G('buildBtn').disabled) generate();
+}
+
+// ── Pills & seed ──────────────────────────────────────────────────────────────
+document.querySelectorAll('.pill').forEach(p => {
+  p.onclick = () => {
+    document.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
+    p.classList.add('active');
+    canvasW = +p.dataset.w; canvasH = +p.dataset.h;
+    maybeRegen();
+  };
+});
+
+G('randSeed').onclick = () => {
+  G('seedInput').value = Math.floor(Math.random() * 9999999);
+  if (!G('buildBtn').disabled) generate();
+};
+
+// ── File drop ─────────────────────────────────────────────────────────────────
+const dropZone = G('dropZone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('over'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('over'); loadFiles([...e.dataTransfer.files]); });
+G('fileInput').addEventListener('change', () => loadFiles([...G('fileInput').files]));
+
+G('clearImgs').onclick = () => {
+  images = []; excluded.clear();
+  G('imgStrip').innerHTML = '';
+  updateUI();
+};
+
+function loadFiles(files) {
+  const imgFiles = files.filter(f => f.type.startsWith('image/'));
+  if (!imgFiles.length) return;
+  let loaded = 0;
+  const bar = G('progressBar'), fill = G('progressFill');
+  bar.classList.add('active');
+  imgFiles.forEach(f => {
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      images.push({ img, url, name: f.name });
+      addThumb(images.length - 1);
+      loaded++;
+      fill.style.width = (loaded / imgFiles.length * 100) + '%';
+      if (loaded === imgFiles.length) {
+        updateUI();
+        setTimeout(() => { bar.classList.remove('active'); fill.style.width = '0%'; }, 400);
+      }
+    };
+    img.src = url;
+  });
+}
+
+function addThumb(idx) {
+  const el = document.createElement('img');
+  el.className = 'img-thumb'; el.src = images[idx].url; el.title = images[idx].name;
+  el.onclick = () => {
+    excluded.has(idx) ? excluded.delete(idx) : excluded.add(idx);
+    el.classList.toggle('excluded', excluded.has(idx));
+    maybeRegen();
+  };
+  G('imgStrip').appendChild(el);
+}
+
+function updateUI() {
+  const n = images.length;
+  G('imgCount').innerHTML = `${n} image${n !== 1 ? 's' : ''} <span id="clearImgs" title="clear all">✕ clear</span>`;
+  G('clearImgs').onclick = () => {
+    images = []; excluded.clear();
+    G('imgStrip').innerHTML = '';
+    updateUI();
+  };
+  G('buildBtn').disabled = n === 0;
+  G('animBtn').disabled = n === 0;
+}
+
+// ── History ────────────────────────────────────────────────────────────────────
+function addHistory(canvas) {
+  if (historySnapshots.length >= 12) historySnapshots.shift();
+  const thumb = document.createElement('canvas');
+  thumb.width = 80; thumb.height = 80;
+  const tc = thumb.getContext('2d');
+  const asp = canvas.width / canvas.height;
+  const tw = asp > 1 ? 80 : 80 * asp;
+  const th = asp < 1 ? 80 : 80 / asp;
+  tc.drawImage(canvas, (80-tw)/2, (80-th)/2, tw, th);
+  const url = thumb.toDataURL();
+  historySnapshots.push({ url, seed: GV('seedInput') });
+
+  const row = G('historyRow');
+  const img = document.createElement('img');
+  img.className = 'history-thumb'; img.src = url;
+  const snap = historySnapshots[historySnapshots.length - 1];
+  img.onclick = () => {
+    SS('seedInput', snap.seed);
+    generate();
+  };
+  row.appendChild(img);
+  G('historySection').style.display = 'block';
+  row.scrollLeft = row.scrollWidth;
+}
+
+// ── GENERATE ──────────────────────────────────────────────────────────────────
+G('buildBtn').addEventListener('click', generate);
+
+function generate() {
+  const active = images.filter((_, i) => !excluded.has(i)).map(x => x.img);
+  if (!active.length) return;
+
+  const seed = GV('seedInput') || 42;
+  const rng  = makeRng(seed);
+
+  const nCuts       = GV('nCuts');
+  const ptsMin      = GV('ptsMin');
+  const ptsMax      = Math.max(ptsMin, GV('ptsMax'));
+  const tension     = GV('tension') / 100;
+  const scatter     = GV('scatter') / 100;
+  const convexity   = GV('convexity') / 100;
+  const shapeMinR   = GV('shapeMin') / 100;
+  const shapeMaxR   = Math.max(shapeMinR, GV('shapeMax') / 100);
+  const shapeRotDeg = GV('shapeRot');
+  const shapeType   = GS('shapeType');
+  const shapeAspect = GV('shapeAspect') / 100;
+  const shapeJitter = GC('shapeJitter');
+
+  const imgScaleMin  = GV('imgScaleMin') / 100;
+  const imgScaleMax  = Math.max(imgScaleMin, GV('imgScaleMax') / 100);
+  const imgOffset    = GV('imgOffset') / 100;
+  const imgRotDeg    = GV('imgRot');
+  const imgOpacity   = GV('imgOpacity') / 100;
+  const imgOpacityVar= GV('imgOpacityVar') / 100;
+  const blendMode    = GS('blendMode');
+  const flipMode     = GS('flipMode');
+  const imgSat       = GV('imgSat');
+  const imgBright    = GV('imgBright');
+  const imgContrast  = GV('imgContrast');
+  const imgHue       = GV('imgHue');
+  const imgSepia     = GV('imgSepia');
+  const imgBlur      = GV('imgBlur');
+  const imgGray      = GC('imgGrayscale');
+  const imgInvert    = GC('imgInvert');
+
+  const sortOrder    = GS('sortOrder');
+  const placement    = GS('placementMode');
+  const repeatMode   = GS('repeatMode');
+  const layoutMargin = GV('layoutMargin') / 100;
+
+  const gapSize      = GV('gapSize');
+  const gapColor     = GS('gapColor');
+  const strokeSize   = GV('strokeSize');
+  const strokeColor  = GS('strokeColor');
+  const strokeAlpha  = GV('strokeAlpha') / 100;
+  const strokeVar    = GV('strokeVar') / 100;
+  const feather      = GV('feather');
+  const shadowSize   = GV('shadowSize');
+  const shadowColor  = GS('shadowColor');
+  const shadowAlpha  = GV('shadowAlpha') / 100;
+  const shadowX      = GV('shadowX');
+  const shadowY      = GV('shadowY');
+  const innerGlow    = GV('innerGlow');
+  const glowColor    = GS('glowColor');
+
+  const bgType      = GS('bgType');
+  const bgColor     = GS('bgColor');
+  const bgColor2    = GS('bgColor2');
+  const bgOpacity   = GV('bgOpacity') / 100;
+  const grainAmt    = GV('grain') / 100;
+  const vignetteAmt = GV('vignette') / 100;
+  const halftoneSize= GV('halftone');
+  const scanlinesAmt= GV('scanlines') / 100;
+  const chromaticAmt= GV('chromatic');
+  const globalHue   = GV('globalHue');
+
+  const gradeLook   = GS('gradeLook');
+  const gradeInt    = GV('gradeIntensity') / 100;
+  const duoA        = GS('duoA');
+  const duoB        = GS('duoB');
+
+  const W = canvasW, H = canvasH;
+  const outCanvas = G('out');
+  outCanvas.width = W; outCanvas.height = H;
+  const ctx = outCanvas.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+
+  // ── Background ──────────────────────────────────────────────────────────────
+  if (bgType !== 'transparent') {
+    ctx.save();
+    ctx.globalAlpha = bgOpacity;
+    if (bgType === 'solid') {
+      ctx.fillStyle = bgColor; ctx.fillRect(0, 0, W, H);
+    } else if (bgType === 'gradient-lin') {
+      const gr = ctx.createLinearGradient(0, 0, W, H);
+      gr.addColorStop(0, bgColor); gr.addColorStop(1, bgColor2);
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+    } else if (bgType === 'gradient-rad') {
+      const gr = ctx.createRadialGradient(W/2,H/2,0, W/2,H/2, Math.sqrt(W*W+H*H)/2);
+      gr.addColorStop(0, bgColor); gr.addColorStop(1, bgColor2);
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+    } else if (bgType === 'gradient-ang') {
+      // Angular/conic-like via multiple stops
+      for (let a = 0; a < 360; a += 5) {
+        const t = a / 360;
+        ctx.save();
+        ctx.translate(W/2, H/2);
+        ctx.rotate(a * Math.PI / 180);
+        const col = lerpColor(bgColor, bgColor2, t);
+        ctx.fillStyle = col;
+        ctx.fillRect(0, -H, W, H*2);
+        ctx.restore();
+      }
+    } else if (bgType === 'noise') {
+      ctx.fillStyle = bgColor; ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+      applyGrain(ctx, W, H, 0.7, makeRng(seed + 99));
+      ctx.save();
+    } else if (bgType === 'paper') {
+      ctx.fillStyle = bgColor; ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+      applyPaperTexture(ctx, W, H, makeRng(seed + 88));
+      ctx.save();
+    } else if (bgType === 'grid-bg') {
+      ctx.fillStyle = bgColor; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = bgColor2; ctx.lineWidth = 1; ctx.globalAlpha = bgOpacity * 0.3;
+      const gs = Math.floor(W / 20);
+      for (let x = 0; x < W; x += gs) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+      for (let y = 0; y < H; y += gs) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+    } else if (bgType === 'dots-bg') {
+      ctx.fillStyle = bgColor; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = bgColor2; ctx.globalAlpha = bgOpacity * 0.4;
+      const ds = Math.floor(W / 25);
+      for (let x = ds/2; x < W; x += ds) {
+        for (let y = ds/2; y < H; y += ds) {
+          ctx.beginPath(); ctx.arc(x, y, ds * 0.15, 0, Math.PI*2); ctx.fill();
+        }
+      }
+    } else if (bgType === 'image' || bgType === 'image-sharp') {
+      const bgImg = active[Math.floor(rng() * active.length)];
+      if (bgType === 'image') {
+        ctx.filter = 'blur(24px)';
+        ctx.drawImage(bgImg, -30, -30, W+60, H+60);
+        ctx.filter = 'none';
+        ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(0,0,W,H);
+      } else {
+        ctx.drawImage(bgImg, 0, 0, W, H);
+      }
+    }
+    ctx.restore();
+  }
+
+  // ── Build shapes ────────────────────────────────────────────────────────────
+  const shapes = [];
+  let lastImgIdx = -1;
+  let cycleIdx = 0;
+  const marginX = W * layoutMargin, marginY = H * layoutMargin;
+
+  for (let i = 0; i < nCuts; i++) {
+    let imgIdx;
+    if (repeatMode === 'cycle') {
+      imgIdx = cycleIdx % active.length; cycleIdx++;
+    } else if (repeatMode === 'avoid' && active.length > 1) {
+      do { imgIdx = Math.floor(rng() * active.length); } while (imgIdx === lastImgIdx);
+    } else {
+      imgIdx = Math.floor(rng() * active.length);
+    }
+    lastImgIdx = imgIdx;
+    const src = active[imgIdx];
+
+    const nPts   = ptsMin + Math.floor(rng() * (ptsMax - ptsMin + 1));
+    const center = getCenter(rng, W, H, placement, i, nCuts, marginX, marginY);
+    const minDim = Math.min(W, H);
+    const sizeR  = shapeMinR + rng() * (shapeMaxR - shapeMinR);
+    let rx = minDim * sizeR * (0.5 + rng() * 1.0);
+    let ry = minDim * sizeR * (0.5 + rng() * 1.0);
+    if (shapeAspect !== 1) { rx *= shapeAspect < 1 ? shapeAspect : 1; ry *= shapeAspect > 1 ? 1/shapeAspect : 1; }
+
+    let type = shapeType;
+    if (type === 'mixed') type = ['bezier','angular','strip','radial','wave','triangle','splat'][Math.floor(rng() * 7)];
+
+    const path = buildShape(rng, type, center.x, center.y, rx, ry, nPts, tension, scatter, convexity, shapeRotDeg, W, H, shapeJitter);
+
+    const scale  = imgScaleMin + rng() * (imgScaleMax - imgScaleMin);
+    const sw = W * scale;
+    const sh = sw * (src.naturalHeight / src.naturalWidth);
+    const dx = (rng() - 0.5) * W * imgOffset;
+    const dy = (rng() - 0.5) * H * imgOffset;
+    const rot = imgRotDeg > 0 ? (rng() - 0.5) * 2 * (imgRotDeg * Math.PI / 180) : 0;
+
+    let flipX = 1, flipY = 1;
+    if (flipMode === 'h' || flipMode === 'both') flipX = rng() > 0.5 ? -1 : 1;
+    if (flipMode === 'v' || flipMode === 'both') flipY = rng() > 0.5 ? -1 : 1;
+
+    const opVar = imgOpacityVar > 0 ? imgOpacity * (1 - rng() * imgOpacityVar) : imgOpacity;
+    const sVar  = strokeVar > 0 ? strokeSize * (0.3 + rng() * 1.4) : strokeSize;
+
+    shapes.push({ src, path, sw, sh, dx, dy, rot, flipX, flipY, opacity: opVar, strokeW: sVar });
+  }
+
+  // ── Sort ────────────────────────────────────────────────────────────────────
+  if (sortOrder === 'area-desc')   shapes.sort((a,b) => pathArea(b.path) - pathArea(a.path));
+  else if (sortOrder === 'area-asc')  shapes.sort((a,b) => pathArea(a.path) - pathArea(b.path));
+  else if (sortOrder === 'center-last') shapes.sort((a,b) => pathDist(a.path,W,H) - pathDist(b.path,W,H));
+  else if (sortOrder === 'alt') { const e=[],o=[]; shapes.forEach((s,i)=>i%2===0?e.push(s):o.push(s)); shapes.length=0; shapes.push(...e,...o); }
+
+  // ── CSS filter ────────────────────────────────────────────────────────────
+  const filterParts = [
+    imgGray ? 'grayscale(1)' : '',
+    imgInvert ? 'invert(1)' : '',
+    imgSat !== 100 ? `saturate(${imgSat}%)` : '',
+    imgBright !== 100 ? `brightness(${imgBright}%)` : '',
+    imgContrast !== 100 ? `contrast(${imgContrast}%)` : '',
+    imgHue !== 0 ? `hue-rotate(${imgHue}deg)` : '',
+    imgSepia !== 0 ? `sepia(${imgSepia}%)` : '',
+    imgBlur !== 0 ? `blur(${imgBlur}px)` : '',
+  ].filter(Boolean);
+  const filterStr = filterParts.length ? filterParts.join(' ') : 'none';
+
+  // ── Draw ────────────────────────────────────────────────────────────────────
+  for (const s of shapes) {
+    if (gapSize > 0) {
+      ctx.save();
+      ctx.fillStyle = gapColor;
+      drawPathExpanded(ctx, s.path, gapSize);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (shadowSize > 0) {
+      ctx.save();
+      ctx.shadowBlur = shadowSize;
+      ctx.shadowColor = hexAlpha(shadowColor, shadowAlpha);
+      ctx.shadowOffsetX = shadowX * (shadowSize / 80);
+      ctx.shadowOffsetY = shadowY * (shadowSize / 80);
+      drawPathExpanded(ctx, s.path, 0);
+      ctx.fillStyle = 'rgba(0,0,0,0.001)';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.save();
+    clipPathDirect(ctx, s.path);
+    ctx.globalAlpha = s.opacity;
+    ctx.globalCompositeOperation = blendMode;
+    if (filterStr !== 'none') ctx.filter = filterStr;
+
+    const cx = W/2 + s.dx, cy = H/2 + s.dy;
+    ctx.translate(cx, cy);
+    ctx.rotate(s.rot);
+    ctx.scale(s.flipX, s.flipY);
+    ctx.drawImage(s.src, -s.sw/2, -s.sh/2, s.sw, s.sh);
+    ctx.filter = 'none';
+    ctx.restore();
+
+    if (feather > 0) {
+      ctx.save();
+      clipPathDirect(ctx, s.path);
+      ctx.strokeStyle = 'rgba(255,255,255,0)';
+      ctx.lineWidth = feather * 2;
+      ctx.shadowBlur = feather;
+      ctx.shadowColor = 'rgba(255,255,255,1)';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (innerGlow > 0) {
+      ctx.save();
+      clipPathDirect(ctx, s.path);
+      ctx.strokeStyle = glowColor;
+      ctx.lineWidth = innerGlow * 2;
+      ctx.shadowBlur = innerGlow;
+      ctx.shadowColor = glowColor;
+      ctx.globalAlpha = 0.6;
+      ctx.globalCompositeOperation = 'screen';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (s.strokeW > 0) {
+      ctx.save();
+      strokePathDirect(ctx, s.path);
+      ctx.strokeStyle = hexAlpha(strokeColor, strokeAlpha);
+      ctx.lineWidth = s.strokeW;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // ── Post-processing ──────────────────────────────────────────────────────────
+  if (halftoneSize > 0) applyHalftone(ctx, W, H, halftoneSize, makeRng(seed + 7));
+  if (grainAmt > 0)     applyGrain(ctx, W, H, grainAmt, makeRng(seed + 1));
+
+  if (scanlinesAmt > 0) {
+    const lh = Math.max(2, Math.floor(H / 400));
+    ctx.save();
+    ctx.globalAlpha = scanlinesAmt * 0.4;
+    ctx.fillStyle = '#000';
+    for (let y = 0; y < H; y += lh * 2) { ctx.fillRect(0, y, W, lh); }
+    ctx.restore();
+  }
+
+  if (chromaticAmt > 0) {
+    const id = ctx.getImageData(0, 0, W, H);
+    const shifted = ctx.getImageData(0, 0, W, H);
+    const s = chromaticAmt;
+    const sd = shifted.data, od = id.data;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4;
+        const rx = Math.max(0, Math.min(W-1, x + s)), ry = y;
+        const bx = Math.max(0, Math.min(W-1, x - s)), by = y;
+        const ri = (ry * W + rx) * 4, bi = (by * W + bx) * 4;
+        sd[i]   = od[ri];
+        sd[i+1] = od[i+1];
+        sd[i+2] = od[bi+2];
+        sd[i+3] = od[i+3];
+      }
+    }
+    ctx.putImageData(shifted, 0, 0);
+  }
+
+  if (vignetteAmt > 0) {
+    const vg = ctx.createRadialGradient(W/2,H/2,0, W/2,H/2, Math.sqrt(W*W+H*H)/2);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, `rgba(0,0,0,${vignetteAmt * 0.9})`);
+    ctx.fillStyle = vg; ctx.fillRect(0,0,W,H);
+  }
+
+  if (globalHue !== 0) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'hue';
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = `hsl(${globalHue},80%,50%)`;
+    ctx.fillRect(0,0,W,H);
+    ctx.restore();
+  }
+
+  // ── Color grade ──────────────────────────────────────────────────────────────
+  if (gradeLook !== 'none') applyColorGrade(ctx, W, H, gradeLook, gradeInt, duoA, duoB, seed);
+
+  // ── Text overlay ─────────────────────────────────────────────────────────────
+  const textContent = G('textContent').value.trim();
+  if (textContent) {
+    const tf = GS('textFont'), ts = GV('textSize');
+    const tc = GS('textColor'), to = GV('textOpacity')/100;
+    const tb = GS('textBlend'), tsp = GV('textSpacing');
+    const tx = GV('textX')/100 * W, ty = GV('textY')/100 * H;
+    const tr = GV('textRot') * Math.PI / 180;
+    const tSt = GV('textStroke'), tStC = GS('textStrokeColor');
+    const tAlign = GS('textAlign');
+    const tRepeat = GC('textRepeat');
+
+    ctx.save();
+    ctx.globalAlpha = to;
+    ctx.globalCompositeOperation = tb;
+    ctx.font = `${ts * (W/1000)}px ${tf}`;
+    ctx.textAlign = tAlign;
+    ctx.fillStyle = tc;
+    ctx.letterSpacing = tsp + 'px';
+
+    if (tRepeat) {
+      const rngT = makeRng(seed + 77);
+      for (let ri = 0; ri < 12; ri++) {
+        const rx2 = rngT() * W, ry2 = rngT() * H;
+        const rr = (rngT() - 0.5) * Math.PI;
+        ctx.save();
+        ctx.translate(rx2, ry2);
+        ctx.rotate(rr);
+        ctx.globalAlpha = to * (0.3 + rngT() * 0.7);
+        if (tSt > 0) { ctx.strokeStyle = tStC; ctx.lineWidth = tSt; ctx.strokeText(textContent, 0, 0); }
+        ctx.fillText(textContent, 0, 0);
+        ctx.restore();
+      }
+    } else {
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.rotate(tr);
+      if (tSt > 0) { ctx.strokeStyle = tStC; ctx.lineWidth = tSt; ctx.strokeText(textContent, 0, 0); }
+      ctx.fillText(textContent, 0, 0);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // ── Show ─────────────────────────────────────────────────────────────────────
+  outCanvas.style.display = 'block';
+  G('stageEmpty').style.display = 'none';
+  const stage = G('stage');
+  const sc = Math.min(1, (stage.clientWidth-60)/W, (stage.clientHeight-60)/H);
+  outCanvas.style.width  = (W*sc)+'px';
+  outCanvas.style.height = (H*sc)+'px';
+  currentZoom = Math.round(sc * 100);
+  G('zoomInfo').style.display = 'block';
+  G('zoomInfo').textContent = currentZoom + '%';
+  G('saveBtn').disabled = false;
+  addHistory(outCanvas);
+}
+
+// ── Shape builders ────────────────────────────────────────────────────────────
+function buildShape(rng, type, cx, cy, rx, ry, nPts, tension, scatter, convexity, rotDeg, W, H, jitter) {
+  if (type === 'angular')  return angularShape(rng, cx, cy, rx, ry, nPts, scatter, rotDeg);
+  if (type === 'strip')    return stripShape(rng, W, H, rx, rotDeg);
+  if (type === 'radial')   return radialShape(rng, cx, cy, rx, ry, nPts, rotDeg);
+  if (type === 'wave')     return waveShape(rng, W, H, rx, ry, rotDeg);
+  if (type === 'triangle') return triangleShape(rng, cx, cy, rx, ry, rotDeg, scatter);
+  if (type === 'hex')      return hexShape(rng, cx, cy, rx, ry, rotDeg);
+  if (type === 'tear')     return tearShape(rng, cx, cy, rx, ry, rotDeg);
+  if (type === 'splat')    return splatShape(rng, cx, cy, rx, ry, nPts, rotDeg);
+  return bezierShape(rng, cx, cy, rx, ry, nPts, tension, scatter, convexity, rotDeg, jitter);
+}
+
+function bezierShape(rng, cx, cy, rx, ry, nPts, tension, scatter, convexity, rotDeg, jitter) {
+  let pts = ellipsePts(rng, cx, cy, rx, ry, nPts, scatter, rotDeg, convexity);
+  if (jitter) pts = pts.map(p => ({ x: p.x + (rng()-0.5)*rx*0.15, y: p.y + (rng()-0.5)*ry*0.15 }));
+  return { start: pts[0], segs: catmullToBez(pts, tension) };
+}
+
+function angularShape(rng, cx, cy, rx, ry, nPts, scatter, rotDeg) {
+  const pts = ellipsePts(rng, cx, cy, rx, ry, nPts, scatter, rotDeg, 0.5);
+  const segs = pts.map((p,i) => { const n=pts[(i+1)%pts.length]; return {x1:p.x,y1:p.y,x2:n.x,y2:n.y,x:n.x,y:n.y}; });
+  return { start: pts[0], segs };
+}
+
+function triangleShape(rng, cx, cy, rx, ry, rotDeg, scatter) {
+  const base = rotDeg * Math.PI / 180 * (rng()-0.5)*2 + rng()*Math.PI*2;
+  const pts = [0,1,2].map(i => {
+    const a = base + (i/3)*Math.PI*2;
+    return {
+      x: cx + Math.cos(a)*rx*(0.8+rng()*0.4) + (rng()-0.5)*rx*scatter*0.5,
+      y: cy + Math.sin(a)*ry*(0.8+rng()*0.4) + (rng()-0.5)*ry*scatter*0.5
+    };
+  });
+  const segs = pts.map((p,i) => { const n=pts[(i+1)%3]; return {x1:p.x,y1:p.y,x2:n.x,y2:n.y,x:n.x,y:n.y}; });
+  return { start: pts[0], segs };
+}
+
+function hexShape(rng, cx, cy, rx, ry, rotDeg) {
+  const base = rotDeg * Math.PI / 180 * (rng()-0.5)*2 + rng()*Math.PI;
+  const pts = [0,1,2,3,4,5].map(i => ({
+    x: cx + Math.cos(base + i*Math.PI/3) * rx,
+    y: cy + Math.sin(base + i*Math.PI/3) * ry
+  }));
+  const segs = pts.map((p,i) => { const n=pts[(i+1)%6]; return {x1:p.x,y1:p.y,x2:n.x,y2:n.y,x:n.x,y:n.y}; });
+  return { start: pts[0], segs };
+}
+
+function tearShape(rng, cx, cy, rx, ry, rotDeg) {
+  const angle = rotDeg * Math.PI / 180 * (rng()-0.5)*2 + rng()*Math.PI*2;
+  const tip = { x: cx + Math.cos(angle)*ry*1.1, y: cy + Math.sin(angle)*ry*1.1 };
+  const base = { x: cx - Math.cos(angle)*ry*0.5, y: cy - Math.sin(angle)*ry*0.5 };
+  const perp = { x: -Math.sin(angle), y: Math.cos(angle) };
+  const l = { x: base.x - perp.x*rx*0.7, y: base.y - perp.y*rx*0.7 };
+  const r = { x: base.x + perp.x*rx*0.7, y: base.y + perp.y*rx*0.7 };
+  const pts = [tip, l, base, r];
+  const segs = [
+    { x1: l.x+(tip.x-l.x)*0.2, y1: l.y+(tip.y-l.y)*0.2, x2: tip.x-(l.x-tip.x)*0.1, y2: tip.y-(l.y-tip.y)*0.1, x: tip.x, y: tip.y },
+    { x1: tip.x-(r.x-tip.x)*0.1, y1: tip.y-(r.y-tip.y)*0.1, x2: r.x+(tip.x-r.x)*0.2, y2: r.y+(tip.y-r.y)*0.2, x: r.x, y: r.y },
+    { x1: r.x, y1: r.y, x2: l.x, y2: l.y, x: l.x, y: l.y }
+  ];
+  return { start: tip, segs };
+}
+
+function splatShape(rng, cx, cy, rx, ry, nPts, rotDeg) {
+  const base = rotDeg * Math.PI / 180 * (rng()-0.5)*2;
+  const pts = [];
+  for (let i = 0; i < nPts; i++) {
+    const a = base + (i / nPts) * Math.PI * 2;
+    const spike = 0.6 + rng() * 0.9;
+    pts.push({ x: cx + Math.cos(a)*rx*spike, y: cy + Math.sin(a)*ry*spike });
+    const amid = base + ((i + 0.5) / nPts) * Math.PI * 2;
+    const dip = 0.3 + rng() * 0.35;
+    pts.push({ x: cx + Math.cos(amid)*rx*dip, y: cy + Math.sin(amid)*ry*dip });
+  }
+  return { start: pts[0], segs: catmullToBez(pts, 0.5) };
+}
+
+function stripShape(rng, W, H, rx, rotDeg) {
+  const angle = (rotDeg*Math.PI/180)*(rng()-0.5)*2 + rng()*Math.PI;
+  const mid = { x: W*(0.1+rng()*0.8), y: H*(0.1+rng()*0.8) };
+  const hw = rx*(0.1+rng()*0.3), hl = Math.max(W,H)*0.85;
+  const cos=Math.cos(angle),sin=Math.sin(angle);
+  const px=-sin*hw,py=cos*hw, ax=cos*hl,ay=sin*hl;
+  const pts=[
+    {x:mid.x-ax+px,y:mid.y-ay+py},{x:mid.x+ax+px,y:mid.y+ay+py},
+    {x:mid.x+ax-px,y:mid.y+ay-py},{x:mid.x-ax-px,y:mid.y-ay-py}
+  ];
+  const segs=pts.map((p,i)=>{const n=pts[(i+1)%pts.length];return{x1:p.x,y1:p.y,x2:n.x,y2:n.y,x:n.x,y:n.y};});
+  return { start:pts[0], segs };
+}
+
+function radialShape(rng, cx, cy, rx, ry, nPts, rotDeg) {
+  const pts=[], off=(rotDeg*Math.PI/180)*(rng()-0.5)*2 + rng()*Math.PI*2;
+  for(let i=0;i<nPts*2;i++){
+    const a=(i/(nPts*2))*Math.PI*2+off;
+    const r=i%2===0?1:0.3+rng()*0.4;
+    pts.push({x:cx+Math.cos(a)*rx*r,y:cy+Math.sin(a)*ry*r});
+  }
+  const segs=pts.map((p,i)=>{const n=pts[(i+1)%pts.length];return{x1:p.x,y1:p.y,x2:n.x,y2:n.y,x:n.x,y:n.y};});
+  return { start:pts[0], segs };
+}
+
+function waveShape(rng, W, H, rx, ry, rotDeg) {
+  const angle=(rotDeg*Math.PI/180)*(rng()-0.5)*2+rng()*Math.PI;
+  const cos=Math.cos(angle),sin=Math.sin(angle);
+  const midX=W*(0.1+rng()*0.8), midY=H*(0.1+rng()*0.8);
+  const hw=ry*(0.3+rng()*0.5), hl=Math.max(W,H)*0.9;
+  const waveAmp=hw*(0.3+rng()*0.6), waveFreq=2+Math.floor(rng()*4);
+  const steps=24;
+  const top=[], bot=[];
+  for(let i=0;i<=steps;i++){
+    const t=i/steps;
+    const along=t*2-1;
+    const wave=Math.sin(along*Math.PI*waveFreq)*waveAmp;
+    const ax=along*hl, ay=0;
+    const bx=ax*cos-ay*sin+midX, by=ax*sin+ay*cos+midY;
+    const nx=-sin,ny=cos;
+    top.push({x:bx+nx*(hw+wave),y:by+ny*(hw+wave)});
+    bot.unshift({x:bx-nx*(hw-wave),y:by-ny*(hw-wave)});
+  }
+  const pts=[...top,...bot];
+  const segs=pts.map((p,i)=>{const n=pts[(i+1)%pts.length];return{x1:p.x,y1:p.y,x2:n.x,y2:n.y,x:n.x,y:n.y};});
+  return { start:pts[0], segs };
+}
+
+function ellipsePts(rng, cx, cy, rx, ry, nPts, scatter, rotDeg, convexity) {
+  const pts=[], base=(rotDeg*Math.PI/180)*(rng()-0.5)*2;
+  for(let i=0;i<nPts;i++){
+    const a=(i/nPts)*Math.PI*2+base+(rng()-0.5)*(Math.PI/nPts)*0.8;
+    const cr=0.5+convexity*0.5;
+    const jx=(rng()-0.5)*rx*scatter*1.8;
+    const jy=(rng()-0.5)*ry*scatter*1.8;
+    pts.push({x:cx+Math.cos(a)*rx*cr+jx, y:cy+Math.sin(a)*ry*cr+jy});
+  }
+  return pts;
+}
+
+function catmullToBez(pts, tension) {
+  const n=pts.length;
+  return pts.map((p1,i)=>{
+    const p0=pts[(i-1+n)%n], p2=pts[(i+1)%n], p3=pts[(i+2)%n];
+    const t=tension*3;
+    return {
+      x1:p1.x+(p2.x-p0.x)/6*t, y1:p1.y+(p2.y-p0.y)/6*t,
+      x2:p2.x-(p3.x-p1.x)/6*t, y2:p2.y-(p3.y-p1.y)/6*t,
+      x:p2.x, y:p2.y
+    };
+  });
+}
+
+// ── Placement ─────────────────────────────────────────────────────────────────
+function getCenter(rng, W, H, mode, i, total, mx, my) {
+  const ew = W - mx*2, eh = H - my*2;
+  const ox = mx, oy = my;
+  if (mode === 'center') {
+    const a=rng()*Math.PI*2, r=rng()*0.28;
+    return {x:W*(0.5+Math.cos(a)*r), y:H*(0.5+Math.sin(a)*r)};
+  }
+  if (mode === 'edges') {
+    const e=Math.floor(rng()*4);
+    if(e===0) return {x:W*rng(),y:H*0.12*rng()};
+    if(e===1) return {x:W*rng(),y:H*(0.88+0.12*rng())};
+    if(e===2) return {x:W*0.12*rng(),y:H*rng()};
+    return {x:W*(0.88+0.12*rng()),y:H*rng()};
+  }
+  if (mode === 'grid') {
+    const cols=3,rows=3,c=Math.floor(rng()*cols),r=Math.floor(rng()*rows);
+    return {x:ox+ew*((c+0.15+rng()*0.7)/cols), y:oy+eh*((r+0.15+rng()*0.7)/rows)};
+  }
+  if (mode === 'thirds') {
+    const tx=[1/3,2/3][Math.floor(rng()*2)], ty=[1/3,2/3][Math.floor(rng()*2)];
+    return {x:W*(tx+(rng()-0.5)*0.15), y:H*(ty+(rng()-0.5)*0.15)};
+  }
+  if (mode === 'spiral') {
+    const t=i/total, r=0.05+t*0.45, a=t*Math.PI*6;
+    return {x:W*(0.5+Math.cos(a)*r), y:H*(0.5+Math.sin(a)*r)};
+  }
+  if (mode === 'radial-ring') {
+    const t=i/total, a=t*Math.PI*2, r=0.3+rng()*0.15;
+    return {x:W*(0.5+Math.cos(a)*r), y:H*(0.5+Math.sin(a)*r)};
+  }
+  if (mode === 'diagonal') {
+    const t = i / total;
+    return {x: W*(0.05 + t*0.9 + (rng()-0.5)*0.12), y: H*(0.05 + t*0.9 + (rng()-0.5)*0.12)};
+  }
+  if (mode === 'cluster') {
+    // 3 cluster zones
+    const zone = Math.floor(rng()*3);
+    const centers = [{x:0.25,y:0.3},{x:0.75,y:0.4},{x:0.5,y:0.75}];
+    const c = centers[zone];
+    return {x: W*(c.x + (rng()-0.5)*0.25), y: H*(c.y + (rng()-0.5)*0.25)};
+  }
+  return {x:ox+ew*(0.05+rng()*0.9), y:oy+eh*(0.05+rng()*0.9)};
+}
+
+// ── Canvas path utils ─────────────────────────────────────────────────────────
+function clipPathDirect(ctx, path) {
+  ctx.beginPath();
+  ctx.moveTo(path.start.x, path.start.y);
+  for(const s of path.segs) ctx.bezierCurveTo(s.x1,s.y1,s.x2,s.y2,s.x,s.y);
+  ctx.closePath(); ctx.clip();
+}
+
+function strokePathDirect(ctx, path) {
+  ctx.beginPath();
+  ctx.moveTo(path.start.x, path.start.y);
+  for(const s of path.segs) ctx.bezierCurveTo(s.x1,s.y1,s.x2,s.y2,s.x,s.y);
+  ctx.closePath();
+}
+
+function drawPathExpanded(ctx, path, expand) {
+  if (expand === 0) { strokePathDirect(ctx, path); return; }
+  const pts=[path.start,...path.segs.map(s=>({x:s.x,y:s.y}))];
+  const cx=pts.reduce((a,p)=>a+p.x,0)/pts.length;
+  const cy=pts.reduce((a,p)=>a+p.y,0)/pts.length;
+  const exp=pts.map(p=>{
+    const dx=p.x-cx,dy=p.y-cy,len=Math.sqrt(dx*dx+dy*dy)||1;
+    return {x:p.x+dx/len*expand, y:p.y+dy/len*expand};
+  });
+  ctx.beginPath(); ctx.moveTo(exp[0].x,exp[0].y);
+  for(let i=1;i<exp.length;i++) ctx.lineTo(exp[i].x,exp[i].y);
+  ctx.closePath();
+}
+
+function pathArea(path) {
+  const pts=[path.start,...path.segs.map(s=>({x:s.x,y:s.y}))];
+  let a=0;
+  for(let i=0;i<pts.length;i++){const j=(i+1)%pts.length;a+=pts[i].x*pts[j].y-pts[j].x*pts[i].y;}
+  return Math.abs(a/2);
+}
+
+function pathDist(path,W,H) {
+  const pts=[path.start,...path.segs.map(s=>({x:s.x,y:s.y}))];
+  const cx=pts.reduce((a,p)=>a+p.x,0)/pts.length;
+  const cy=pts.reduce((a,p)=>a+p.y,0)/pts.length;
+  return Math.sqrt((cx-W/2)**2+(cy-H/2)**2);
+}
+
+// ── Color utils ───────────────────────────────────────────────────────────────
+function hexAlpha(hex, alpha) {
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function lerpColor(a, b, t) {
+  const ar=parseInt(a.slice(1,3),16),ag=parseInt(a.slice(3,5),16),ab=parseInt(a.slice(5,7),16);
+  const br=parseInt(b.slice(1,3),16),bg=parseInt(b.slice(3,5),16),bb=parseInt(b.slice(5,7),16);
+  const r=Math.round(ar+(br-ar)*t), g=Math.round(ag+(bg-ag)*t), bl=Math.round(ab+(bb-ab)*t);
+  return `rgb(${r},${g},${bl})`;
+}
+
+// ── Post-processing ───────────────────────────────────────────────────────────
+function applyGrain(ctx, W, H, amount, rng) {
+  const id=ctx.getImageData(0,0,W,H), d=id.data, s=amount*85;
+  for(let i=0;i<d.length;i+=4){
+    const n=(rng()-0.5)*s;
+    d[i]=Math.min(255,Math.max(0,d[i]+n));
+    d[i+1]=Math.min(255,Math.max(0,d[i+1]+n));
+    d[i+2]=Math.min(255,Math.max(0,d[i+2]+n));
+  }
+  ctx.putImageData(id,0,0);
+}
+
+function applyPaperTexture(ctx, W, H, rng) {
+  const id = ctx.getImageData(0, 0, W, H), d = id.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (rng()-0.5)*30 + Math.sin(i/W*0.1)*8;
+    d[i]   = Math.min(255, Math.max(0, d[i]+n));
+    d[i+1] = Math.min(255, Math.max(0, d[i+1]+n*0.9));
+    d[i+2] = Math.min(255, Math.max(0, d[i+2]+n*0.7));
+  }
+  ctx.putImageData(id, 0, 0);
+}
+
+function applyHalftone(ctx, W, H, size, rng) {
+  const id=ctx.getImageData(0,0,W,H), d=id.data;
+  ctx.save();
+  ctx.globalCompositeOperation='source-over';
+  for(let y=size/2;y<H;y+=size){
+    for(let x=size/2;x<W;x+=size){
+      const px=Math.min(W-1,Math.round(x)), py=Math.min(H-1,Math.round(y));
+      const idx=(py*W+px)*4;
+      const lum=0.299*d[idx]+0.587*d[idx+1]+0.114*d[idx+2];
+      const r=((255-lum)/255)*(size*0.5)*0.9;
+      if(r>0.5){
+        ctx.beginPath();
+        ctx.arc(x,y,r,0,Math.PI*2);
+        ctx.fillStyle=`rgba(0,0,0,0.15)`;
+        ctx.fill();
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function applyColorGrade(ctx, W, H, look, intensity, duoA, duoB, seed) {
+  const id = ctx.getImageData(0, 0, W, H), d = id.data;
+  for (let i = 0; i < d.length; i += 4) {
+    let r=d[i], g=d[i+1], b=d[i+2];
+    const lum = (r*0.299 + g*0.587 + b*0.114) / 255;
+
+    if (look === 'warm') {
+      r = Math.min(255, r + 20*intensity); b = Math.max(0, b - 15*intensity);
+    } else if (look === 'cold') {
+      b = Math.min(255, b + 20*intensity); r = Math.max(0, r - 10*intensity);
+    } else if (look === 'fade') {
+      r = r*(1-intensity*0.4) + 200*intensity*0.4;
+      g = g*(1-intensity*0.4) + 190*intensity*0.4;
+      b = b*(1-intensity*0.4) + 175*intensity*0.4;
+    } else if (look === 'noir') {
+      const n = r*0.299+g*0.587+b*0.114;
+      const c = n < 128 ? n*(1-intensity*0.5) : Math.min(255, n*(1+intensity*0.5));
+      r=g=b=c;
+    } else if (look === 'cross') {
+      r = Math.min(255, r*1.2*intensity + r*(1-intensity));
+      g = Math.max(0, g - 20*intensity);
+      b = Math.min(255, b + (255-b)*0.3*intensity);
+    } else if (look === 'duotone') {
+      const ar=parseInt(duoA.slice(1,3),16), ag=parseInt(duoA.slice(3,5),16), ab=parseInt(duoA.slice(5,7),16);
+      const br=parseInt(duoB.slice(1,3),16), bg=parseInt(duoB.slice(3,5),16), bb=parseInt(duoB.slice(5,7),16);
+      const t = lum;
+      r = ar + (br-ar)*t; g = ag + (bg-ag)*t; b = ab + (bb-ab)*t;
+      r = d[i]*(1-intensity) + r*intensity;
+      g = d[i+1]*(1-intensity) + g*intensity;
+      b = d[i+2]*(1-intensity) + b*intensity;
+    } else if (look === 'cyanotype') {
+      const n = r*0.299+g*0.587+b*0.114;
+      const t = n / 255;
+      r = d[i]*(1-intensity) + (10 + t*15)*intensity;
+      g = d[i+1]*(1-intensity) + (40 + t*80)*intensity;
+      b = d[i+2]*(1-intensity) + (80 + t*170)*intensity;
+    } else if (look === 'riso') {
+      // Quantize to 4 tones per channel
+      r = Math.round(d[i]/64)*64;
+      g = Math.round(d[i+1]/64)*64;
+      b = Math.round(d[i+2]/64)*64;
+      r = d[i]*(1-intensity) + r*intensity;
+      g = d[i+1]*(1-intensity) + g*intensity;
+      b = d[i+2]*(1-intensity) + b*intensity;
+    }
+    d[i]=Math.min(255,Math.max(0,r));
+    d[i+1]=Math.min(255,Math.max(0,g));
+    d[i+2]=Math.min(255,Math.max(0,b));
+  }
+  ctx.putImageData(id, 0, 0);
+}
+
+// ── Presets ───────────────────────────────────────────────────────────────────
+const PRESETS = {
+  organic: { shapeType:'bezier', nCuts:18, tension:70, scatter:60, shapeMin:20, shapeMax:90, convexity:55, grain:25, vignette:30, bgType:'solid', bgColor:'#f5f0e8' },
+  geometric: { shapeType:'angular', nCuts:20, tension:0, scatter:20, shapeMin:15, shapeMax:70, convexity:80, bgType:'solid', bgColor:'#ece8e0' },
+  dense: { shapeType:'mixed', nCuts:60, tension:55, scatter:50, shapeMin:10, shapeMax:55, imgOpacity:85, blendMode:'multiply', grain:15 },
+  minimal: { shapeType:'bezier', nCuts:5, tension:50, scatter:30, shapeMin:40, shapeMax:100, bgType:'solid', bgColor:'#f8f6f2', vignette:10 },
+  print: { shapeType:'angular', nCuts:24, tension:20, scatter:40, grain:45, halftone:8, bgType:'solid', bgColor:'#f2eadc', bgOpacity:100 },
+  punk: { shapeType:'mixed', nCuts:35, tension:80, scatter:80, strokeSize:8, strokeColor:'#000000', bgType:'solid', bgColor:'#f0e800', grain:20 },
+  surreal: { shapeType:'splat', nCuts:16, tension:60, scatter:55, blendMode:'multiply', bgType:'gradient-rad', bgColor:'#1a0030', bgColor2:'#600040', imgOpacity:90 },
+  photo: { shapeType:'bezier', nCuts:12, tension:45, scatter:30, imgScaleMax:180, feather:15, shadowSize:30, bgType:'solid', bgColor:'#e8e4dc' },
+};
+
+function applyPreset(name) {
+  const p = PRESETS[name];
+  if (!p) return;
+  Object.entries(p).forEach(([id, val]) => {
+    const el = G(id);
+    if (!el) return;
+    el.value = val;
+    // update val displays
+    const vEl = G(id + 'Val');
+    if (vEl) {
+      if (id.includes('Opacity') || id.includes('Min') || id.includes('Max') && !id.includes('Color')) vEl.textContent = val + '%';
+      else if (id.includes('Rot') || id.includes('Hue')) vEl.textContent = val + '°';
+      else vEl.textContent = val;
+    }
+  });
+  updateBgUI();
+  notify('Preset: ' + name);
+  if (!G('buildBtn').disabled) generate();
+}
+
+function savePreset() {
+  const snap = {};
+  ['shapeType','nCuts','tension','scatter','shapeMin','shapeMax','convexity',
+   'nCuts','ptsMin','ptsMax','shapeRot','blendMode','imgOpacity','grain','vignette',
+   'halftone','bgType','bgColor','bgColor2','strokeSize','strokeColor','feather','shadowSize'
+  ].forEach(id => { const el = G(id); if (el) snap[id] = el.value; });
+  const json = JSON.stringify(snap, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `corte_preset_${GV('seedInput')}.json`;
+  a.click();
+  notify('Preset saved');
+}
+
+function loadPreset() {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = '.json';
+  inp.onchange = () => {
+    const f = inp.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = e => {
+      try {
+        const snap = JSON.parse(e.target.result);
+        Object.entries(snap).forEach(([id, val]) => {
+          const el = G(id); if (el) el.value = val;
+        });
+        updateBgUI();
+        notify('Preset loaded');
+        if (!G('buildBtn').disabled) generate();
+      } catch(e) { notify('Invalid preset'); }
+    };
+    r.readAsText(f);
+  };
+  inp.click();
+}
+
+// ── Save ─────────────────────────────────────────────────────────────────────
+G('saveBtn').addEventListener('click', () => {
+  const a=document.createElement('a');
+  a.download=`corte_${GV('seedInput')}.png`;
+  a.href=G('out').toDataURL('image/png');
+  a.click();
+});
+
+G('saveWebP').addEventListener('click', () => {
+  const a=document.createElement('a');
+  a.download=`corte_${GV('seedInput')}.webp`;
+  a.href=G('out').toDataURL('image/webp', 0.9);
+  a.click();
+});
+
+G('saveJPG').addEventListener('click', () => {
+  const a=document.createElement('a');
+  a.download=`corte_${GV('seedInput')}.jpg`;
+  a.href=G('out').toDataURL('image/jpeg', 0.92);
+  a.click();
+});
+
+G('copyClipboard').addEventListener('click', async () => {
+  try {
+    const canvas = G('out');
+    canvas.toBlob(async blob => {
+      const item = new ClipboardItem({ 'image/png': blob });
+      await navigator.clipboard.write([item]);
+      notify('Copied to clipboard');
+    });
+  } catch(e) { notify('Copy failed'); }
+});
+
+// ── Animate ──────────────────────────────────────────────────────────────────
+G('animBtn').addEventListener('click', () => {
+  if (animating) {
+    animating = false;
+    if (animFrame) cancelAnimationFrame(animFrame);
+    G('animBtn').textContent = '▶ ANIMATE';
+    return;
+  }
+  animating = true;
+  G('animBtn').textContent = '■ STOP';
+  let s = GV('seedInput');
+  const step = () => {
+    if (!animating) return;
+    s = (s + 1) % 9999999;
+    G('seedInput').value = s;
+    generate();
+    animFrame = setTimeout(() => requestAnimationFrame(step), 120);
+  };
+  step();
+});
+
+// ── Keyboard ─────────────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+  if ((e.code==='Space'||e.code==='Enter') && !G('buildBtn').disabled) {
+    e.preventDefault();
+    G('seedInput').value = Math.floor(Math.random()*9999999);
+    generate();
+  }
+  if (e.code === 'ArrowRight' && !G('buildBtn').disabled) {
+    e.preventDefault();
+    G('seedInput').value = (GV('seedInput') + 1) % 9999999;
+    generate();
+  }
+  if (e.code === 'ArrowLeft' && !G('buildBtn').disabled) {
+    e.preventDefault();
+    G('seedInput').value = Math.max(0, GV('seedInput') - 1);
+    generate();
+  }
+  if ((e.metaKey || e.ctrlKey) && e.code === 'KeyS' && !G('saveBtn').disabled) {
+    e.preventDefault();
+    G('saveBtn').click();
+  }
+});
+</script>
+</body>
+</html>

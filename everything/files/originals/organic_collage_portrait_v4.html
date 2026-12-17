@@ -1,0 +1,3106 @@
+<head>
+<meta charset="utf-8">
+<title>ORGANIC COLLAGE · PORTRAIT STUDIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-deep: #08080c;
+  --bg-side: rgba(12, 12, 18, 0.95);
+  --accent: #d4a010; /* Gold */
+  --accent-glow: rgba(212, 160, 16, 0.3);
+  --secondary: #c05040;
+  --muted: #2a2a35;
+  --text: #e0d0c0;
+  --text-dim: #888899;
+  --glass: rgba(255, 255, 255, 0.03);
+  --glass-bright: rgba(255, 255, 255, 0.08);
+  --border: rgba(212, 160, 16, 0.15);
+  --font-main: 'Outfit', sans-serif;
+  --font-mono: 'VT323', monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { 
+  background: var(--bg-deep); 
+  color: var(--text);
+  font-family: var(--font-main);
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+}
+
+#sidebar {
+  width: 360px;
+  background: var(--bg-side);
+  backdrop-filter: blur(20px);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 0 40px rgba(0,0,0,0.8);
+  z-index: 10;
+  padding: 24px;
+  overflow-y: auto;
+}
+
+header { 
+  margin-bottom: 30px; 
+  border-left: 3px solid var(--accent);
+  padding-left: 15px;
+}
+h1 { 
+  font-size: 1.1rem; 
+  font-family: var(--font-mono); 
+  letter-spacing: 4px; 
+  color: var(--accent); 
+  text-transform: uppercase; 
+  text-shadow: 0 0 10px var(--accent-glow);
+}
+.tagline { font-size: 0.6rem; color: var(--text-dim); margin-top: 4px; letter-spacing: 2px; text-transform: uppercase; }
+
+#workspace {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, #151520 0%, #000 100%);
+  position: relative;
+}
+
+#canvas-wrap {
+  width: min(90vw, 1400px);
+  height: min(85vh, 1120px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 120px rgba(0,0,0,1);
+  background: #000;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+
+canvas { 
+  display: block; 
+  max-width: 100%; 
+  max-height: 100%; 
+}
+
+.control-group { margin-bottom: 24px; padding: 16px; background: var(--glass); border-radius: 8px; border: 1px solid var(--border); }
+.group-title { 
+  font-family: var(--font-mono); 
+  font-size: 0.75rem; 
+  color: var(--accent); 
+  margin-bottom: 16px; 
+  text-transform: uppercase; 
+  letter-spacing: 2px; 
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.group-title::after { content:''; flex:1; height:1px; background: linear-gradient(to right, var(--border), transparent); }
+
+button { 
+  background: var(--glass-bright); 
+  color: var(--text); 
+  border: 1px solid var(--border); 
+  padding: 10px 14px; 
+  cursor: pointer; 
+  font-family: var(--font-mono); 
+  font-size: 0.85rem; 
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  width: 100%;
+  margin-bottom: 8px;
+  border-radius: 4px;
+}
+button:hover { background: var(--accent); color: #000; box-shadow: 0 0 20px var(--accent-glow); transform: translateY(-1px); }
+button:active { transform: translateY(0); }
+button.primary { background: var(--accent); color: #000; font-weight: 600; }
+button:disabled { opacity: 0.2; cursor: not-allowed; filter: grayscale(1); }
+
+.btn-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.btn-row button { flex: 1; }
+
+label { font-size: 0.7rem; display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+.lbl-top { display: flex; justify-content: space-between; align-items: center; }
+.sv { color: var(--accent); font-family: var(--font-mono); font-size: 0.9rem; }
+
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 2px; background: var(--muted); outline: none; margin: 10px 0; border-radius: 2px; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); cursor: pointer; box-shadow: 0 0 10px var(--accent-glow); border: 2px solid var(--bg-side); }
+
+select { background: #000; color: var(--text); border: 1px solid var(--border); font-family: var(--font-mono); font-size: 0.85rem; padding: 8px; width: 100%; outline: none; cursor: pointer; border-radius: 4px; }
+
+#pal-swatches { display: flex; gap: 4px; margin-top: 10px; flex-wrap: wrap; }
+.sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.1); }
+
+/* Palette Editor Grid */
+.picker-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+.picker-item { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.picker-item span { font-size: 0.55rem; font-family: var(--font-mono); color: var(--text-dim); }
+input[type=color] { -webkit-appearance: none; appearance: none; border: none; width: 100%; height: 32px; background: transparent; cursor: pointer; }
+input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+input[type=color]::-webkit-color-swatch { border: 1px solid var(--border); border-radius: 4px; }
+
+.cfg-row { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+.cfg-row label { margin-bottom: 0px; flex: 1; }
+.lock-ctrl { display: flex; align-items: center; gap: 8px; font-size: 0.6rem; color: var(--text-dim); white-space: nowrap; }
+.lock-ctrl input { width: 14px; height: 14px; accent-color: var(--accent); }
+
+#progress-bar { width: 100%; height: 3px; background: rgba(0,0,0,0.5); position: absolute; top: 0; left: 0; z-index: 20; }
+#progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 0 15px var(--accent-glow); }
+
+#info { position: absolute; bottom: 24px; right: 24px; color: var(--text-dim); font-size: 0.65rem; font-family: var(--font-mono); pointer-events: none; letter-spacing: 2px; text-transform: uppercase; background: rgba(0,0,0,0.3); padding: 4px 10px; border-radius: 20px; }
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border); }
+
+.control-group.madness {
+  border-color: rgba(255, 48, 160, 0.4) !important;
+  background: rgba(255, 48, 160, 0.05) !important;
+}
+.control-group.madness input[type="range"]::-webkit-slider-thumb {
+  background: #ff30a0 !important;
+}
+.control-group.spectral {
+  border-color: rgba(0, 240, 192, 0.4) !important;
+  background: rgba(0, 240, 192, 0.05) !important;
+}
+.control-group.spectral .group-title { color: #00f0c0 !important; }
+.control-group.spectral input[type="range"]::-webkit-slider-thumb {
+  background: #00f0c0 !important;
+}
+.sub-group-title { font-size: 0.55rem; color: #00f0c0; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 10px; opacity: 0.7; }
+.toggle-row { display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 0 !important; }
+.toggle-row select { width: auto; min-width: 130px; }
+</style>
+</head>
+<body>
+
+<aside id="sidebar">
+  <header>
+    <h1>ORGANIC COLLAGE</h1>
+    <p class="tagline">PORTRAIT GENERATIVE STUDIO · 4K</p>
+  </header>
+
+  <div class="control-group">
+    <span class="group-title">Transport</span>
+    <button onclick="generate()" id="btn-gen" class="primary">GENERATE</button>
+    <div class="btn-row">
+      <button onclick="generate(lastSeed-1)" id="btn-prev">PREVIOUS</button>
+      <button onclick="generate(lastSeed+1)" id="btn-next">NEXT SEED</button>
+    </div>
+    <div class="btn-row">
+      <button onclick="mutate()" id="btn-mutate" style="border-color:var(--secondary);color:var(--secondary);">MUTATE</button>
+      <button onclick="stopGen()" id="btn-stop" style="display:none;color:#c05040;border-color:#5a2a1a;">STOP</button>
+    </div>
+    <button onclick="batchGenerate(30)" id="btn-batch" style="margin-top:6px;background:linear-gradient(135deg,#2a0a4a,#0a1a3a);border-color:#7040c0;color:#c090ff;letter-spacing:0.12em;font-size:0.7rem;">⬡ BATCH × 30</button>
+    <div id="batch-status" style="display:none;margin-top:6px;font-size:0.65rem;color:#a080e0;text-align:center;line-height:1.6;"></div>
+  </div>
+
+  <div class="control-group">
+    <span class="group-title">Composition</span>
+    <label>
+      <div class="lbl-top">Resolution</div>
+      <select id="sz">
+        <option value="1000">1000px (Fast)</option>
+        <option value="1400">1400px (Std)</option>
+        <option value="2800">2800px (HD)</option>
+        <option value="4000" selected>4000px (Ultra)</option>
+        <option value="8000">8000px (Print)</option>
+      </select>
+    </label>
+
+    <label>
+      <div class="lbl-top">Palette Preset</div>
+      <select id="pal" onchange="onPresetChange()">
+        <optgroup label="— special —">
+          <option value="random">Randomized</option>
+          <option value="original" selected>Original</option>
+        </optgroup>
+        <optgroup label="— painters —">
+          <option value="goya">Goya</option><option value="pompeii">Pompeii</option>
+          <option value="rothko">Rothko</option><option value="matisse">Matisse</option>
+          <option value="frida">Frida Kahlo</option><option value="hokusai">Hokusai</option>
+          <option value="klimt">Klimt</option><option value="monet">Monet</option>
+          <option value="basquiat">Basquiat</option><option value="picasso_blue">Picasso Blue</option>
+          <option value="vangogh">Van Gogh</option>
+        </optgroup>
+        <optgroup label="— cinema & world —">
+          <option value="tarkovsky">Tarkovsky</option><option value="godard">Godard</option>
+          <option value="cyanotype">Cyanotype</option><option value="persian">Persian</option>
+          <option value="japanese">Japanese</option>
+        </optgroup>
+      </select>
+      <div id="pal-swatches"></div>
+    </label>
+    
+    <div class="cfg-row">
+      <label style="flex: 2;">
+        <div class="lbl-top">Ground</div>
+        <input type="color" id="cp-g" value="#ede3cc">
+      </label>
+      <div class="lock-ctrl">
+        <input type="checkbox" id="lock-bg"> <span>LOCK</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="control-group">
+    <span class="group-title">Palette Editor</span>
+    <div class="picker-grid">
+      <div class="picker-item"><span>C1</span><input type="color" id="cp-0" value="#be0f18"></div>
+      <div class="picker-item"><span>C2</span><input type="color" id="cp-1" value="#14148a"></div>
+      <div class="picker-item"><span>C3</span><input type="color" id="cp-2" value="#7a2008"></div>
+      <div class="picker-item"><span>C4</span><input type="color" id="cp-3" value="#c89008"></div>
+      <div class="picker-item"><span>C5</span><input type="color" id="cp-4" value="#d04010"></div>
+      <div class="picker-item"><span>C6</span><input type="color" id="cp-5" value="#641878"></div>
+      <div class="picker-item"><span>C7</span><input type="color" id="cp-6" value="#d06060"></div>
+      <div class="picker-item"><span>C8</span><input type="color" id="cp-7" value="#1a0a08"></div>
+    </div>
+    <button onclick="resetPalette()" style="margin-top:10px; font-size:0.65rem; border-style:dashed;">SYNC PRESET TO PICKERS</button>
+  </div>
+
+  <div class="control-group spectral">
+    <span class="group-title" style="color:#00f0c0;">Spectral Lab</span>
+    <label class="toggle-row">
+      <span>Color Mode</span>
+      <select id="colorMode" onchange="toggleColorGroup()">
+        <option value="classic">Classic Palettes</option>
+        <option value="fields">Spectral Fields</option>
+      </select>
+    </label>
+    
+    <div id="field-ctrls" style="display:none; margin-top:15px;">
+      <div class="sub-group-title">Field A (Primary)</div>
+      <label><div class="lbl-top">Hue <span class="sv" id="ha-v">200</span></div><input type="range" id="fieldAHue" min="0" max="360" value="200"></label>
+      <label><div class="lbl-top">Spread <span class="sv" id="hsa-v">30</span></div><input type="range" id="fieldASpread" min="1" max="180" value="30"></label>
+      <label><div class="lbl-top">Sat <span class="sv" id="sa-v">60%</span></div><input type="range" id="fieldASat" min="0" max="100" value="60"></label>
+      <label><div class="lbl-top">Lum <span class="sv" id="la-v">40%</span></div><input type="range" id="fieldALum" min="0" max="100" value="40"></label>
+
+      <div class="sub-group-title" style="margin-top:15px;">Field B (Secondary)</div>
+      <label><div class="lbl-top">Hue <span class="sv" id="hb-v">40</span></div><input type="range" id="fieldBHue" min="0" max="360" value="40"></label>
+      <label><div class="lbl-top">Spread <span class="sv" id="hsb-v">30</span></div><input type="range" id="fieldBSpread" min="1" max="180" value="30"></label>
+      <label><div class="lbl-top">Sat <span class="sv" id="sb-v">70%</span></div><input type="range" id="fieldBSat" min="0" max="100" value="70"></label>
+      <label><div class="lbl-top">Lum <span class="sv" id="lb-v">50%</span></div><input type="range" id="fieldBLum" min="0" max="100" value="50"></label>
+
+      <label style="margin-top:15px;"><div class="lbl-top">Field Mix <span class="sv" id="fm-v">20</span></div><input type="range" id="fieldMix" min="0" max="100" value="20"></label>
+    </div>
+  </div>
+
+  <div class="control-group">
+    <span class="group-title">Engine Parameters</span>
+    <label>
+      <div class="lbl-top">Density <span class="sv" id="d-v">80</span></div>
+      <input type="range" id="density" min="20" max="140" value="80">
+    </label>
+    <label>
+      <div class="lbl-top">Flow <span class="sv" id="f-v">50</span></div>
+      <input type="range" id="flow" min="5" max="100" value="50">
+    </label>
+    <label>
+      <div class="lbl-top">Weight <span class="sv" id="w-v">4</span></div>
+      <input type="range" id="weight" min="1" max="10" value="4">
+    </label>
+    <label>
+      <div class="lbl-top">Opacity <span class="sv" id="o-v">70</span></div>
+      <input type="range" id="opacity" min="10" max="100" value="70">
+    </label>
+    <label>
+      <div class="lbl-top">Chaos <span class="sv" id="ch-v">30</span></div>
+      <input type="range" id="chaos" min="0" max="100" value="30">
+    </label>
+    <label>
+      <div class="lbl-top">Growth Force <span class="sv" id="gf-v">40</span></div>
+      <input type="range" id="growth" min="0" max="100" value="40">
+    </label>
+    <label>
+      <div class="lbl-top">Global Scale <span class="sv" id="gs-v">1.0</span></div>
+      <input type="range" id="gscale" min="0.5" max="2.5" step="0.1" value="1.0">
+    </label>
+    <label>
+      <div class="lbl-top">Composition <span class="sv" id="comp-v">Scattered</span></div>
+      <select id="compo">
+        <option value="portrait" selected>Portrait Silhouette ✦</option>
+        <option value="scatter">Scattered</option>
+        <option value="circular">Circular / Focus</option>
+        <option value="horiz">Horizontal Band</option>
+        <option value="vert">Vertical Band</option>
+        <option value="horiz_sym">Mirror Horizontal</option>
+        <option value="vert_sym">Mirror Vertical</option>
+        <option value="quad_sym">Mirror Quad</option>
+        <option value="spiral">Golden Spiral</option>
+        <option value="topleft">Corner — Top Left</option>
+        <option value="topright">Corner — Top Right</option>
+        <option value="diagonal_tl">Diagonal ↘ (TL→BR)</option>
+        <option value="diagonal_tr">Diagonal ↙ (TR→BL)</option>
+        <option value="cross">Cross / Cruciform</option>
+        <option value="thirds">Rule of Thirds</option>
+        <option value="frame">Frame / Border</option>
+        <option value="constellation">Constellation</option>
+        <option value="triptych">Triptych (3 Zones)</option>
+        <option value="radial_burst">Radial Burst</option>
+        <option value="vortex">Vortex</option>
+        <option value="noise_drift">Noise Drift</option>
+      </select>
+    </label>
+    <label>
+      <div class="lbl-top">Mark Variety <span class="sv" id="mv-v">10</span></div>
+      <input type="range" id="variety" min="1" max="18" value="10">
+    </label>
+    <label>
+      <div class="lbl-top">Margin <span class="sv" id="mar-v">5%</span></div>
+      <input type="range" id="margin" min="0" max="40" value="5">
+    </label>
+    <label>
+      <div class="lbl-top">Complexity <span class="sv" id="p-v">all</span></div>
+      <input type="range" id="passes" min="1" max="6" value="6">
+    </label>
+  </div>
+
+  <div class="control-group" style="border-color:rgba(180,120,255,0.3);background:rgba(140,80,255,0.05);">
+    <span class="group-title" style="color:#b478ff;">Portrait Controls</span>
+    <label>
+      <div class="lbl-top">Shape Preset <span class="sv" id="ps-v"></span></div>
+      <select id="portraitShape" onchange="onShapePreset()">
+        <option value="standard">Standard</option>
+        <option value="elongated">Elongated</option>
+        <option value="wide">Wide Skull</option>
+        <option value="baby">Baby / Round</option>
+        <option value="tilted_l">Tilted Left</option>
+        <option value="tilted_r">Tilted Right</option>
+      </select>
+    </label>
+    <label>
+      <div class="lbl-top">X Position <span class="sv" id="px-v">50%</span></div>
+      <input type="range" id="portraitX" min="0" max="100" value="50">
+    </label>
+    <label>
+      <div class="lbl-top">Y Position <span class="sv" id="py-v">50%</span></div>
+      <input type="range" id="portraitY" min="0" max="100" value="40">
+    </label>
+    <label>
+      <div class="lbl-top">Focus (Tightness) <span class="sv" id="pf-v">75</span></div>
+      <input type="range" id="portraitFocus" min="0" max="100" value="75">
+    </label>
+    <label>
+      <div class="lbl-top">Edge Fade <span class="sv" id="ef-v">60</span></div>
+      <input type="range" id="edgeFade" min="0" max="100" value="60">
+    </label>
+    <label>
+      <div class="lbl-top">Head Width <span class="sv" id="hw-v">1.0</span></div>
+      <input type="range" id="headWidth" min="0.4" max="2.0" step="0.05" value="1.0">
+    </label>
+    <label>
+      <div class="lbl-top">Head Height <span class="sv" id="hh-v">1.0</span></div>
+      <input type="range" id="headHeight" min="0.4" max="2.5" step="0.05" value="1.0">
+    </label>
+    <label>
+      <div class="lbl-top">Tilt <span class="sv" id="tl-v">0°</span></div>
+      <input type="range" id="headTilt" min="-40" max="40" value="0">
+    </label>
+  </div>
+
+  <div class="control-group" style="border-color:rgba(255,255,255,0.25);background:rgba(0,0,0,0.2);">
+    <span class="group-title" style="color:#e8e0d0;letter-spacing:0.18em;">Brutalist Layer</span>
+    <label>
+      <div class="lbl-top">Intensity <span class="sv" id="br-v">0</span></div>
+      <input type="range" id="brutalist" min="0" max="100" value="0">
+    </label>
+    <label>
+      <div class="lbl-top">Rect Count <span class="sv" id="brc-v">6</span></div>
+      <input type="range" id="brutalistCount" min="1" max="24" value="6">
+    </label>
+    <label>
+      <div class="lbl-top">Thickness <span class="sv" id="brt-v">50</span></div>
+      <input type="range" id="brutalistThick" min="5" max="100" value="50">
+    </label>
+    <label>
+      <div class="lbl-top">Crop Lines <span class="sv" id="brl-v">4</span></div>
+      <input type="range" id="brutalistLines" min="0" max="20" value="4">
+    </label>
+    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+      <input type="checkbox" id="brutalistInvert" style="width:14px;height:14px;accent-color:#e8e0d0;">
+      <span style="font-size:0.72rem;color:var(--text-dim);">Invert (white rects)</span>
+    </label>
+    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+      <input type="checkbox" id="brutalistHollow" style="width:14px;height:14px;accent-color:#e8e0d0;">
+      <span style="font-size:0.72rem;color:var(--text-dim);">Hollow (outlines only)</span>
+    </label>
+    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+      <input type="checkbox" id="brutalistBleed" checked style="width:14px;height:14px;accent-color:#e8e0d0;">
+      <span style="font-size:0.72rem;color:var(--text-dim);">Edge bleed (rects crop off-canvas)</span>
+    </label>
+  </div>
+    <label>
+      <div class="lbl-top">Hue Jitter <span class="sv" id="hj-v">5</span></div>
+      <input type="range" id="hjitter" min="0" max="40" value="5">
+    </label>
+    <label>
+      <div class="lbl-top">Saturation <span class="sv" id="sa-v">100</span></div>
+      <input type="range" id="saturation" min="0" max="200" value="100">
+    </label>
+    <label>
+      <div class="lbl-top">Contrast <span class="sv" id="co-v">100</span></div>
+      <input type="range" id="contrast" min="50" max="150" value="100">
+    </label>
+    <label>
+      <div class="lbl-top">Sharpness <span class="sv" id="sh-v">0</span></div>
+      <input type="range" id="sharp" min="0" max="100" value="0">
+    </label>
+    <label>
+      <div class="lbl-top">Grain <span class="sv" id="g-v">5</span></div>
+      <input type="range" id="grain" min="0" max="50" value="5">
+    </label>
+    <label>
+      <div class="lbl-top">Vignette <span class="sv" id="vi-v">0</span></div>
+      <input type="range" id="vignette" min="0" max="100" value="0">
+    </label>
+    <label>
+      <div class="lbl-top">Chromatic <span class="sv" id="ca-v">0</span></div>
+      <input type="range" id="chromatic" min="0" max="20" value="0">
+    </label>
+  </div>
+
+  <div class="control-group madness">
+    <span class="group-title" style="color:#ff30a0;">Madness & Alchemy</span>
+    <label>
+      <div class="lbl-top">Wildness <span class="sv" id="wi-v">1.0</span></div>
+      <input type="range" id="wildness" min="1.0" max="5.0" step="0.1" value="1.0">
+    </label>
+    <label>
+      <div class="lbl-top">Noise Warp <span class="sv" id="wa-v">0</span></div>
+      <input type="range" id="warp" min="0" max="100" value="0">
+    </label>
+    <label>
+      <div class="lbl-top">Solarize <span class="sv" id="sz-v">0</span></div>
+      <input type="range" id="solarize" min="0" max="100" value="0">
+    </label>
+    <label>
+      <div class="lbl-top">Posterize <span class="sv" id="po-v">0</span></div>
+      <input type="range" id="poster" min="0" max="8" value="0">
+    </label>
+    <label>
+      <div class="lbl-top">Pixel Jitter <span class="sv" id="gl-v">0</span></div>
+      <input type="range" id="glitch" min="0" max="100" value="0">
+    </label>
+  </div>
+
+  <div class="control-group">
+    <span class="group-title">Export</span>
+    <button onclick="doSave()" class="primary">DOWNLOAD STUDIO RENDER</button>
+  </div>
+</aside>
+
+<main id="workspace">
+  <div id="progress-bar"><div id="progress-fill"></div></div>
+  <div id="canvas-wrap">
+    <canvas id="c" width="4000" height="4000"></canvas>
+  </div>
+  <div id="info">seed: —</div>
+</main>
+
+<script>
+const c   = document.getElementById('c');
+const ctx = c.getContext('2d');
+let lastSeed = 0, generating = false;
+let constellationAnchors = [], constellationAnchorSeed = -1;
+
+// slider labels
+[['density','d-v'],['flow','f-v'],['weight','w-v'],['opacity','o-v'],['passes','p-v'],['grain','g-v'],['vignette','vi-v'],['chromatic','ca-v'],['chaos','ch-v'],['gscale','gs-v'],['saturation','sa-v'],['contrast','co-v'],['variety','mv-v'],['margin','mar-v'],['hjitter','hj-v'],['sharp','sh-v'],['growth','gf-v'],['wildness','wi-v'],['warp','wa-v'],['solarize','sz-v'],['poster','po-v'],['glitch','gl-v'],['fieldAHue','ha-v'],['fieldASpread','hsa-v'],['fieldASat','sa-v'],['fieldALum','la-v'],['fieldBHue','hb-v'],['fieldBSpread','hsb-v'],['fieldBSat','sb-v'],['fieldBLum','lb-v'],['fieldMix','fm-v'],['portraitFocus','pf-v'],['portraitX','px-v'],['portraitY','py-v'],['edgeFade','ef-v'],['headWidth','hw-v'],['headHeight','hh-v'],['headTilt','tl-v'],['brutalist','br-v'],['brutalistCount','brc-v'],['brutalistThick','brt-v'],['brutalistLines','brl-v']].forEach(([id,lb]) => {
+  document.getElementById(id).addEventListener('input', () => {
+    const v = document.getElementById(id).value;
+    const suf = (id==='margin'||id.includes('Sat')||id.includes('Lum')||id==='saturation'||id==='contrast') ? '%' : (id.includes('Hue')||id.includes('Spread')) ? '°' : '';
+    document.getElementById(lb).textContent = (id==='passes' && v==='6') ? 'all' : v+suf;
+  });
+});
+document.getElementById('compo').addEventListener('change', () => {
+  document.getElementById('comp-v').textContent = document.getElementById('compo').options[document.getElementById('compo').selectedIndex].text;
+});
+
+function toggleColorGroup() {
+  const mode = document.getElementById('colorMode').value;
+  document.getElementById('field-ctrls').style.display = mode === 'fields' ? 'block' : 'none';
+}
+
+// Shape presets — set headWidth, headHeight, tilt, Y
+const SHAPE_PRESETS = {
+  standard:   { hw: 1.0,  hh: 1.0,  tilt: 0,   y: 40 },
+  elongated:  { hw: 0.7,  hh: 1.9,  tilt: 0,   y: 35 },
+  wide:       { hw: 1.7,  hh: 0.8,  tilt: 0,   y: 42 },
+  baby:       { hw: 1.4,  hh: 1.4,  tilt: 0,   y: 45 },
+  tilted_l:   { hw: 1.0,  hh: 1.1,  tilt: -28, y: 38 },
+  tilted_r:   { hw: 1.0,  hh: 1.1,  tilt: 28,  y: 38 },
+};
+
+function onShapePreset() {
+  const key = document.getElementById('portraitShape').value;
+  const p = SHAPE_PRESETS[key];
+  if (!p) return;
+  document.getElementById('headWidth').value  = p.hw;
+  document.getElementById('headHeight').value = p.hh;
+  document.getElementById('headTilt').value   = p.tilt;
+  document.getElementById('portraitY').value  = p.y;
+  ['headWidth','headHeight','headTilt','portraitY'].forEach(id => {
+    document.getElementById(id).dispatchEvent(new Event('input'));
+  });
+}
+
+// ── RNG ──────────────────────────────────────────────────
+// color pickers
+['cp-g','cp-0','cp-1','cp-2','cp-3','cp-4','cp-5','cp-6','cp-7'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => updateSwatches());
+});
+
+function mkRng(seed) {
+  let s = (seed ^ 0xcafebabe) >>> 0;
+  return () => { s ^= s<<13; s ^= s>>17; s ^= s<<5; return (s>>>0)/4294967296; };
+}
+function mkRng2(rng) { return mkRng(Math.floor(rng()*0xffffffff)); }
+function pick(rng, arr) { return arr[Math.floor(rng()*arr.length)]; }
+
+// ── POST-PROCESSING FX ────────────────────────────────────
+function applyFX(rng, grainAmt, vignetteAmt, chromaticAmt, saturationAmt, contrastAmt, sharpAmt, warpAmt, solarAmt, posterAmt, glitchAmt) {
+  const CW = c.width, CH = c.height;
+  
+  if (chromaticAmt > 0) applyChromaticAberration(chromaticAmt);
+  if (vignetteAmt > 0) applyVignette(vignetteAmt);
+  
+  // Unified Pixel Pass for Grain, Saturation, Contrast, Sharpness, Warp, Solarize, and Posterize
+  applyPixelFX(rng, grainAmt, saturationAmt, contrastAmt, sharpAmt, warpAmt, solarAmt, posterAmt);
+  
+  if (glitchAmt > 0) applyGlitch(rng, glitchAmt);
+  
+  // Final subtle paper texture overlay — REFACTORED to fix contrast
+  applyPaperTexture(rng);
+}
+
+function applyPixelFX(rng, grain, sat, con, sharp, warp, solar, poster) {
+  const CW = c.width, CH = c.height;
+  const imageData = ctx.getImageData(0, 0, CW, CH);
+  const data = imageData.data;
+  const s = sat / 100;
+  const contrastVal = con / 100;
+  const sh = sharp / 100;
+  const wa = warp / 100;
+  const sol = solar / 100;
+  
+  const noise = makeNoise(mkRng2(rng), 4, 4);
+
+  if (sh > 0) {
+    const orig = new Uint8ClampedArray(data);
+    for (let i = CW*4; i < data.length - CW*4; i += 4) {
+      if (i % (CW*4) === 0 || i % (CW*4) === (CW-1)*4) continue;
+      for (let j=0; j<3; j++) {
+        const idx = i+j;
+        const avg = (orig[idx-(CW*4)] + orig[idx-4] + orig[idx+4] + orig[idx+(CW*4)]) / 4;
+        data[idx] = Math.min(255, Math.max(0, orig[idx] + (orig[idx] - avg) * sh * 2));
+      }
+    }
+  }
+
+  const out = new Uint8ClampedArray(data);
+  for (let i = 0; i < data.length; i += 4) {
+    let r = data[i], g = data[i+1], b = data[i+2];
+
+    // Warp (Pixel Displacement)
+    if (wa > 0) {
+      const idx = i / 4;
+      const py = Math.floor(idx / CW), px = idx % CW;
+      const dx = noise(px/CW*3, py/CH*3) * wa * 150;
+      const dy = noise(px/CW*3+1, py/CH*3+1) * wa * 150;
+      const nx = Math.floor(px + dx), ny = Math.floor(py + dy);
+      if (nx>=0 && nx<CW && ny>=0 && ny<CH) {
+        const nidx = (ny * CW + nx) * 4;
+        r = data[nidx]; g = data[nidx+1]; b = data[nidx+2];
+      }
+    }
+    
+    // Contrast
+    r = ((r / 255 - 0.5) * contrastVal + 0.5) * 255;
+    g = ((g / 255 - 0.5) * contrastVal + 0.5) * 255;
+    b = ((b / 255 - 0.5) * contrastVal + 0.5) * 255;
+    
+    // Saturation
+    const gray = 0.2989 * r + 0.5870 * g + 0.1140 * b;
+    r = gray + s * (r - gray);
+    g = gray + s * (g - gray);
+    b = gray + s * (b - gray);
+
+    // Solarize
+    if (sol > 0) {
+      const lum = (0.2126*r + 0.7152*g + 0.0722*b) / 255;
+      if (lum > (1 - sol)) { r = 255-r; g = 255-g; b = 255-b; }
+    }
+
+    // Posterize
+    if (poster > 0) {
+      const levels = 10 - poster;
+      r = Math.floor(r / 255 * levels) / levels * 255;
+      g = Math.floor(g / 255 * levels) / levels * 255;
+      b = Math.floor(b / 255 * levels) / levels * 255;
+    }
+    
+    // Grain
+    const n = (rng() - 0.5) * grain * 1.5;
+    
+    out[i]   = Math.min(255, Math.max(0, r + n));
+    out[i+1] = Math.min(255, Math.max(0, g + n));
+    out[i+2] = Math.min(255, Math.max(0, b + n));
+  }
+  ctx.putImageData(new ImageData(out, CW, CH), 0, 0);
+}
+
+function applyGlitch(rng, amt) {
+  const CW = c.width, CH = c.height;
+  const n = Math.floor(amt / 10);
+  for (let i=0; i<n; i++) {
+    const y = Math.floor(rng() * CH), h = Math.floor(rng() * 20 * (amt/10));
+    const dist = (rng() - 0.5) * amt * 2;
+    const line = ctx.getImageData(0, y, CW, h);
+    ctx.putImageData(line, dist, y);
+  }
+}
+
+function applyChromaticAberration(amt) {
+  const CW = c.width, CH = c.height;
+  const imageData = ctx.getImageData(0, 0, CW, CH);
+  const data = imageData.data;
+  const out = new Uint8ClampedArray(data);
+  const shift = Math.floor(amt * (CW / 1400));
+  
+  for (let i = 0; i < data.length; i += 4) {
+    if (i + shift * 4 < data.length) out[i] = data[i + shift * 4];
+    if (i - shift * 4 >= 0) out[i + 2] = data[i - shift * 4];
+  }
+  ctx.putImageData(new ImageData(out, CW, CH), 0, 0);
+}
+
+function applyVignette(amt) {
+  const CW = c.width, CH = c.height;
+  const dist = Math.sqrt(CW*CW + CH*CH) / 2;
+  const g = ctx.createRadialGradient(CW/2, CH/2, dist * 0.2, CW/2, CH/2, dist);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, `rgba(0,0,10,${amt/100 * 0.5})`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
+}
+
+function applyPaperTexture(rng) {
+  const CW = c.width, CH = c.height;
+  const S = CW / 1400;
+  ctx.globalCompositeOperation = 'multiply';
+  
+  // Localized subtle gradients
+  for(let i=0; i<12; i++) {
+    const x = rng() * CW, y = rng() * CH;
+    const r = S * (300 + rng() * 800);
+    const g = ctx.createRadialGradient(x,y,0, x,y,r);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(1, 'rgba(210,200,190,0.02)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+  }
+  
+  // Procedural Paper Fibers
+  ctx.globalAlpha = 0.03;
+  ctx.strokeStyle = '#964';
+  ctx.lineWidth = S * 0.5;
+  for(let i=0; i<400; i++) {
+    const x = rng()*CW, y = rng()*CH;
+    const l = S * (2 + rng()*8);
+    const a = rng() * Math.PI * 2;
+    ctx.beginPath(); ctx.moveTo(x,y);
+    ctx.quadraticCurveTo(x+Math.cos(a)*l, y+Math.sin(a)*l, x+Math.cos(a+0.5)*l*1.5, y+Math.sin(a+0.5)*l*1.5);
+    ctx.stroke();
+  }
+  
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1.0;
+}
+
+// ── PALETTES ─────────────────────────────────────────────
+const PALETTES = {
+  original: {
+    ground: ['#ede3cc','#f0e0c2','#ead6b0','#f5e8d0','#e2d4b4'],
+    groups: [
+      ['#be0f18','#a50d14','#d02020','#8c0c12','#c81818','#e03030'],
+      ['#14148a','#0a0a74','#1a1aaa','#0c0c60','#22229a'],
+      ['#7a2008','#6a1808','#8c2c10','#5a1206','#a03818'],
+      ['#c89008','#b07808','#d4a010','#986808'],
+      ['#d04010','#b82808','#e04c20','#c83018'],
+      ['#641878','#501060','#782090','#3c0c48'],
+      ['#d06060','#c04040','#e07878'],
+      ['#f5edd8','#efe5cc','#faf0e0'],
+      ['#1a0a08','#120408','#0a0a1a'],
+    ],
+    weights:[0.28,0.16,0.12,0.09,0.09,0.08,0.06,0.05,0.07]
+  },
+  goya: {
+    ground: ['#d4c4a0','#c8b890','#ddd0b0','#c0b080'],
+    groups: [
+      ['#1a0808','#120404','#200a06','#0c0404'],
+      ['#8c4820','#7a3818','#a05828','#6a2c10'],
+      ['#d4a040','#c09030','#b07820','#e0b050'],
+      ['#4a1808','#381008','#5a2010'],
+      ['#d8c8a0','#e0d4b0','#c8b888'],
+      ['#604838','#504030','#705848'],
+      ['#2a1808','#180c04'],
+      ['#c87828','#b06818','#d88838'],
+    ],
+    weights:[0.22,0.18,0.14,0.12,0.10,0.10,0.08,0.06]
+  },
+  cyanotype: {
+    ground: ['#c8d8e8','#b8cce0','#d0dff0','#bcd0e4'],
+    groups: [
+      ['#0a2840','#081e30','#0c3050','#061828'],
+      ['#1a4868','#143858','#205878','#102840'],
+      ['#3878a8','#286898','#4888b8','#185888'],
+      ['#f0f4f8','#e8f0f8','#f8fbff','#dce8f4'],
+      ['#5898c8','#4888b8','#68a8d8','#387888'],
+      ['#0e3858','#0a2848','#124468'],
+      ['#88b8d8','#78a8c8','#98c8e8'],
+      ['#204860','#183850','#285870'],
+    ],
+    weights:[0.20,0.18,0.16,0.14,0.12,0.08,0.07,0.05]
+  },
+  earthen: {
+    ground: ['#e8d8c0','#dcc8a8','#f0e0c8','#d4c0a0'],
+    groups: [
+      ['#8c5828','#7a4818','#a06830','#6a3810'],
+      ['#c89060','#b87848','#d8a878','#a06038'],
+      ['#4a3020','#382010','#5a4030','#281808'],
+      ['#d4a868','#c09050','#e0b870','#b07840'],
+      ['#6a4030','#583020','#7a5040'],
+      ['#e8c890','#d8b878','#f0d8a8'],
+      ['#382818','#281808','#483020'],
+      ['#a07848','#907038','#b08858'],
+      ['#c8b090','#b8a080','#d8c0a0'],
+    ],
+    weights:[0.18,0.16,0.14,0.13,0.12,0.10,0.08,0.05,0.04]
+  },
+  nocturne: {
+    ground: ['#181020','#140c1c','#1c1428','#100a18'],
+    groups: [
+      ['#4a1878','#381060','#5a2090','#280c50'],
+      ['#8830c0','#7020a8','#a040d8','#601890'],
+      ['#c840a0','#b02888','#e050b8','#a01878'],
+      ['#1828a0','#101888','#2038b8','#0c1070'],
+      ['#d0a020','#c09010','#e0b030','#b07808'],
+      ['#401060','#300848','#501878'],
+      ['#e8e0f8','#d8d0e8','#f0e8ff'],
+      ['#2040c0','#1830a8','#2850d8'],
+      ['#802880','#701868','#902890'],
+    ],
+    weights:[0.20,0.16,0.14,0.12,0.10,0.10,0.08,0.05,0.05]
+  },
+  acidic: {
+    ground: ['#f0f0d8','#e8e8c8','#f8f8e0','#dcdcc0'],
+    groups: [
+      ['#88c800','#70a800','#a0e010','#589000'],
+      ['#e8c000','#d0a800','#f8d800','#b89000'],
+      ['#e84080','#d02868','#f85898','#c01858'],
+      ['#2848d8','#1838c0','#3858e8','#1028a8'],
+      ['#20c8a0','#10b088','#30d8b8','#08a080'],
+      ['#f85020','#e03808','#ff6030','#c82800'],
+      ['#a010d8','#8800c0','#c020f0','#8008b0'],
+      ['#101010','#080808','#181818'],
+    ],
+    weights:[0.18,0.16,0.16,0.12,0.12,0.10,0.10,0.06]
+  },
+  flesh: {
+    ground: ['#f0e0d0','#e8d4c0','#f8e8d8','#dcc8b0'],
+    groups: [
+      ['#c87858','#b86848','#d88868','#a05838'],
+      ['#e8a880','#d89870','#f8b888','#c88060'],
+      ['#8c3828','#7a2818','#a04838','#601808'],
+      ['#f0c8a8','#e0b898','#ffd8b8','#d0a888'],
+      ['#d84848','#c03030','#e85858','#b02020'],
+      ['#a07060','#907060','#b08070','#806050'],
+      ['#f8e8e0','#f0dcd0','#fff0e8'],
+      ['#602818','#481808','#7a3828'],
+    ],
+    weights:[0.20,0.18,0.14,0.12,0.10,0.10,0.08,0.08]
+  },
+  jungle: {
+    ground: ['#d8e0c8','#c8d0b8','#e0e8d0','#c0cca8'],
+    groups: [
+      ['#204818','#183810','#286020','#102808'],
+      ['#408030','#306820','#509840','#285818'],
+      ['#88c040','#78a830','#98d050','#689028'],
+      ['#c8a020','#b09010','#d8b030','#a07808'],
+      ['#782010','#601808','#902818','#501008'],
+      ['#a85828','#985018','#b86838','#884010'],
+      ['#d8c878','#c8b868','#e8d888','#b8a850'],
+      ['#101808','#080e04','#181e0c'],
+      ['#50a838','#409028','#60c048','#308820'],
+    ],
+    weights:[0.20,0.18,0.14,0.12,0.10,0.08,0.08,0.06,0.04]
+  },
+
+  // ── 50 new palettes ──────────────────────────────────────
+
+  pompeii: {
+    ground: ['#e8d4b0','#ddc8a0','#f0dcc0','#d4c090'],
+    groups: [
+      ['#8c1a10','#701408','#a82018','#580e06'],
+      ['#c84820','#b03810','#e05828','#902808'],
+      ['#d4a060','#c09050','#e0b070','#b07840'],
+      ['#3a3060','#2a2050','#4a4070','#1a1040'],
+      ['#e8c888','#d8b878','#f0d898','#c8a868'],
+      ['#604828','#503818','#704e30','#3e2e10'],
+      ['#a06848','#907858','#b07858','#806040'],
+      ['#181818','#0e0e0e','#242424'],
+    ],
+    weights:[0.22,0.16,0.14,0.12,0.10,0.10,0.08,0.08]
+  },
+
+  rothko: {
+    ground: ['#e8d0a0','#ddc490','#f0d8b0','#d4bc80'],
+    groups: [
+      ['#8c2020','#701818','#a82828','#580e0e'],
+      ['#c84030','#b03020','#e05040','#901818'],
+      ['#d08030','#c07020','#e09040','#a06010'],
+      ['#4a1818','#381010','#5c2020','#280808'],
+      ['#e8c090','#d8b080','#f0d0a0','#c8a070'],
+      ['#801818','#681010','#981e1e','#500c0c'],
+      ['#d8b060','#c8a050','#e8c070','#b89040'],
+      ['#200808','#140404','#2c0c0c'],
+    ],
+    weights:[0.24,0.18,0.14,0.12,0.10,0.10,0.08,0.04]
+  },
+
+  matisse: {
+    ground: ['#f0e8d0','#e8dcc0','#f8f0e0','#e0d4b8'],
+    groups: [
+      ['#d03020','#b82010','#e84030','#a01808'],
+      ['#1848a0','#103890','#2058b0','#082880'],
+      ['#20a040','#188030','#28b850','#106820'],
+      ['#e0b820','#c8a010','#f0c828','#b09008'],
+      ['#d060a0','#b84888','#e870b0','#983070'],
+      ['#f0d090','#e0c080','#f8e0a0','#d0b070'],
+      ['#1a1a1a','#0e0e0e','#282828'],
+      ['#e88040','#d07030','#f09050','#c06020'],
+    ],
+    weights:[0.18,0.16,0.14,0.14,0.12,0.10,0.08,0.08]
+  },
+
+  frida: {
+    ground: ['#f0e0c8','#e8d4b8','#f8ecd8','#e0ccb0'],
+    groups: [
+      ['#c81818','#a81010','#e02020','#880808'],
+      ['#e09020','#c87810','#f0a030','#a86008'],
+      ['#288840','#186830','#389850','#105020'],
+      ['#8818a8','#701090','#9820c0','#500870'],
+      ['#d05828','#b84018','#e86830','#982808'],
+      ['#f0d080','#e0c070','#f8e090','#d0b060'],
+      ['#101010','#080808','#181818'],
+      ['#d880a0','#c06888','#e890b8','#b05070'],
+    ],
+    weights:[0.20,0.16,0.14,0.12,0.12,0.10,0.08,0.08]
+  },
+
+  bruegel: {
+    ground: ['#d8cca8','#ccc098','#e4d8b8','#c4b888'],
+    groups: [
+      ['#6a3810','#583008','#7a4018','#402008'],
+      ['#284878','#183868','#385888','#103058'],
+      ['#a86820','#986010','#b87028','#785008'],
+      ['#4a6820','#386010','#5a7828','#285008'],
+      ['#c09068','#b08058','#d0a078','#a07048'],
+      ['#8c2018','#701808','#a02820','#580e08'],
+      ['#e8d098','#d8c088','#f0dca8','#c8b078'],
+      ['#1a1208','#100c04','#221808'],
+    ],
+    weights:[0.18,0.16,0.16,0.12,0.12,0.10,0.08,0.08]
+  },
+
+  velazquez: {
+    ground: ['#d8c8a8','#ccc098','#e4d4b8','#c0b488'],
+    groups: [
+      ['#181830','#101020','#202040','#080818'],
+      ['#c0a868','#b09858','#d0b878','#a08848'],
+      ['#884820','#783810','#985828','#582808'],
+      ['#d8d0c0','#c8c0b0','#e8e0d0','#b8b0a0'],
+      ['#482808','#381c04','#583010','#280e00'],
+      ['#9898a0','#888890','#a8a8b0','#707078'],
+      ['#c84828','#b03818','#e05830','#901808'],
+      ['#e8e0c8','#d8d0b8','#f0e8d8','#c8c0a8'],
+    ],
+    weights:[0.20,0.18,0.14,0.12,0.12,0.10,0.08,0.06]
+  },
+
+  hokusai: {
+    ground: ['#e8eef8','#dce4f0','#f0f4fc','#d0daea'],
+    groups: [
+      ['#1848a8','#103898','#2058b8','#082880'],
+      ['#0a2850','#061840','#0e3060','#041030'],
+      ['#e8e8e8','#d8d8d8','#f4f4f4','#c8c8c8'],
+      ['#3878c8','#2868b8','#4888d8','#185898'],
+      ['#c88030','#b07020','#d89040','#906010'],
+      ['#88b8d8','#78a8c8','#98c8e8','#688898'],
+      ['#102038','#08182c','#182844','#04101c'],
+      ['#d0e8f8','#c0d8f0','#e0f0ff','#b0c8e8'],
+    ],
+    weights:[0.24,0.18,0.14,0.12,0.10,0.10,0.08,0.04]
+  },
+
+  klimt: {
+    ground: ['#1a1408','#140e04','#201804','#0e0a00'],
+    groups: [
+      ['#d4a010','#c09008','#e8b018','#a87808'],
+      ['#e8c840','#d8b830','#f0d850','#c0a020'],
+      ['#8c6010','#7a5008','#9a7018','#604008'],
+      ['#c06018','#a85010','#d87020','#884008'],
+      ['#f0e090','#e0d080','#f8e8a0','#d0c070'],
+      ['#482808','#381c04','#583010','#280e00'],
+      ['#d88838','#c07828','#e89848','#a86018'],
+      ['#101008','#080804','#181810'],
+    ],
+    weights:[0.22,0.16,0.14,0.14,0.10,0.10,0.08,0.06]
+  },
+
+  monet: {
+    ground: ['#e8f0f4','#dce8f0','#f0f8fc','#d0e0ec'],
+    groups: [
+      ['#6090c0','#5080b0','#70a0d0','#406090'],
+      ['#b870a0','#a86090','#c880b0','#885080'],
+      ['#78b878','#68a868','#88c888','#508858'],
+      ['#e8d070','#d8c060','#f0e080','#c8b050'],
+      ['#d07860','#c06850','#e08870','#a05840'],
+      ['#a8c8e0','#98b8d0','#b8d8f0','#88a8c0'],
+      ['#e0a8c0','#d098b0','#f0b8d0','#c08898'],
+      ['#f8f0e8','#f0e8e0','#fff8f0','#e8e0d8'],
+    ],
+    weights:[0.18,0.16,0.14,0.14,0.12,0.10,0.08,0.08]
+  },
+
+  basquiat: {
+    ground: ['#f0e8d0','#e8dcc0','#f8f0e0','#e0d4b8'],
+    groups: [
+      ['#c81818','#a81010','#e02020','#880808'],
+      ['#101090','#080880','#1818a8','#040460'],
+      ['#e8c010','#d0a808','#f8d018','#b88808'],
+      ['#101010','#080808','#181818','#000000'],
+      ['#d84818','#c03808','#e85820','#a02808'],
+      ['#f0d888','#e0c878','#f8e898','#d0b868'],
+      ['#188020','#106818','#206828','#086010'],
+      ['#e8e8e8','#d8d8d8','#f0f0f0','#c8c8c8'],
+    ],
+    weights:[0.20,0.18,0.14,0.14,0.12,0.10,0.06,0.06]
+  },
+
+  haring: {
+    ground: ['#f8f0d0','#f0e8c0','#fff8e0','#e8deb8'],
+    groups: [
+      ['#e81818','#c81010','#f82020','#a80808'],
+      ['#1818e8','#1010c8','#2020f8','#0808a8'],
+      ['#18c818','#10a810','#20e820','#088808'],
+      ['#e8c018','#c8a010','#f8d020','#a88008'],
+      ['#e818c8','#c810a8','#f820e0','#a80888'],
+      ['#18c8e8','#10a8c8','#20d8f8','#0888a8'],
+      ['#080808','#000000','#101010'],
+      ['#f8f8f8','#f0f0f0','#ffffff'],
+    ],
+    weights:[0.18,0.16,0.14,0.14,0.12,0.10,0.10,0.06]
+  },
+
+  warhol: {
+    ground: ['#f8e0f0','#f0d0e8','#fff0f8','#e8c8e0'],
+    groups: [
+      ['#e81878','#d01068','#f82088','#b80858'],
+      ['#18c8e8','#10b0d0','#20d8f8','#0898b0'],
+      ['#e8c818','#d0b010','#f8d820','#b89008'],
+      ['#c818e8','#b010d0','#d820f8','#9008b8'],
+      ['#18e878','#10d060','#20f888','#08b858'],
+      ['#e84818','#d03808','#f85820','#b82808'],
+      ['#101010','#080808','#181818'],
+      ['#f8f8f8','#f0f0f0','#ffffff'],
+    ],
+    weights:[0.18,0.16,0.14,0.14,0.12,0.10,0.08,0.08]
+  },
+
+  turner: {
+    ground: ['#f8f0d8','#f0e8c8','#fff8e8','#e8e0c0'],
+    groups: [
+      ['#e8b830','#d0a020','#f0c840','#b88010'],
+      ['#e8784a','#d86838','#f0885a','#c05828'],
+      ['#c8d8f0','#b8c8e0','#d8e8f8','#a8b8d0'],
+      ['#f0e0a8','#e0d098','#f8f0b8','#d0c088'],
+      ['#e09858','#d08848','#f0a868','#c07838'],
+      ['#b8c8d8','#a8b8c8','#c8d8e8','#98a8b8'],
+      ['#f8d880','#f0c870','#fff0a0','#e0b860'],
+      ['#e8e8d8','#d8d8c8','#f0f0e8','#c8c8b8'],
+    ],
+    weights:[0.20,0.16,0.14,0.14,0.12,0.10,0.08,0.06]
+  },
+
+  bosch: {
+    ground: ['#d4c898','#c8bc88','#e0d4a8','#bcb078'],
+    groups: [
+      ['#8c1a10','#701408','#a82018','#580e06'],
+      ['#1a4878','#103868','#205888','#083058'],
+      ['#e8a830','#d09820','#f0b840','#b08010'],
+      ['#286820','#185810','#388028','#107010'],
+      ['#c04820','#a83810','#d85828','#882808'],
+      ['#8888c0','#7878b0','#9898d0','#606090'],
+      ['#d4b878','#c4a868','#e4c888','#b49858'],
+      ['#101010','#080808','#181818'],
+    ],
+    weights:[0.18,0.16,0.14,0.12,0.12,0.10,0.10,0.08]
+  },
+
+  caravaggio: {
+    ground: ['#0e0a06','#080604','#140c08','#060402'],
+    groups: [
+      ['#c89048','#b88038','#d8a058','#986030'],
+      ['#e8e0c8','#d8d0b8','#f0e8d8','#c8c0a8'],
+      ['#803018','#681808','#982010','#501008'],
+      ['#d8b868','#c8a858','#e8c878','#b89848'],
+      ['#484038','#383028','#584840','#282018'],
+      ['#c8a048','#b89038','#d8b058','#987030'],
+      ['#686058','#585048','#786860','#484038'],
+      ['#f0e8d0','#e8d8c0','#f8f0e0','#d8c8b0'],
+    ],
+    weights:[0.20,0.18,0.14,0.14,0.10,0.10,0.08,0.06]
+  },
+
+  egonschiele: {
+    ground: ['#e8dcc8','#dcd0bc','#f0e4d4','#d4c8b0'],
+    groups: [
+      ['#c84820','#a83010','#e05828','#882008'],
+      ['#784018','#603010','#884820','#481e08'],
+      ['#d09868','#c08858','#e0a878','#a07848'],
+      ['#1a1818','#100e0e','#221a1a','#080606'],
+      ['#d8a870','#c89860','#e8b880','#b07850'],
+      ['#487818','#386010','#589020','#285008'],
+      ['#c8b890','#b8a880','#d8c8a0','#a89870'],
+      ['#e84830','#d03820','#f85840','#b82810'],
+    ],
+    weights:[0.22,0.16,0.14,0.12,0.12,0.10,0.08,0.06]
+  },
+
+  mondrian: {
+    ground: ['#f8f4e8','#f0ecd8','#fff8f0','#e8e4d0'],
+    groups: [
+      ['#d81818','#c01010','#f02020','#a00808'],
+      ['#1818d8','#1010c0','#2020f0','#0808a0'],
+      ['#e8c018','#d0a810','#f8d020','#b88808'],
+      ['#101010','#080808','#181818','#000000'],
+      ['#f8f8f8','#f0f0f0','#ffffff','#e8e8e8'],
+      ['#c81818','#a81010','#e02020','#880808'],
+      ['#1848c8','#1038a8','#2058d8','#083888'],
+      ['#d8a808','#c09008','#e8b810','#a87008'],
+    ],
+    weights:[0.20,0.20,0.14,0.14,0.12,0.08,0.06,0.06]
+  },
+
+  seurat: {
+    ground: ['#f0ece0','#e8e4d8','#f8f4ec','#e0dcd0'],
+    groups: [
+      ['#5898d8','#4888c8','#68a8e8','#387898'],
+      ['#d8a040','#c89030','#e8b050','#b87820'],
+      ['#c87080','#b86070','#d88090','#985060'],
+      ['#88b870','#78a860','#98c880','#588850'],
+      ['#a870c0','#9860b0','#b880d0','#784890'],
+      ['#e8d890','#d8c880','#f0e8a0','#c8b870'],
+      ['#7898c0','#6888b0','#88a8d0','#587890'],
+      ['#e8b8a0','#d8a890','#f0c8b0','#c89880'],
+    ],
+    weights:[0.18,0.16,0.14,0.14,0.12,0.10,0.08,0.08]
+  },
+
+  picasso_blue: {
+    ground: ['#d0dce8','#c0ccd8','#e0ecf8','#b0bcc8'],
+    groups: [
+      ['#1840a0','#103090','#2050b0','#082080'],
+      ['#304878','#203868','#405888','#182858'],
+      ['#88a8c8','#78a0b8','#98b8d8','#688898'],
+      ['#a8b8d0','#98a8c0','#b8c8e0','#8898b0'],
+      ['#2848b8','#1838a8','#3858c8','#102890'],
+      ['#c8d4e8','#b8c4d8','#d8e4f8','#a8b4c8'],
+      ['#485870','#384860','#586880','#283848'],
+      ['#080818','#040410','#0c0c20','#020208'],
+    ],
+    weights:[0.22,0.18,0.16,0.12,0.12,0.08,0.06,0.06]
+  },
+
+  rembrant: {
+    ground: ['#1a1208','#140e06','#201608','#0c0a04'],
+    groups: [
+      ['#c89848','#b88838','#d8a858','#987028'],
+      ['#e8d898','#d8c888','#f0e8a8','#c8b878'],
+      ['#804020','#683010','#982808','#501808'],
+      ['#c8b070','#b8a060','#d8c080','#a89050'],
+      ['#403830','#302820','#504038','#201810'],
+      ['#e8c868','#d8b858','#f0d878','#c8a848'],
+      ['#686050','#585040','#786860','#484030'],
+      ['#f0e8d0','#e0d8c0','#f8f0e0','#d0c8b0'],
+    ],
+    weights:[0.22,0.16,0.14,0.14,0.10,0.10,0.08,0.06]
+  },
+
+  bacon: {
+    ground: ['#1a0e08','#140804','#200e08','#0c0604'],
+    groups: [
+      ['#d83818','#c02808','#f04820','#a01808'],
+      ['#282058','#181848','#302868','#100828'],
+      ['#c07830','#a86820','#d88840','#886010'],
+      ['#e8c0a0','#d8b090','#f0d0b0','#c8a080'],
+      ['#981810','#801008','#b01c12','#600808'],
+      ['#4840a0','#383090','#5850b0','#281870'],
+      ['#e08048','#d07038','#f09058','#b06028'],
+      ['#080808','#040404','#0c0c0c'],
+    ],
+    weights:[0.24,0.16,0.14,0.12,0.12,0.10,0.08,0.04]
+  },
+
+  vermeer: {
+    ground: ['#d8d0b8','#ccc4a8','#e4dcc8','#c0b898'],
+    groups: [
+      ['#1848a8','#103898','#2058b8','#082880'],
+      ['#e8d890','#d8c880','#f0e8a0','#c8b870'],
+      ['#c89860','#b88850','#d8a870','#a07840'],
+      ['#383870','#282860','#484880','#181840'],
+      ['#e8c878','#d8b868','#f0d888','#c8a858'],
+      ['#888070','#787060','#988880','#686050'],
+      ['#b88030','#a87020','#c89040','#907010'],
+      ['#f0ead8','#e0dac8','#f8f2e8','#d0cac0'],
+    ],
+    weights:[0.20,0.18,0.14,0.12,0.12,0.10,0.08,0.06]
+  },
+
+  dali: {
+    ground: ['#e8dcc0','#dcd0b0','#f0e4d0','#d4c8a8'],
+    groups: [
+      ['#d09030','#b87820','#e0a040','#986010'],
+      ['#1838a8','#102898','#2048b8','#081878'],
+      ['#c84020','#a83010','#e05030','#882008'],
+      ['#e8c878','#d8b868','#f0d888','#c8a858'],
+      ['#888040','#787030','#989048','#686020'],
+      ['#305890','#204880','#4068a0','#183870'],
+      ['#d0a858','#c09848','#e0b868','#a07838'],
+      ['#080808','#040404','#101010'],
+    ],
+    weights:[0.20,0.16,0.14,0.14,0.12,0.10,0.08,0.06]
+  },
+
+  klee: {
+    ground: ['#e8dcc8','#dcd0b8','#f0e4d8','#d4c8b0'],
+    groups: [
+      ['#d84828','#c03818','#e05838','#a02808'],
+      ['#1868b8','#1058a8','#2078c8','#084888'],
+      ['#58a840','#489830','#68b850','#387820'],
+      ['#d8a820','#c89810','#e8b830','#a88008'],
+      ['#9830a8','#882098','#a840b8','#681880'],
+      ['#e8c068','#d8b058','#f0d078','#c89848'],
+      ['#404888','#303878','#505898','#202858'],
+      ['#e07848','#d06838','#f08858','#c05828'],
+    ],
+    weights:[0.16,0.14,0.14,0.14,0.12,0.12,0.10,0.08]
+  },
+
+  malevich: {
+    ground: ['#f4f0e8','#ece8e0','#fcf8f0','#e4e0d8'],
+    groups: [
+      ['#c81010','#a80808','#e01818','#880000'],
+      ['#101010','#080808','#181818','#000000'],
+      ['#f8f8f8','#f0f0f0','#ffffff','#e8e8e8'],
+      ['#1010c8','#0808a8','#1818e0','#000088'],
+      ['#c8c8c8','#b8b8b8','#d8d8d8','#a8a8a8'],
+      ['#c89010','#b08008','#d8a018','#907008'],
+      ['#484848','#383838','#585858','#282828'],
+      ['#e8e8e8','#d8d8d8','#f0f0f0','#c8c8c8'],
+    ],
+    weights:[0.24,0.20,0.14,0.14,0.10,0.08,0.06,0.04]
+  },
+
+  kupka: {
+    ground: ['#0e0820','#080618','#140a28','#060410'],
+    groups: [
+      ['#c83060','#a82050','#e04070','#882040'],
+      ['#3060d0','#2050c0','#4070e0','#1840a0'],
+      ['#e8a020','#d09010','#f0b030','#b07808'],
+      ['#8820c0','#7010a8','#9830d8','#580890'],
+      ['#30c080','#20a870','#40d890','#108858'],
+      ['#e86830','#d05820','#f07840','#b04810'],
+      ['#6030e0','#5020c8','#7040f0','#4010b0'],
+      ['#c0e030','#a8c820','#d0f040','#88a810'],
+    ],
+    weights:[0.16,0.16,0.14,0.14,0.12,0.12,0.08,0.08]
+  },
+
+  morandi: {
+    ground: ['#e8e0d0','#dcd8c8','#f0e8dc','#d4ccc0'],
+    groups: [
+      ['#b8a888','#a89878','#c8b898','#908870'],
+      ['#a8b0a8','#98a098','#b8c0b8','#889088'],
+      ['#c0b098','#b0a088','#d0c0a8','#a09080'],
+      ['#c8c0a8','#b8b098','#d8d0b8','#a8a090'],
+      ['#a09898','#908888','#b0a8a8','#807878'],
+      ['#b8c0b0','#a8b0a0','#c8d0c0','#98a890'],
+      ['#c8a888','#b89878','#d8b898','#a88868'],
+      ['#d8d0c0','#c8c0b0','#e8e0d0','#b8b0a0'],
+    ],
+    weights:[0.16,0.14,0.14,0.14,0.12,0.12,0.10,0.08]
+  },
+
+  tacita: {
+    ground: ['#e8e4d8','#dedad0','#f0ece4','#d4d0c8'],
+    groups: [
+      ['#888070','#787060','#989080','#686050'],
+      ['#b8b0a0','#a8a090','#c8c0b0','#989080'],
+      ['#504838','#403828','#605040','#302818'],
+      ['#d8d0c0','#c8c0b0','#e8e0d0','#b8b0a0'],
+      ['#707868','#606858','#808878','#505848'],
+      ['#c0b8a8','#b0a898','#d0c8b8','#a09888'],
+      ['#383028','#281e18','#483828','#181008'],
+      ['#e8e0d0','#d8d0c0','#f0e8e0','#c8c0b0'],
+    ],
+    weights:[0.18,0.16,0.16,0.14,0.12,0.10,0.08,0.06]
+  },
+
+  lichtenstein: {
+    ground: ['#f8f0d8','#f0e8c8','#fff8e8','#e8e0c8'],
+    groups: [
+      ['#e81818','#c81010','#f82828','#a80808'],
+      ['#1818e8','#1010c8','#2828f8','#0808a8'],
+      ['#e8c018','#d0a810','#f8d028','#b08808'],
+      ['#e87828','#d06818','#f08838','#b05808'],
+      ['#101010','#080808','#181818','#000000'],
+      ['#f8f8f8','#f0f0f0','#ffffff','#e8e8e8'],
+      ['#18a818','#109810','#20b820','#087808'],
+      ['#c818a8','#a81090','#d820b8','#880870'],
+    ],
+    weights:[0.20,0.16,0.14,0.14,0.12,0.08,0.08,0.08]
+  },
+
+  kirchner: {
+    ground: ['#e0d8c0','#d4ccb0','#ece4cc','#c8c0a8'],
+    groups: [
+      ['#c82820','#a81818','#e03030','#880808'],
+      ['#d07820','#b86810','#e08830','#906008'],
+      ['#184888','#103878','#206098','#083060'],
+      ['#489018','#387818','#589828','#286008'],
+      ['#a82890','#902078','#c030a8','#701060'],
+      ['#d8a840','#c89830','#e8b850','#a87820'],
+      ['#1a1010','#100808','#221212','#080404'],
+      ['#e8c088','#d8b078','#f0d098','#c89060'],
+    ],
+    weights:[0.20,0.16,0.14,0.12,0.12,0.10,0.08,0.08]
+  },
+
+  signac: {
+    ground: ['#f0ece0','#e8e4d8','#f8f4ec','#e0dcd0'],
+    groups: [
+      ['#e04828','#c83818','#f05838','#a82808'],
+      ['#2868c0','#1858b0','#3878d0','#104890'],
+      ['#40a840','#308830','#50c050','#207020'],
+      ['#d8a030','#c09020','#e8b040','#a07810'],
+      ['#9838a8','#882898','#a848b8','#681878'],
+      ['#e8d060','#d8c050','#f0e070','#c8a840'],
+      ['#28a8b8','#1898a8','#38b8c8','#107888'],
+      ['#e890a0','#d88090','#f0a0b0','#c87080'],
+    ],
+    weights:[0.16,0.14,0.14,0.14,0.12,0.12,0.10,0.08]
+  },
+
+  miro: {
+    ground: ['#f8f4e0','#f0ecd8','#fff8e8','#e8e4d0'],
+    groups: [
+      ['#d01818','#b81010','#e82020','#980808'],
+      ['#1818c8','#1010a8','#2020d8','#080888'],
+      ['#e8b818','#d0a010','#f8c820','#b88808'],
+      ['#18a818','#109010','#20b820','#087008'],
+      ['#101010','#080808','#181818','#000000'],
+      ['#d83888','#c02878','#e84898','#a01860'],
+      ['#18b8d8','#10a0c0','#20c8e8','#0880a0'],
+      ['#e87818','#d06808','#f08828','#b05808'],
+    ],
+    weights:[0.18,0.16,0.16,0.14,0.12,0.10,0.08,0.06]
+  },
+
+  magritte: {
+    ground: ['#a8c0d8','#98b0c8','#b8d0e8','#8898a8'],
+    groups: [
+      ['#1a3060','#102050','#203870','#081840'],
+      ['#c89840','#b88830','#d8a850','#987020'],
+      ['#383028','#281e18','#483828','#181008'],
+      ['#88a8c8','#78a0b8','#98b8d8','#6888a8'],
+      ['#d8d0b8','#c8c0a8','#e8e0c8','#b8b098'],
+      ['#486888','#384878','#587898','#283058'],
+      ['#c0b090','#b0a080','#d0c0a0','#a09070'],
+      ['#080808','#040404','#101010'],
+    ],
+    weights:[0.22,0.16,0.14,0.14,0.12,0.10,0.08,0.04]
+  },
+
+  degas: {
+    ground: ['#f0e8d8','#e8dcc8','#f8f0e4','#e0d4c0'],
+    groups: [
+      ['#d890c0','#c880b0','#e8a0d0','#b07098'],
+      ['#8898d0','#7888c0','#98a8e0','#5868a0'],
+      ['#c0a850','#b09840','#d0b860','#907830'],
+      ['#e8c888','#d8b878','#f0d898','#c8a868'],
+      ['#788878','#687868','#889888','#586858'],
+      ['#d8b890','#c8a880','#e8c8a0','#b89870'],
+      ['#a87890','#987080','#b888a0','#786070'],
+      ['#e0d8c8','#d0c8b8','#f0e8d8','#c0b8a8'],
+    ],
+    weights:[0.18,0.16,0.14,0.14,0.12,0.10,0.08,0.08]
+  },
+
+  cezanne: {
+    ground: ['#e0d8c0','#d4ccb0','#ece4cc','#c8c0a8'],
+    groups: [
+      ['#c85028','#b04018','#d86038','#903008'],
+      ['#3870a8','#286098','#4880b8','#184878'],
+      ['#78a848','#689038','#88b858','#487828'],
+      ['#d8b048','#c8a038','#e8c058','#a88028'],
+      ['#884828','#782818','#984e28','#582008'],
+      ['#98b888','#88a878','#a8c898','#789068'],
+      ['#c88858','#b87848','#d89868','#987038'],
+      ['#e8dcc8','#d8ccb8','#f0e4d8','#c8bcb0'],
+    ],
+    weights:[0.18,0.16,0.14,0.14,0.12,0.10,0.08,0.08]
+  },
+
+  vangogh: {
+    ground: ['#e8e0b8','#dcd4a8','#f0e8c8','#d4cc98'],
+    groups: [
+      ['#1840a8','#103098','#2050b8','#082880'],
+      ['#e8c020','#d0a810','#f0d030','#b88808'],
+      ['#289040','#187830','#388050','#106020'],
+      ['#d04820','#b83810','#e05830','#902808'],
+      ['#c8a030','#b09020','#d8b040','#907808'],
+      ['#5878c8','#4868b8','#6888d8','#385898'],
+      ['#88a830','#788020','#98b840','#587010'],
+      ['#1818a0','#101090','#2020b0','#080870'],
+    ],
+    weights:[0.22,0.18,0.14,0.12,0.12,0.10,0.08,0.04]
+  },
+
+  ingres: {
+    ground: ['#e8e0d0','#dcd8c8','#f0e8dc','#d4ccc0'],
+    groups: [
+      ['#181858','#101048','#202068','#080830'],
+      ['#c8a870','#b89860','#d8b880','#988850'],
+      ['#e8e0c8','#d8d0b8','#f0e8d8','#c8c0a8'],
+      ['#702820','#601808','#802818','#500808'],
+      ['#a8a898','#989888','#b8b8a8','#888878'],
+      ['#d8c898','#c8b888','#e8d8a8','#b8a878'],
+      ['#383858','#282848','#484868','#182028'],
+      ['#f0e8d8','#e8dcc8','#f8f0e8','#d8d0c0'],
+    ],
+    weights:[0.20,0.18,0.14,0.12,0.12,0.10,0.08,0.06]
+  },
+
+  delacroix: {
+    ground: ['#d8c8a0','#ccbc90','#e4d4b0','#c0b080'],
+    groups: [
+      ['#a81818','#901010','#c02020','#700808'],
+      ['#284888','#183878','#305898','#102860'],
+      ['#c89830','#b08820','#d8a840','#907010'],
+      ['#3a6828','#2a5818','#4a7830','#1a4008'],
+      ['#d89868','#c88858','#e8a878','#a87848'],
+      ['#882818','#701808','#9c2e18','#500808'],
+      ['#e8d090','#d8c080','#f0e0a0','#c8b070'],
+      ['#080808','#040404','#101010'],
+    ],
+    weights:[0.20,0.16,0.14,0.12,0.12,0.10,0.10,0.06]
+  },
+
+  tissot: {
+    ground: ['#e8e4d4','#dcdcd0','#f0ece0','#d4d0c0'],
+    groups: [
+      ['#183878','#102868','#206088','#082058'],
+      ['#c04828','#a83818','#d85838','#882808'],
+      ['#d8c888','#c8b878','#e8d898','#b8a868'],
+      ['#484038','#383028','#584840','#281808'],
+      ['#a8b8d0','#98a8c0','#b8c8e0','#8898b0'],
+      ['#c88050','#b07040','#d89060','#907030'],
+      ['#d0d0c0','#c0c0b0','#e0e0d0','#b0b0a0'],
+      ['#080808','#040404','#0c0c0c'],
+    ],
+    weights:[0.20,0.16,0.14,0.14,0.12,0.10,0.08,0.06]
+  },
+
+  sargent: {
+    ground: ['#d8d0b8','#cccaa8','#e4dcc8','#c0b898'],
+    groups: [
+      ['#101030','#080820','#181840','#040410'],
+      ['#c8a060','#b89050','#d8b070','#987040'],
+      ['#e8e4d0','#d8d4c0','#f0ece0','#c8c4b0'],
+      ['#882818','#701808','#9c3020','#500c08'],
+      ['#9898a8','#888898','#a8a8b8','#707080'],
+      ['#d0b878','#c0a868','#e0c888','#a09858'],
+      ['#484040','#383030','#584848','#281818'],
+      ['#f0e8d8','#e0d8c8','#f8f0e8','#d0c8b8'],
+    ],
+    weights:[0.20,0.18,0.14,0.12,0.12,0.10,0.08,0.06]
+  },
+
+  sorolla: {
+    ground: ['#f0ece0','#e8e4d8','#f8f4ec','#e4e0d4'],
+    groups: [
+      ['#1858a8','#104898','#2068b8','#083880'],
+      ['#e8d040','#d8c030','#f0e050','#c8a820'],
+      ['#d8f0f8','#c8e0f0','#e8f8ff','#b8d0e8'],
+      ['#e89840','#d88830','#f0a850','#b87820'],
+      ['#f8f0e8','#f0e8e0','#fff8f8','#e8e0e0'],
+      ['#c8d8e8','#b8c8d8','#d8e8f8','#a8b8c8'],
+      ['#e07840','#d06830','#f08850','#b05820'],
+      ['#e8e8d0','#d8d8c0','#f0f0e0','#c8c8b0'],
+    ],
+    weights:[0.20,0.16,0.14,0.14,0.12,0.10,0.08,0.06]
+  },
+
+  tarkovsky: {
+    ground: ['#d8d0b8','#ccc8a8','#e4dcc8','#bcb898'],
+    groups: [
+      ['#484030','#383020','#584840','#281e10'],
+      ['#788870','#687860','#889880','#587050'],
+      ['#c8c0a8','#b8b098','#d8d0b8','#a8a088'],
+      ['#303828','#202818','#403838','#101408'],
+      ['#a8a898','#989888','#b8b8a8','#888878'],
+      ['#989880','#888870','#a8a890','#686858'],
+      ['#d8d0b8','#c8c0a8','#e8e0c8','#b8b098'],
+      ['#181410','#100c08','#201810','#080604'],
+    ],
+    weights:[0.18,0.16,0.16,0.14,0.12,0.10,0.08,0.06]
+  },
+
+  godard: {
+    ground: ['#f0e8e0','#e8e0d8','#f8f0e8','#e0d8d0'],
+    groups: [
+      ['#d01818','#b81010','#e82020','#980808'],
+      ['#1818b8','#1010a8','#2020c8','#080888'],
+      ['#101010','#080808','#181818','#000000'],
+      ['#f8f8f8','#f0f0f0','#ffffff','#e8e8e8'],
+      ['#e8c018','#d0a810','#f8d020','#b88808'],
+      ['#404040','#303030','#505050','#202020'],
+      ['#c8c8c8','#b8b8b8','#d8d8d8','#a8a8a8'],
+      ['#e87818','#d06808','#f08828','#b05808'],
+    ],
+    weights:[0.22,0.18,0.14,0.12,0.10,0.10,0.08,0.06]
+  },
+
+  antonioni: {
+    ground: ['#e0dcd0','#d4d0c4','#ece8dc','#c8c4b8'],
+    groups: [
+      ['#484840','#383830','#585850','#282820'],
+      ['#a0a898','#909888','#b0b8a8','#808878'],
+      ['#c8c0b0','#b8b0a0','#d8d0c0','#a8a090'],
+      ['#303028','#201e18','#403830','#101008'],
+      ['#808878','#707868','#909888','#606858'],
+      ['#d8d8c8','#c8c8b8','#e8e8d8','#b8b8a8'],
+      ['#584848','#483838','#685858','#382828'],
+      ['#e8e4d8','#d8d4c8','#f0ece4','#c8c4b8'],
+    ],
+    weights:[0.18,0.16,0.16,0.14,0.12,0.10,0.08,0.06]
+  },
+
+  mediterranean: {
+    ground: ['#f0e8d8','#e8dcc8','#f8f0e4','#e4dcc8'],
+    groups: [
+      ['#1870d0','#1060c0','#2080e0','#0850a0'],
+      ['#e8a030','#d09020','#f0b040','#b07810'],
+      ['#f0f0e0','#e8e8d8','#f8f8f0','#d8d8c8'],
+      ['#c84020','#b03010','#d85030','#882008'],
+      ['#289880','#187870','#389890','#106858'],
+      ['#e8d890','#d8c880','#f0e8a0','#c8b870'],
+      ['#2858a8','#184898','#3868b8','#103888'],
+      ['#e0b880','#d0a870','#f0c890','#c09860'],
+    ],
+    weights:[0.20,0.18,0.14,0.12,0.12,0.10,0.08,0.06]
+  },
+
+  persian: {
+    ground: ['#d8e8e0','#c8d8d0','#e8f0e8','#b8c8c0'],
+    groups: [
+      ['#186888','#105878','#207898','#084860'],
+      ['#c83028','#a82018','#d84030','#882008'],
+      ['#d8a820','#c09810','#e8b828','#a07808'],
+      ['#288848','#187838','#389858','#106828'],
+      ['#9828a8','#881898','#a838b8','#680878'],
+      ['#e8d888','#d8c878','#f0e898','#c8b868'],
+      ['#184878','#103868','#205888','#082858'],
+      ['#e8c8a8','#d8b898','#f0d8b8','#c8a888'],
+    ],
+    weights:[0.18,0.16,0.14,0.14,0.12,0.10,0.10,0.06]
+  },
+
+  japanese: {
+    ground: ['#f0ece0','#e8e4d8','#f8f4ec','#e4e0d4'],
+    groups: [
+      ['#c83030','#a82020','#d84040','#881010'],
+      ['#1848a0','#103890','#2058b0','#082880'],
+      ['#283818','#182808','#304020','#101008'],
+      ['#d8c880','#c8b870','#e8d890','#b8a860'],
+      ['#484848','#383838','#585858','#282828'],
+      ['#c89898','#b88888','#d8a8a8','#986878'],
+      ['#78a890','#688080','#88b8a0','#587060'],
+      ['#f0e8e0','#e8e0d8','#f8f0e8','#e0d8d0'],
+    ],
+    weights:[0.20,0.16,0.14,0.12,0.12,0.10,0.08,0.08]
+  },
+
+  sahara: {
+    ground: ['#e8d8a8','#dcc898','#f0e0b8','#d4c888'],
+    groups: [
+      ['#c88828','#b07818','#d89838','#906008'],
+      ['#a85818','#904808','#b86820','#703808'],
+      ['#e8c880','#d8b870','#f0d890','#c8a860'],
+      ['#481808','#381008','#581c08','#280804'],
+      ['#d8c8a0','#c8b890','#e8d8b0','#b8a880'],
+      ['#884818','#703808','#985820','#582808'],
+      ['#f0e8c8','#e8d8b8','#f8f0d8','#d8c8a8'],
+      ['#181008','#100804','#200e08','#080402'],
+    ],
+    weights:[0.22,0.18,0.14,0.12,0.12,0.10,0.08,0.04]
+  },
+
+  tundra: {
+    ground: ['#d8dcd8','#ccd0cc','#e4e8e4','#c0c4c0'],
+    groups: [
+      ['#708878','#607868','#808888','#506858'],
+      ['#c8d0c8','#b8c0b8','#d8e0d8','#a8b0a8'],
+      ['#484850','#383840','#585860','#282830'],
+      ['#a8b8a8','#98a898','#b8c8b8','#889888'],
+      ['#98a898','#888888','#a8b8a8','#788878'],
+      ['#d8d8d8','#c8c8c8','#e8e8e8','#b8b8b8'],
+      ['#586868','#485858','#687878','#384848'],
+      ['#e8ece8','#d8dcd8','#f0f4f0','#c8ccc8'],
+    ],
+    weights:[0.18,0.16,0.16,0.14,0.12,0.10,0.08,0.06]
+  },
+
+  volcanic: {
+    ground: ['#181010','#100808','#201414','#0c0808'],
+    groups: [
+      ['#e84820','#c83010','#f85830','#a82008'],
+      ['#d0a028','#b89018','#e0b038','#907808'],
+      ['#484040','#383030','#585050','#281818'],
+      ['#e8c870','#d8b860','#f0d880','#c8a850'],
+      ['#881818','#701010','#a01c1c','#500808'],
+      ['#d88040','#c07030','#e89050','#a06020'],
+      ['#383030','#282020','#483838','#181010'],
+      ['#f0c050','#d8a840','#f8d060','#c09030'],
+    ],
+    weights:[0.24,0.16,0.14,0.14,0.12,0.10,0.08,0.02]
+  },
+
+  bioluminescent: {
+    ground: ['#04080c','#020608','#060a10','#020408'],
+    groups: [
+      ['#08e8c8','#06d0b0','#0af0d0','#04a890'],
+      ['#18b8f8','#10a0e0','#20c8ff','#0888c0'],
+      ['#48e808','#38d000','#58f810','#28b000'],
+      ['#c808e8','#a800d0','#d810f8','#8800b0'],
+      ['#08d8a8','#06c098','#0ae8b8','#04a080'],
+      ['#e8c808','#d0b000','#f8d810','#b09000'],
+      ['#f80858','#e00040','#ff1068','#c00030'],
+      ['#0898d8','#0880c0','#10a8e8','#0668a0'],
+    ],
+    weights:[0.20,0.18,0.14,0.14,0.12,0.10,0.08,0.04]
+  },
+
+  xray: {
+    ground: ['#080818','#040410','#0c0c20','#020208'],
+    groups: [
+      ['#d8e8f8','#c8d8f0','#e8f0ff','#b8c8e8'],
+      ['#a0b8d8','#90a8c8','#b0c8e8','#8098b8'],
+      ['#606880','#505870','#707890','#404860'],
+      ['#e0e8f0','#d0d8e8','#f0f8ff','#c0c8d8'],
+      ['#4858a0','#384890','#5868b0','#283070'],
+      ['#8898b8','#7888a8','#98a8c8','#687898'],
+      ['#181828','#101018','#202030','#080810'],
+      ['#c0ccd8','#b0bcc8','#d0dce8','#a0acb8'],
+    ],
+    weights:[0.22,0.18,0.16,0.12,0.12,0.10,0.06,0.04]
+  },
+
+  mineral: {
+    ground: ['#e8e4d8','#dedad0','#f0ece4','#d4d0c8'],
+    groups: [
+      ['#5878a8','#486898','#6888b8','#385878'],
+      ['#a06838','#906028','#b07848','#704818'],
+      ['#88c8a0','#78b890','#98d8b0','#589878'],
+      ['#d8c090','#c8b080','#e8d0a0','#b89870'],
+      ['#8848a8','#783898','#9858b8','#582878'],
+      ['#c8a058','#b89048','#d8b068','#987838'],
+      ['#489878','#387868','#589888','#285848'],
+      ['#e0d8c8','#d0c8b8','#f0e8d8','#c0b8a8'],
+    ],
+    weights:[0.16,0.14,0.14,0.14,0.12,0.12,0.10,0.08]
+  },
+
+  sakura: {
+    ground: ['#f8f0f4','#f0e8ec','#fff8fc','#e8e0e8'],
+    groups: [
+      ['#e890b8','#d878a8','#f8a0c8','#c86090'],
+      ['#f0c8d8','#e8b8c8','#f8d8e8','#d8a0b8'],
+      ['#c85888','#b84878','#d86898','#984060'],
+      ['#a8d0a8','#98c098','#b8e0b8','#78a878'],
+      ['#d890c0','#c880b0','#e8a0d0','#b07098'],
+      ['#f8e0e8','#f0d0d8','#fff0f4','#e8c8d0'],
+      ['#884878','#783868','#986088','#582848'],
+      ['#f0e8f0','#e8d8e8','#f8f0f8','#d8c8d8'],
+    ],
+    weights:[0.22,0.16,0.14,0.12,0.12,0.10,0.08,0.06]
+  },
+
+  deepocean: {
+    ground: ['#040c18','#020810','#060e20','#02060c'],
+    groups: [
+      ['#0848a8','#063898','#0a58b8','#042878'],
+      ['#1088c8','#0878b8','#1898d8','#065898'],
+      ['#48d8e0','#38c8d0','#58e8f0','#28a8b0'],
+      ['#086888','#045878','#0a7898','#034858'],
+      ['#10b8d0','#08a0b8','#18c8e0','#068098'],
+      ['#0828a0','#041890','#0c38b0','#021070'],
+      ['#38a8b8','#289898','#48b8c8','#187888'],
+      ['#082040','#041830','#0c2850','#021018'],
+    ],
+    weights:[0.20,0.18,0.16,0.14,0.12,0.10,0.06,0.04]
+  },
+
+  oxidized: {
+    ground: ['#c8d8d0','#b8c8c0','#d8e8e0','#a8b8b0'],
+    groups: [
+      ['#287888','#186878','#386898','#105858'],
+      ['#88a890','#789880','#98b8a0','#688070'],
+      ['#c04820','#a83810','#d05830','#883008'],
+      ['#48887038','#387868','#589880','#286858'],
+      ['#d8c890','#c8b880','#e8d8a0','#b8a870'],
+      ['#587860','#486850','#687870','#384840'],
+      ['#a8c8b8','#98b8a8','#b8d8c8','#88a898'],
+      ['#181e18','#101408','#202018','#080c08'],
+    ],
+    weights:[0.20,0.18,0.14,0.12,0.12,0.10,0.08,0.06]
+  },
+
+  carnival: {
+    ground: ['#f8f0d8','#f0e8c8','#fff8e8','#e8e0d0'],
+    groups: [
+      ['#e82058','#c81048','#f83068','#a80838'],
+      ['#f89020','#e07810','#ffa030','#c86008'],
+      ['#20c8e8','#10b0d0','#30d8f8','#0890a8'],
+      ['#88d020','#70b810','#98e030','#509000'],
+      ['#a818e8','#9010c8','#b820f8','#7008a8'],
+      ['#f8d020','#e0b810','#f8e030','#c89808'],
+      ['#e84818','#d03808','#f05828','#b02808'],
+      ['#181818','#080808','#202020'],
+    ],
+    weights:[0.18,0.16,0.14,0.14,0.12,0.12,0.08,0.06]
+  },
+
+  mariana: {
+    ground: ['#02040a','#010308','#03060c','#010206'],
+    groups: [
+      ['#104878','#083868','#185888','#063058'],
+      ['#082858','#041848','#0c3068','#021038'],
+      ['#28b8c8','#20a0b0','#30c8d8','#1888a0'],
+      ['#0878a8','#066898','#0a88b8','#044878'],
+      ['#183848','#102838','#203858','#081828'],
+      ['#50c8d8','#40b8c8','#60d8e8','#3098a8'],
+      ['#081820','#040c18','#0c2028','#020810'],
+      ['#0848a8','#063898','#0a58b8','#042878'],
+    ],
+    weights:[0.20,0.18,0.16,0.14,0.12,0.10,0.06,0.04]
+  },
+
+  bauhaus: {
+    ground: ['#f0ece0','#e8e4d8','#f8f4ec','#e4e0d4'],
+    groups: [
+      ['#d01010','#b80808','#e81818','#980000'],
+      ['#0808c0','#0000a8','#1010d0','#000088'],
+      ['#e8c010','#d0a808','#f8d018','#b08808'],
+      ['#101010','#080808','#181818','#000000'],
+      ['#f0f0f0','#e8e8e8','#f8f8f8','#d8d8d8'],
+      ['#888888','#787878','#989898','#686868'],
+      ['#c0c0c0','#b0b0b0','#d0d0d0','#a0a0a0'],
+      ['#404040','#303030','#505050','#202020'],
+    ],
+    weights:[0.22,0.18,0.16,0.14,0.12,0.08,0.06,0.04]
+  },
+
+  manuscript: {
+    ground: ['#e8dfc0','#ddd4b0','#f0e8cc','#d4c8a0'],
+    groups: [
+      ['#581408','#401008','#680c04','#280804'],
+      ['#8c3010','#782808','#9c3818','#581808'],
+      ['#1a3868','#102858','#224878','#082040'],
+      ['#c89030','#b08020','#d8a040','#907010'],
+      ['#284818','#183808','#305820','#101808'],
+      ['#d8c090','#c8b080','#e8d0a0','#b09870'],
+      ['#a83818','#902808','#b84020','#701808'],
+      ['#181008','#100804','#200e08','#080402'],
+    ],
+    weights:[0.20,0.16,0.14,0.14,0.12,0.10,0.08,0.06]
+  },
+
+  glassworks: {
+    ground: ['#e8f4f8','#dceef4','#f0fafe','#d0e8f0'],
+    groups: [
+      ['#60b8d8','#50a8c8','#70c8e8','#4098b8'],
+      ['#a8d8e8','#98c8d8','#b8e8f8','#88b8c8'],
+      ['#d8f0f8','#c8e4f0','#e8f8ff','#b8d4e8'],
+      ['#3888a8','#287898','#4898b8','#186888'],
+      ['#c8e8f0','#b8d8e8','#d8f0f8','#a8c8d8'],
+      ['#88c0d0','#78b0c0','#98d0e0','#6890a0'],
+      ['#184858','#103848','#203858','#082838'],
+      ['#f0f8fc','#e8f0f8','#f8fcff','#d8e8f4'],
+    ],
+    weights:[0.20,0.16,0.16,0.14,0.12,0.10,0.08,0.04]
+  },
+
+  rottenleaf: {
+    ground: ['#c8b888','#b8a878','#d8c898','#a89868'],
+    groups: [
+      ['#484010','#382e08','#584810','#281e04'],
+      ['#786828','#686018','#887830','#484808'],
+      ['#a89048','#988038','#b8a058','#786828'],
+      ['#303018','#201e08','#403820','#101004'],
+      ['#989060','#887848','#a8a070','#685830'],
+      ['#584820','#483810','#685828','#381e08'],
+      ['#c8b878','#b8a868','#d8c888','#a89858'],
+      ['#100e04','#080602','#181008','#040200'],
+    ],
+    weights:[0.20,0.18,0.16,0.14,0.12,0.10,0.06,0.04]
+  },
+
+  midsummer: {
+    ground: ['#d8e8c8','#ccdcbc','#e4f0d4','#c0cca8'],
+    groups: [
+      ['#e88028','#d07018','#f09038','#b05808'],
+      ['#309840','#208830','#409850','#107820'],
+      ['#d8d840','#c8c830','#e8e850','#a8a820'],
+      ['#a05818','#904808','#b06820','#703808'],
+      ['#78c848','#68b038','#88d858','#488828'],
+      ['#f0d870','#e0c860','#f8e880','#d0b850'],
+      ['#483818','#382808','#583c18','#281808'],
+      ['#c8e8a0','#b8d890','#d8f0b0','#a8c880'],
+    ],
+    weights:[0.18,0.16,0.14,0.14,0.12,0.12,0.08,0.06]
+  },
+};
+
+let randomPalCache = null;
+function makeRandomPalette(seed) {
+  const r = mkRng(seed);
+  const hsl = (h,s,l) => `hsl(${h|0},${s|0}%,${l|0}%)`;
+  const h1 = r()*360, h2=(h1+120+r()*60)%360, h3=(h1+240+r()*60)%360, h4=(h1+60+r()*40)%360;
+  const gL = 72+r()*15;
+  return {
+    ground: [hsl(h1,18+r()*12,gL), hsl(h1,14+r()*10,gL-5)],
+    groups: [
+      [hsl(h1,70,22),hsl(h1,65,18),hsl(h1,75,28),hsl(h1,60,16)],
+      [hsl(h2,65,28),hsl(h2,70,23),hsl(h2,60,33),hsl(h2,75,18)],
+      [hsl(h3,60,33),hsl(h3,65,28),hsl(h3,55,38),hsl(h3,70,23)],
+      [hsl(h4,50,48),hsl(h4,55,43),hsl(h4,45,53),hsl(h4,60,38)],
+      [hsl(h1,80,14),hsl(h1,85,11),hsl(h1,75,17)],
+      [hsl(h2,40,63),hsl(h2,45,58),hsl(h2,35,68)],
+      [hsl(h3,18,78),hsl(h3,14,83),hsl(h3,22,73)],
+      [hsl(h4,70,18),hsl(h4,65,16),hsl(h4,75,20)],
+    ],
+    weights:[0.20,0.18,0.15,0.12,0.12,0.10,0.07,0.06]
+  };
+}
+
+function getActivePalette() {
+  const id = document.getElementById('pal').value;
+  let base;
+  if (id === 'random') {
+    if (!randomPalCache) randomPalCache = makeRandomPalette(lastSeed ^ 0xabcd1234);
+    base = randomPalCache;
+  } else {
+    base = PALETTES[id] || PALETTES.original;
+  }
+
+  // Clone and override with picker values
+  const pal = JSON.parse(JSON.stringify(base));
+  pal.ground = [document.getElementById('cp-g').value];
+  
+  // Update as many groups as we have pickers for
+  for (let i=0; i<8; i++) {
+    if (pal.groups[i]) {
+      pal.groups[i] = [document.getElementById('cp-' + i).value];
+    }
+  }
+  
+  // Ensure we don't have undefined groups if base had fewer
+  pal.groups = pal.groups.filter(g => g !== undefined);
+  
+  return pal;
+}
+
+function anyColor(rng, pal, hJitter = 0, fieldConfig = null) {
+  if (fieldConfig && fieldConfig.mode === 'fields') {
+    return sampleSpectralField(rng, fieldConfig);
+  }
+  
+  let r = rng(), cum = 0, col;
+  for (let i=0; i<pal.weights.length; i++) {
+    cum += pal.weights[i];
+    if (r < cum) { col = pick(rng, pal.groups[i]); break; }
+  }
+  if (!col) col = pick(rng, pal.groups[0]);
+
+  if (hJitter > 0) {
+    // Convert hex to HSL, jitter H, convert back
+    return applyHueJitter(col, (rng() - 0.5) * hJitter);
+  }
+  return col;
+}
+
+function sampleSpectralField(rng, cfg) {
+  const isB = rng()*100 < cfg.mix;
+  const f = isB ? cfg.fieldB : cfg.fieldA;
+  const h = (f.h + (rng()-0.5)*f.hSpread + 360) % 360;
+  const s = Math.max(0, Math.min(100, f.s + (rng()-0.5)*20));
+  const l = Math.max(0, Math.min(100, f.l + (rng()-0.5)*20));
+  return hslToHex(h, s, l);
+}
+
+function hslToHex(h, s, l) {
+  l /= 100;
+  const a = s * Math.min(l, 1 - l) / 100;
+  const f = n => {
+    const k = (n + h / 30) % 12;
+    const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+    return Math.round(255 * color).toString(16).padStart(2, '0');
+  };
+  return `#${f(0)}${f(8)}${f(4)}`;
+}
+
+function applyHueJitter(hex, amount) {
+  // Simple hex to RGB to HSL jitter
+  let r = parseInt(hex.slice(1,3), 16) / 255;
+  let g = parseInt(hex.slice(3,5), 16) / 255;
+  let b = parseInt(hex.slice(5,7), 16) / 255;
+  let max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h, s, l = (max + min) / 2;
+  if (max === min) h = s = 0;
+  else {
+    let d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+      case g: h = (b - r) / d + 2; break;
+      case b: h = (r - g) / d + 4; break;
+    }
+    h /= 6;
+  }
+  h = (h + amount / 360 + 1) % 1;
+  // Back to RGB
+  const hue2rgb = (p, q, t) => {
+    if(t < 0) t += 1; if(t > 1) t -= 1;
+    if(t < 1/6) return p + (q - p) * 6 * t;
+    if(t < 1/2) return q;
+    if(t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+    return p;
+  };
+  let q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  let p = 2 * l - q;
+  r = hue2rgb(p, q, h + 1/3); g = hue2rgb(p, q, h); b = hue2rgb(p, q, h - 1/3);
+  const toHex = x => Math.round(x * 255).toString(16).padStart(2, '0');
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+function updateSwatches() {
+  const pal = getActivePalette();
+  const el = document.getElementById('pal-swatches');
+  el.innerHTML = '';
+  [pal.ground[0], ...pal.groups.map(g=>g[0])].slice(0,10).forEach(col => {
+    const sp = document.createElement('span');
+    sp.className = 'sw'; sp.style.background = col;
+    el.appendChild(sp);
+  });
+}
+
+function syncPickers() {
+  const id = document.getElementById('pal').value;
+  let base = (id === 'random') 
+    ? (randomPalCache || makeRandomPalette(lastSeed ^ 0xabcd1234))
+    : (PALETTES[id] || PALETTES.original);
+  
+  if (!document.getElementById('lock-bg').checked) {
+    document.getElementById('cp-g').value = base.ground[0];
+  }
+  for (let i=0; i<8; i++) {
+    if (base.groups[i]) {
+      document.getElementById('cp-'+i).value = base.groups[i][0];
+    }
+  }
+}
+
+function onPresetChange() {
+  randomPalCache = null;
+  syncPickers();
+  updateSwatches();
+  generate();
+}
+
+function resetPalette() {
+  syncPickers();
+  updateSwatches();
+  generate();
+}
+
+// ── NOISE ────────────────────────────────────────────────
+function makeNoise(rng, gW, gH) {
+  const g = new Float32Array((gW+1)*(gH+1));
+  for (let i=0;i<g.length;i++) g[i]=rng()*2-1;
+  const lerp=(a,b,t)=>a+(b-a)*(3*t*t-2*t*t*t);
+  return (x,y)=>{
+    const gx=Math.floor(x)|0, gy=Math.floor(y)|0;
+    const fx=x-gx, fy=y-gy;
+    const idx=(a,b)=>Math.min(b,gH)*(gW+1)+Math.min(a,gW);
+    return lerp(lerp(g[idx(gx,gy)],g[idx(gx+1,gy)],fx),lerp(g[idx(gx,gy+1)],g[idx(gx+1,gy+1)],fx),fy);
+  };
+}
+
+// ── MARK FUNCTIONS (all receive S, opac explicitly) ───────
+
+function flowField(rng,x,y,w,h,col,flow,weight,S,opac) {
+  const n1=makeNoise(mkRng2(rng),8,8), n2=makeNoise(mkRng2(rng),12,10);
+  ctx.strokeStyle=col; ctx.lineWidth=S*(0.4+rng()*weight*0.4);
+  ctx.lineCap='round'; ctx.globalAlpha=opac*(0.35+rng()*0.45);
+  for (let l=0,nL=20+Math.floor(rng()*60); l<nL; l++) {
+    ctx.beginPath(); let px=x+rng()*w, py=y+rng()*h; ctx.moveTo(px,py);
+    for (let s=0,st=20+Math.floor(rng()*60); s<st; s++) {
+      const nx=(px-x)/w*6, ny=(py-y)/h*6;
+      const a=n1(nx,ny)*Math.PI*2+n2(nx*.5,ny*.5)*Math.PI;
+      px+=Math.cos(a)*flow*0.35; py+=Math.sin(a)*flow*0.25;
+      if (px<x-10||px>x+w+10||py<y-10||py>y+h+10) break;
+      ctx.lineTo(px,py);
+    }
+    ctx.stroke();
+  }
+  ctx.lineCap='butt';
+}
+
+function myceliumBranch(rng,sx,sy,angle,len,depth,S,flow,growth=0) {
+  if (depth<=0||len<S*0.5) return;
+  const growthMult = 1 + (growth / 100);
+  const ex=sx+Math.cos(angle)*len*growthMult+(rng()-.5)*flow*.3;
+  const ey=sy+Math.sin(angle)*len*growthMult+(rng()-.5)*flow*.3;
+  ctx.lineWidth=Math.max(S*.2,depth*S*.35);
+  ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(ex,ey); ctx.stroke();
+  const splits=rng()<.3?3:2;
+  for (let s=0;s<splits;s++) {
+    const da=(s/(splits-1)-.5)*(0.6+rng()*.5)+(rng()-.5)*.3;
+    if (rng()<.85) myceliumBranch(rng,ex,ey,angle+da,len*(.55+rng()*.3),depth-1,S,flow,growth);
+  }
+}
+function myceliumZone(rng,x,y,w,h,col,flow,S,opac,growth=40) {
+  ctx.strokeStyle=col; ctx.globalAlpha=opac*(0.4+rng()*.45); ctx.lineCap='round';
+  const nBranches = 2 + Math.floor(rng()*4) + Math.floor(growth/25);
+  for (let i=0,n=nBranches; i<n; i++)
+    myceliumBranch(rng,x+rng()*w,y+rng()*h,rng()*Math.PI*2,S*(15+rng()*35),6+Math.floor(rng()*3),S,flow,growth);
+  ctx.lineCap='butt';
+}
+
+function cellWalls(rng,x,y,w,h,col,flow,S,opac) {
+  ctx.strokeStyle=col; ctx.lineWidth=S*(0.5+rng()*1.5); ctx.globalAlpha=opac*(0.4+rng()*.45);
+  for (let i=0,n=4+Math.floor(rng()*10); i<n; i++) {
+    const px=x+rng()*w, py=y+rng()*h, r=S*(10+rng()*40), bumps=6+Math.floor(rng()*8);
+    ctx.beginPath();
+    for (let b=0;b<=bumps;b++) {
+      const a=(b/bumps)*Math.PI*2, br=r*(0.6+rng()*.7);
+      const bx=px+Math.cos(a)*br+(rng()-.5)*flow*.3, by=py+Math.sin(a)*br+(rng()-.5)*flow*.3;
+      b===0?ctx.moveTo(bx,by):ctx.lineTo(bx,by);
+    }
+    ctx.closePath();
+    if (rng()<.3){const ga=ctx.globalAlpha; ctx.globalAlpha=ga*.4; ctx.fill(); ctx.globalAlpha=ga;}
+    ctx.stroke();
+  }
+}
+
+function coral(rng,cx,cy,maxR,col,flow,S,opac) {
+  ctx.strokeStyle=col; ctx.lineWidth=S*(0.6+rng()*1.5); ctx.globalAlpha=opac*(0.4+rng()*.4);
+  for (let r=0,rings=4+Math.floor(rng()*10); r<rings; r++) {
+    const rad=(r/rings)*maxR+rng()*S*10, bumps=8+Math.floor(rng()*16);
+    ctx.beginPath();
+    for (let i=0;i<=bumps*2;i++) {
+      const a=(i/(bumps*2))*Math.PI*2;
+      const dr=rad+Math.sin(a*(3+Math.floor(rng()*4))+rng())*flow*.4+(rng()-.5)*flow*.3;
+      ctx.lineTo(cx+Math.cos(a)*dr, cy+Math.sin(a)*dr);
+    }
+    ctx.closePath(); ctx.stroke();
+  }
+}
+
+function fur(rng,x,y,w,h,col,flow,weight,S,opac) {
+  ctx.strokeStyle=col; ctx.lineCap='round'; ctx.globalAlpha=opac*(0.35+rng()*.45);
+  const horiz=rng()<.5, gap=S*(1+rng()*4);
+  if (horiz) {
+    const bY=y+rng()*h;
+    for (let lx=x;lx<x+w;lx+=gap) {
+      const len=S*(4+rng()*20), lean=(rng()-.5)*flow*.3;
+      ctx.lineWidth=S*(0.3+rng()*weight*.15);
+      ctx.beginPath(); ctx.moveTo(lx,bY+(rng()-.5)*flow*.2);
+      ctx.quadraticCurveTo(lx+lean*.5,bY-len*.5,lx+lean,bY-len); ctx.stroke();
+    }
+  } else {
+    const bX=x+rng()*w;
+    for (let ly=y;ly<y+h;ly+=gap) {
+      const len=S*(4+rng()*20), lean=(rng()-.5)*flow*.3;
+      ctx.lineWidth=S*(0.3+rng()*weight*.15);
+      ctx.beginPath(); ctx.moveTo(bX+(rng()-.5)*flow*.2,ly);
+      ctx.quadraticCurveTo(bX+len*.5,ly+lean*.5,bX+len,ly+lean); ctx.stroke();
+    }
+  }
+  ctx.lineCap='butt';
+}
+
+function topology(rng,x,y,w,h,col,flow,S,opac) {
+  const noise=makeNoise(mkRng2(rng),6,6);
+  ctx.strokeStyle=col; ctx.lineWidth=S*(0.5+rng()*1.2); ctx.globalAlpha=opac*(0.4+rng()*.4);
+  for (let r=0,rows=5+Math.floor(rng()*18); r<rows; r++) {
+    ctx.beginPath(); const yB=y+(r/rows)*h; let lx=x; ctx.moveTo(lx,yB);
+    while (lx<x+w) {
+      const step=S*(5+rng()*15);
+      const bend=noise((lx-x)/w*5,(yB-y)/(h||1)*5)*flow*.8;
+      ctx.lineTo(lx+step,yB+bend+(rng()-.5)*flow*.15); lx+=step;
+    }
+    ctx.stroke();
+  }
+}
+
+function tidePool(rng,x,y,w,h,col,flow,S,opac) {
+  ctx.strokeStyle=col; ctx.globalAlpha=opac*(0.3+rng()*.45);
+  for (let i=0,n=3+Math.floor(rng()*8); i<n; i++) {
+    ctx.lineWidth=S*(0.5+rng()*2);
+    const cx=x+rng()*w, cy=y+rng()*h, rx=S*(10+rng()*60), ry=S*(8+rng()*50);
+    const bumps=12+Math.floor(rng()*12);
+    ctx.beginPath();
+    for (let b=0;b<=bumps;b++) {
+      const a=(b/bumps)*Math.PI*2, wob=1+(rng()-.5)*flow*.04;
+      const px=cx+Math.cos(a)*rx*wob+(rng()-.5)*flow*.15;
+      const py=cy+Math.sin(a)*ry*wob+(rng()-.5)*flow*.15;
+      b===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+    }
+    ctx.closePath();
+    if (rng()<.25){const ga=ctx.globalAlpha; ctx.globalAlpha=ga*.3; ctx.fill(); ctx.globalAlpha=ga;}
+    ctx.stroke();
+  }
+}
+
+function woodgrain(rng,x,y,w,h,col,flow,S,opac) {
+  const noise=makeNoise(mkRng2(rng),5,5);
+  ctx.strokeStyle=col; ctx.lineWidth=S*(0.5+rng()*1.2); ctx.globalAlpha=opac*(0.35+rng()*.4);
+  const cx=x+w*(.3+rng()*.4), cy=y+h*(.3+rng()*.4), rings=5+Math.floor(rng()*15);
+  for (let r=1;r<=rings;r++) {
+    const t=r/rings; ctx.beginPath();
+    for (let i=0;i<=40;i++) {
+      const a=(i/40)*Math.PI*2;
+      const bx=cx+Math.cos(a)*w*t*.55, by=cy+Math.sin(a)*h*t*.45;
+      const drift=noise((bx-x)/w*4,(by-y)/(h||1)*4)*flow*.5;
+      const px=bx+drift*Math.cos(a+Math.PI/2), py=by+drift*Math.sin(a+Math.PI/2);
+      i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+    }
+    ctx.closePath(); ctx.stroke();
+  }
+}
+
+function veinB(rng,bx,by,angle,len,depth,S,flow,x,y,w,h,growth=0) {
+  if (depth<=0||len<S*2) return;
+  const growthMult = 1 + (growth / 100);
+  const drift=(rng()-.5)*flow*.2;
+  const ex=bx+Math.cos(angle+drift)*len*growthMult, ey=by+Math.sin(angle+drift)*len*growthMult;
+  if (ex<x-S*20||ex>x+w+S*20||ey<y-S*20||ey>y+h+S*20) return;
+  ctx.beginPath(); ctx.moveTo(bx,by);
+  ctx.quadraticCurveTo((bx+ex)/2+(rng()-.5)*flow*.4,(by+ey)/2+(rng()-.5)*flow*.4,ex,ey);
+  ctx.stroke();
+  const nl=len*(.55+rng()*.25), nb=rng()<.2?3:2;
+  for (let b=0; b<nb; b++) veinB(rng,ex,ey,angle+(b/(nb-1)-.5)*(0.5+rng()*.8),nl,depth-1,S,flow,x,y,w,h,growth);
+}
+function veins(rng,x,y,w,h,col,flow,S,opac,growth=40) {
+  ctx.strokeStyle=col; ctx.lineCap='round'; ctx.globalAlpha=opac*(0.4+rng()*.45);
+  veinB(rng,x+rng()*w,y+rng()*h,rng()*Math.PI*2,S*(15+rng()*40),7+Math.floor(rng()*3),S,flow,x,y,w,h,growth);
+  ctx.lineCap='butt';
+}
+
+function brushDrag(rng,x,y,w,h,col,flow,weight,S,opac) {
+  ctx.lineCap='round'; ctx.lineJoin='round'; ctx.globalAlpha=opac*(0.25+rng()*.4);
+  for (let s=0,n=2+Math.floor(rng()*5); s<n; s++) {
+    ctx.strokeStyle=col; let lx=x+rng()*w, ly=y+rng()*h;
+    for (let p=0,pts=6+Math.floor(rng()*16); p<pts; p++) {
+      ctx.lineWidth=S*(0.5+rng()*weight*.8)*(1-p/pts*.7);
+      const nx=lx+(rng()-.3)*flow*1.2, ny=ly+(rng()-.5)*flow*.8;
+      ctx.beginPath(); ctx.moveTo(lx,ly);
+      ctx.quadraticCurveTo((lx+nx)/2+(rng()-.5)*flow*.3,(ly+ny)/2+(rng()-.5)*flow*.3,nx,ny);
+      ctx.stroke(); lx=nx; ly=ny;
+    }
+  }
+  ctx.lineCap='butt'; ctx.lineJoin='miter';
+}
+
+function lichen(rng,x,y,w,h,col,S,opac) {
+  const noise=makeNoise(mkRng2(rng),8,8);
+  ctx.fillStyle=col; ctx.globalAlpha=opac*(0.4+rng()*.45);
+  const n=Math.floor(w*h/(S*(20+rng()*60)));
+  for (let i=0;i<n;i++) {
+    const lx=x+rng()*w, ly=y+rng()*h;
+    if (noise((lx-x)/w*7,(ly-y)/(h||1)*7) > 0.2+rng()*.3) {
+      ctx.beginPath(); ctx.arc(lx,ly,S*(0.8+rng()*3.5),0,Math.PI*2); ctx.fill();
+    }
+  }
+}
+
+function marbling(rng,x,y,w,h,col,flow,S,opac) {
+  const noise=makeNoise(mkRng2(rng),6,6);
+  ctx.strokeStyle=col; ctx.lineWidth=S*(0.5+rng()*1.5); ctx.globalAlpha=opac*(0.3+rng()*.4);
+  const bands=5+Math.floor(rng()*12), freq=0.02+rng()*.06, amp=flow*(.3+rng()*.7);
+  for (let b=0;b<bands;b++) {
+    ctx.beginPath(); const yBase=y+(b/bands)*h; let lx=x; ctx.moveTo(lx,yBase);
+    while (lx<=x+w) {
+      const dy=Math.sin(lx*freq+noise((lx-x)/w*5,(yBase-y)/(h||1)*5)*3)*amp
+               +noise((lx-x)/w*5+1,(yBase-y)/(h||1)*5)*flow*.4;
+      ctx.lineTo(lx,yBase+dy); lx+=S*4;
+    }
+    ctx.stroke();
+  }
+}
+
+function smear(rng,x,y,w,h,col,flow,opac) {
+  ctx.globalAlpha=opac*(0.06+rng()*.18); ctx.fillStyle=col;
+  ctx.beginPath();
+  for (let i=0,n=7+Math.floor(rng()*7); i<n; i++) {
+    const a=(i/n)*Math.PI*2, r=Math.min(w,h)*(.25+rng()*.5);
+    const px=x+w/2+Math.cos(a)*r+(rng()-.5)*flow*.5;
+    const py=y+h/2+Math.sin(a)*r+(rng()-.5)*flow*.5;
+    i===0?ctx.moveTo(px,py):ctx.quadraticCurveTo(
+      x+w/2+Math.cos(a-.3)*r*1.1, y+h/2+Math.sin(a-.3)*r*1.1, px, py);
+  }
+  ctx.closePath(); ctx.fill();
+}
+
+function pollen(rng,x,y,w,h,col,ground,S,opac) {
+  ctx.fillStyle=col; ctx.strokeStyle=col; ctx.globalAlpha=opac*(0.45+rng()*.4);
+  for (let i=0,n=5+Math.floor(rng()*25); i<n; i++) {
+    const px=x+rng()*w, py=y+rng()*h, type=Math.floor(rng()*4);
+    ctx.lineWidth=S*(0.5+rng()*1.5); ctx.beginPath();
+    if (type===0) {
+      ctx.ellipse(px,py,S*(2+rng()*8),S*(1+rng()*5),rng()*Math.PI,0,Math.PI*2); ctx.fill();
+    } else if (type===1) {
+      const r=S*(3+rng()*8); ctx.arc(px,py,r,0,Math.PI*2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(px+r*.3,py,r,0,Math.PI*2);
+      const fc=ctx.fillStyle; ctx.fillStyle=ground; ctx.fill(); ctx.fillStyle=fc;
+    } else if (type===2) {
+      const r=S*(1.5+rng()*4); ctx.arc(px,py,r,0,Math.PI*2); ctx.fill();
+      for(let l=0,legs=3+Math.floor(rng()*5);l<legs;l++){
+        const a=(l/legs)*Math.PI*2, lr=r+S*(2+rng()*6);
+        ctx.moveTo(px+Math.cos(a)*r,py+Math.sin(a)*r);
+        ctx.lineTo(px+Math.cos(a)*lr,py+Math.sin(a)*lr);
+      }
+      ctx.stroke();
+    } else {
+      const ts=S*(5+rng()*8);
+      ctx.moveTo(px,py-ts);
+      ctx.quadraticCurveTo(px+S*(3+rng()*4),py, px,py+S*(3+rng()*5));
+      ctx.quadraticCurveTo(px-S*(3+rng()*4),py, px,py-ts); ctx.fill();
+    }
+  }
+}
+
+function shards(rng,x,y,w,h,col,flow,S,opac) {
+  ctx.globalAlpha=opac*(0.3+rng()*.4);
+  for (let i=0,n=2+Math.floor(rng()*4); i<n; i++) {
+    const cx=x+rng()*w, cy=y+rng()*h, r=S*(30+rng()*100);
+    const pts=3+Math.floor(rng()*3);
+    const angOff=rng()*Math.PI;
+    
+    // Draw twice for a shadow/depth effect
+    for(let k=0; k<2; k++) {
+      ctx.fillStyle = k===0 ? 'rgba(0,0,0,0.2)' : col;
+      const off = k===0 ? S*4 : 0;
+      ctx.beginPath();
+      for (let j=0; j<pts; j++) {
+        const a=(j/pts)*Math.PI*2 + angOff + (rng()-.5)*0.2;
+        const rr=r*(0.5+rng()*.7);
+        j===0?ctx.moveTo(cx+off+Math.cos(a)*rr, cy+off+Math.sin(a)*rr):ctx.lineTo(cx+off+Math.cos(a)*rr, cy+off+Math.sin(a)*rr);
+      }
+      ctx.closePath(); ctx.fill();
+    }
+  }
+}
+
+function bloom(rng,x,y,w,h,col,flow,S,opac) {
+  const cx=x+rng()*w, cy=y+rng()*h, r=S*(60+rng()*150);
+  const g=ctx.createRadialGradient(cx,cy,0,cx,cy,r);
+  g.addColorStop(0, col);
+  g.addColorStop(0.3, col);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  ctx.globalAlpha=opac*(0.2+rng()*.3);
+  ctx.fillStyle=g;
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+
+function stipple(rng,x,y,w,h,col,S,opac) {
+  ctx.fillStyle=col; ctx.globalAlpha=opac*(0.5+rng()*.4);
+  const n=Math.floor(w*h/(S*S*8));
+  for (let i=0;i<n;i++) {
+    ctx.fillRect(x+rng()*w, y+rng()*h, S*0.8, S*0.8);
+  }
+}
+
+function foliage(rng,x,y,w,h,col,S,opac,growth=40) {
+  ctx.fillStyle=col; ctx.globalAlpha=opac*(0.4+rng()*.4);
+  const nBranches = 3 + Math.floor(rng()*10) + Math.floor(growth/20);
+  for (let i=0,n=nBranches; i<n; i++) {
+    const px=x+rng()*w, py=y+rng()*h, r=S*(8+rng()*20)*(1+growth/100), rot=rng()*Math.PI*2;
+    ctx.save(); ctx.translate(px,py); ctx.rotate(rot);
+    // Draw a small sprig instead of one leaf
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0,-r); ctx.strokeStyle=col; ctx.lineWidth=S; ctx.stroke();
+    for(let j=0; j<3; j++) {
+      ctx.save(); ctx.translate(0, -r*(0.3+j*0.3)); ctx.rotate((rng()-0.5)*2);
+      ctx.beginPath(); ctx.moveTo(0,0);
+      ctx.quadraticCurveTo(r*.6,-r*.6, r,0);
+      ctx.quadraticCurveTo(r*.6,r*.6, 0,0);
+      ctx.fill(); ctx.restore();
+    }
+    ctx.restore();
+  }
+}
+
+// ── ZONE SYSTEM ──────────────────────────────────────────
+const MARK_TYPES = ['flowfield','mycelium','cells','coral','fur','topology',
+                    'tidepool','woodgrain','veins','brush','lichen','marbling','smear',
+                    'pollen','shards','bloom','stipple','foliage','glitchstep','inkbleed'];
+
+function glitchstep(rng,x,y,w,h,col,flow,S,opac) {
+  const dx=(rng()-.5)*flow*5, dy=(rng()-.5)*flow*5;
+  ctx.save(); ctx.translate(dx,dy);
+  stipple(rng,x,y,w,h,col,S,opac);
+  ctx.restore();
+}
+
+function inkbleed(rng,x,y,w,h,col,flow,S,opac) {
+  const cx=x+rng()*w, cy=y+rng()*h, r=S*(20+rng()*60);
+  for(let i=0; i<5; i++) {
+    const rr=r*(1+i*0.4);
+    ctx.globalAlpha=opac*(0.1/(i+1));
+    ctx.fillStyle=col; ctx.beginPath(); ctx.arc(cx,cy,rr,0,Math.PI*2); ctx.fill();
+  }
+}
+
+function applyMark(rng,type,x,y,w,h,flow,weight,S,opac,pal,ground,hJitter=0,growth=40) {
+  const col=anyColor(rng,pal,hJitter);
+  switch(type) {
+    case 'flowfield': flowField(rng,x,y,w,h,col,flow,weight,S,opac); break;
+    case 'mycelium':  myceliumZone(rng,x,y,w,h,col,flow,S,opac,growth); break;
+    case 'cells':     cellWalls(rng,x,y,w,h,col,flow,S,opac); break;
+    case 'coral':     coral(rng,x+rng()*w,y+rng()*h,S*20+rng()*S*80+Math.min(w,h)*.3*(1+growth/100),col,flow,S,opac); break;
+    case 'fur':       fur(rng,x,y,w,h,col,flow,weight,S,opac); break;
+    case 'topology':  topology(rng,x,y,w,h,col,flow,S,opac); break;
+    case 'tidepool':  tidePool(rng,x,y,w,h,col,flow,S,opac); break;
+    case 'woodgrain': woodgrain(rng,x,y,w,h,col,flow,S,opac); break;
+    case 'veins':     veins(rng,x,y,w,h,col,flow,S,opac,growth); break;
+    case 'brush':     brushDrag(rng,x,y,w,h,col,flow,weight,S,opac); break;
+    case 'lichen':    lichen(rng,x,y,w,h,col,S,opac); break;
+    case 'marbling':  marbling(rng,x,y,w,h,col,flow,S,opac); break;
+    case 'smear':     smear(rng,x,y,w,h,col,flow,opac); break;
+    case 'pollen':    pollen(rng,x,y,w,h,col,ground,S,opac); break;
+    case 'shards':    shards(rng,x,y,w,h,col,flow,S,opac); break;
+    case 'bloom':     bloom(rng,x,y,w,h,col,flow,S,opac); break;
+    case 'stipple':   stipple(rng,x,y,w,h,col,S,opac); break;
+    case 'foliage':   foliage(rng,x,y,w,h,col,S,opac,growth); break;
+    case 'glitchstep': glitchstep(rng,x,y,w,h,col,flow,S,opac); break;
+    case 'inkbleed':   inkbleed(rng,x,y,w,h,col,flow,S,opac); break;
+  }
+}
+
+function drawRegion(rng,x,y,w,h,flow,weight,S,opac,pal,ground,chaosAmt,hJitter=0,markPool=MARK_TYPES,growth=40) {
+  ctx.save();
+  ctx.beginPath();
+  const n=6+Math.floor(rng()*6), cx2=x+w/2, cy2=y+h/2;
+  const rx=w*.45+rng()*w*.1, ry=h*.45+rng()*h*.1;
+  const jitter = chaosAmt * 0.5 * S;
+  
+  for (let i=0;i<=n;i++) {
+    const a=(i/n)*Math.PI*2, wob=0.7+rng()*.6;
+    const px=cx2+Math.cos(a)*rx*wob+(rng()-.5)*flow*.5 + (rng()-.5)*jitter;
+    const py=cy2+Math.sin(a)*ry*wob+(rng()-.5)*flow*.5 + (rng()-.5)*jitter;
+    i===0?ctx.moveTo(px,py):ctx.quadraticCurveTo(
+      cx2+Math.cos(a-.15)*rx*(wob+.1), cy2+Math.sin(a-.15)*ry*(wob+.1), px, py);
+  }
+  ctx.closePath(); ctx.clip();
+  
+  const mCount = 2 + Math.floor(rng()*3) + Math.floor(chaosAmt/30);
+  for (let m=0; m<mCount; m++) {
+    const mx = x + (rng()-0.5)*jitter;
+    const my = y + (rng()-0.5)*jitter;
+    applyMark(rng,pick(rng,markPool),mx,my,w,h,flow,weight,S,opac,pal,ground,hJitter,growth);
+  }
+  ctx.restore();
+}
+
+// ── GENERATE ─────────────────────────────────────────────
+function setUI(busy) {
+  ['btn-gen','btn-next','btn-prev'].forEach(id => {
+    const b = document.getElementById(id);
+    b.disabled = busy;
+    if (id==='btn-gen') b.textContent = busy ? 'working…' : 'generate';
+  });
+  document.getElementById('btn-stop').style.display = busy ? 'inline-block' : 'none';
+}
+function setProgress(p) {
+  document.getElementById('progress-fill').style.width = (p*100).toFixed(1)+'%';
+}
+
+let stopRequested = false;
+function stopGen() { stopRequested = true; }
+
+function generate(seed) {
+  if (generating) return;
+  generating = true;
+  stopRequested = false;
+  randomPalCache = null;
+  setUI(true);
+
+  const sz = parseInt(document.getElementById('sz').value);
+  c.width  = sz;
+  // Square canvas for portrait/PFP work; keep legacy ratio for other modes only if not portrait
+  const compModeEarly = document.getElementById('compo').value;
+  c.height = (compModeEarly === 'portrait') ? sz : Math.round(sz * 0.8);
+
+  seed = seed !== undefined ? seed : Math.floor(Math.random()*999999);
+  lastSeed = seed;
+
+  const rng     = mkRng(seed);
+  const density = parseInt(document.getElementById('density').value);
+  const flow    = parseInt(document.getElementById('flow').value);
+  const weight  = parseInt(document.getElementById('weight').value);
+  const opac    = parseInt(document.getElementById('opacity').value)/100;
+  const chaos   = parseInt(document.getElementById('chaos').value);
+  const gscale  = parseFloat(document.getElementById('gscale').value);
+  const maxPass = parseInt(document.getElementById('passes').value);
+  const CW = c.width, CH = c.height, S = (CW/1400) * gscale;
+
+  const grainAmt = parseInt(document.getElementById('grain').value);
+  const vignetteAmt = parseInt(document.getElementById('vignette').value);
+  const chromaticAmt = parseInt(document.getElementById('chromatic').value);
+  const saturationAmt = parseInt(document.getElementById('saturation').value);
+  const contrastAmt = parseInt(document.getElementById('contrast').value);
+  const sharpAmt = parseInt(document.getElementById('sharp').value);
+  const growthAmt = parseInt(document.getElementById('growth').value);
+  const hJitter = parseInt(document.getElementById('hjitter').value);
+  const wildness = parseFloat(document.getElementById('wildness').value);
+  const warpAmt = parseInt(document.getElementById('warp').value);
+  const solarAmt = parseInt(document.getElementById('solarize').value);
+  const posterAmt = parseInt(document.getElementById('poster').value);
+  const glitchAmt = parseInt(document.getElementById('glitch').value);
+  const compMode = document.getElementById('compo').value;
+  const varietyAmt = parseInt(document.getElementById('variety').value);
+  const marginPct = parseInt(document.getElementById('margin').value) / 100;
+  const portraitFocus = parseInt(document.getElementById('portraitFocus').value) / 100;
+  const portraitCX = parseInt(document.getElementById('portraitX').value) / 100;
+  const portraitCY = parseInt(document.getElementById('portraitY').value) / 100;
+  const edgeFade   = parseInt(document.getElementById('edgeFade').value) / 100;
+  const headW      = parseFloat(document.getElementById('headWidth').value);
+  const headH      = parseFloat(document.getElementById('headHeight').value);
+  const headTiltDeg = parseInt(document.getElementById('headTilt').value);
+  const headTiltRad = headTiltDeg * Math.PI / 180;
+
+  const fieldConfig = {
+    mode: document.getElementById('colorMode').value,
+    fieldA: {
+      h: parseInt(document.getElementById('fieldAHue').value),
+      hSpread: parseInt(document.getElementById('fieldASpread').value),
+      s: parseInt(document.getElementById('fieldASat').value),
+      l: parseInt(document.getElementById('fieldALum').value)
+    },
+    fieldB: {
+      h: parseInt(document.getElementById('fieldBHue').value),
+      hSpread: parseInt(document.getElementById('fieldBSpread').value),
+      s: parseInt(document.getElementById('fieldBSat').value),
+      l: parseInt(document.getElementById('fieldBLum').value)
+    },
+    mix: parseInt(document.getElementById('fieldMix').value)
+  };
+
+  // Pick a subset of MARK_TYPES for this generation
+  const activeMarkPool = [...MARK_TYPES].sort(() => rng() - 0.5).slice(0, varietyAmt);
+
+  const pal    = getActivePalette();
+  const ground = pick(rng, pal.ground);
+  updateSwatches();
+
+  document.getElementById('progress-bar').style.visibility = 'visible';
+  setProgress(0);
+
+  // fill ground immediately
+  ctx.clearRect(0,0,CW,CH);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = ground;
+  ctx.fillRect(0,0,CW,CH);
+
+  // build flat work queue — each item is a function that draws one unit
+  const queue = [];
+
+  // pass 1: washes
+  if (maxPass >= 1) {
+    const nSmear   = 6 + Math.floor(rng()*6);
+    const nMarble  = 3;
+    for (let i=0; i<nSmear; i++) {
+      let wx, wy;
+      if (compMode === 'portrait') {
+        wx = (portraitCX + (rng() - 0.5) * 0.45) * CW;
+        wy = (portraitCY + (rng() - 0.5) * 0.50) * CH;
+      } else {
+        wx = rng()*CW*.6; wy = rng()*CH*.6;
+      }
+      const w=S*200+rng()*S*600, h=S*150+rng()*S*500;
+      const col=anyColor(rng,pal,hJitter);
+      queue.push(() => smear(rng,wx,wy,w,h,col,flow*2*S,opac));
+    }
+    for (let i=0; i<nMarble; i++) {
+      const y=rng()*CH*.8, h=CH*(.4+rng()*.3);
+      const col=anyColor(rng,pal,hJitter);
+      queue.push(() => marbling(rng,0,y,CW,h,col,flow*1.5*S,S,opac*.7));
+    }
+  }
+
+  // passes 2–5: coarse→fine regions
+  const regionDefs = [
+    {sc:1.0,  ct:Math.floor(density*.4), label:'coarse'},
+    {sc:.65,  ct:Math.floor(density*.6), label:'medium'},
+    {sc:.35,  ct:Math.floor(density*.8), label:'fine'},
+    {sc:.18,  ct:Math.floor(density*.5), label:'detail'},
+  ];
+  const activeRegions = regionDefs.slice(0, Math.max(0, maxPass-1));
+  for (const p of activeRegions) {
+    for (let z=0; z<p.ct; z++) {
+      let x, y;
+      const t = z / p.ct;
+      if (compMode === 'circular') {
+        const a = rng() * Math.PI * 2, r = rng() * Math.min(CW, CH) * 0.4;
+        x = CW/2 + Math.cos(a)*r;
+        y = CH/2 + Math.sin(a)*r;
+      } else if (compMode === 'horiz') {
+        x = rng() * CW;
+        y = (CH * 0.3) + rng() * (CH * 0.4);
+      } else if (compMode === 'vert') {
+        x = (CW * 0.3) + rng() * (CW * 0.4);
+        y = rng() * CH;
+      } else if (compMode === 'spiral') {
+        const a = t * Math.PI * 15, r = t * Math.min(CW, CH) * 0.5;
+        x = CW/2 + Math.cos(a)*r;
+        y = CH/2 + Math.sin(a)*r;
+      } else if (compMode === 'topleft') {
+        // Gaussian-ish concentration in top-left quadrant
+        x = Math.pow(rng(), 1.8) * CW * 0.65;
+        y = Math.pow(rng(), 1.8) * CH * 0.65;
+      } else if (compMode === 'topright') {
+        x = CW - Math.pow(rng(), 1.8) * CW * 0.65;
+        y = Math.pow(rng(), 1.8) * CH * 0.65;
+      } else if (compMode === 'diagonal_tl') {
+        // Density along TL→BR diagonal, spread perpendicular
+        const pos = rng();
+        const perp = (rng() - 0.5) * 0.35;
+        x = (pos + perp) * CW;
+        y = (pos - perp) * CH;
+      } else if (compMode === 'diagonal_tr') {
+        // Density along TR→BL diagonal
+        const pos = rng();
+        const perp = (rng() - 0.5) * 0.35;
+        x = ((1 - pos) + perp) * CW;
+        y = (pos - perp) * CH;
+      } else if (compMode === 'cross') {
+        // Elements cluster in a cross / plus shape through center
+        if (rng() < 0.5) {
+          x = rng() * CW;
+          y = CH * 0.35 + rng() * CH * 0.3;
+        } else {
+          x = CW * 0.35 + rng() * CW * 0.3;
+          y = rng() * CH;
+        }
+      } else if (compMode === 'thirds') {
+        // Rule of thirds: concentrate near the 4 intersection points
+        const px = rng() < 0.5 ? CW / 3 : (CW * 2) / 3;
+        const py = rng() < 0.5 ? CH / 3 : (CH * 2) / 3;
+        x = px + (rng() - 0.5) * CW * 0.3;
+        y = py + (rng() - 0.5) * CH * 0.3;
+      } else if (compMode === 'frame') {
+        // Elements hug the perimeter / border
+        const side = Math.floor(rng() * 4);
+        const margin = 0.12;
+        if (side === 0) { x = rng() * CW; y = rng() * CH * margin; }
+        else if (side === 1) { x = rng() * CW; y = CH * (1 - margin) + rng() * CH * margin; }
+        else if (side === 2) { x = rng() * CW * margin; y = rng() * CH; }
+        else { x = CW * (1 - margin) + rng() * CW * margin; y = rng() * CH; }
+      } else if (compMode === 'constellation') {
+        // 6 random anchor clusters, stable per seed, distributed across canvas
+        if (constellationAnchorSeed !== lastSeed) {
+          const aRng = mkRng(lastSeed ^ 0xC0FFEE);
+          const nAnchors = 6;
+          constellationAnchors = Array.from({length: nAnchors}, () => [
+            0.1 + aRng() * 0.8, 0.1 + aRng() * 0.8
+          ]);
+          constellationAnchorSeed = lastSeed;
+        }
+        const anchor = constellationAnchors[Math.floor(rng() * constellationAnchors.length)];
+        x = (anchor[0] + (rng() - 0.5) * 0.18) * CW;
+        y = (anchor[1] + (rng() - 0.5) * 0.18) * CH;
+      } else if (compMode === 'triptych') {
+        // Three vertical panels, denser at panel centers
+        const panel = Math.floor(rng() * 3);
+        const panelW = 1 / 3;
+        x = (panel * panelW + panelW * 0.2 + rng() * panelW * 0.6) * CW;
+        y = rng() * CH;
+      } else if (compMode === 'radial_burst') {
+        // Dense at center, shoots outward in spoke-like rays
+        const a = Math.floor(rng() * 8) * (Math.PI / 4) + (rng() - 0.5) * 0.4;
+        const r = Math.pow(rng(), 0.6) * Math.min(CW, CH) * 0.52;
+        x = CW / 2 + Math.cos(a) * r;
+        y = CH / 2 + Math.sin(a) * r;
+      } else if (compMode === 'vortex') {
+        // Tight logarithmic spiral pulling inward
+        const a = rng() * Math.PI * 20;
+        const r = (1 - Math.pow(rng(), 0.5)) * Math.min(CW, CH) * 0.5;
+        x = CW / 2 + Math.cos(a) * r;
+        y = CH / 2 + Math.sin(a) * r;
+      } else if (compMode === 'noise_drift') {
+        // Organic drifting columns driven by a sine wave field
+        const col = rng();
+        const drift = Math.sin(col * Math.PI * 4 + t * Math.PI * 2) * 0.2;
+        x = (col + drift) * CW;
+        y = rng() * CH;
+      } else if (compMode === 'portrait') {
+        const focus = portraitFocus;
+        const cx = portraitCX;
+        const cy = portraitCY;  // head center Y (0–1)
+        let placed = false;
+
+        for (let attempt = 0; attempt < 50; attempt++) {
+          const zone = rng();
+          let tx, ty;
+
+          if (zone < 0.50) {
+            // Head ellipse — shaped by headW / headH
+            const angle = rng() * Math.PI * 2;
+            const rad   = Math.pow(rng(), 0.5);
+            const rx = 0.18 * headW, ry = 0.20 * headH;
+            tx = cx + Math.cos(angle) * rad * rx;
+            ty = cy + Math.sin(angle) * rad * ry;
+          } else if (zone < 0.70) {
+            // Neck — inherits headW narrowness
+            const neckW = 0.07 * Math.max(0.5, headW * 0.6);
+            tx = cx + (rng() - 0.5) * neckW * 2;
+            ty = cy + 0.20 * headH + rng() * 0.14;
+          } else {
+            // Shoulders — symmetric, spread by headW
+            const halfSpread = (0.10 + rng() * 0.28) * Math.max(0.7, headW);
+            tx = rng() < 0.5 ? cx + halfSpread : cx - halfSpread;
+            ty = cy + 0.35 * headH + rng() * 0.16 + halfSpread * 0.25;
+          }
+
+          // Apply tilt: rotate (tx, ty) around (cx, cy)
+          if (headTiltRad !== 0) {
+            const dx = tx - cx, dy = ty - cy;
+            const cosA = Math.cos(headTiltRad), sinA = Math.sin(headTiltRad);
+            tx = cx + dx * cosA - dy * sinA;
+            ty = cy + dx * sinA + dy * cosA;
+          }
+
+          // Silhouette distance (in un-tilted space for acceptance)
+          const dx0 = tx - cx, dy0 = ty - cy;
+          // un-tilt for distance calc
+          const cosA = Math.cos(-headTiltRad), sinA = Math.sin(-headTiltRad);
+          const ux = dx0 * cosA - dy0 * sinA;
+          const uy = dx0 * sinA + dy0 * cosA;
+
+          const rx = 0.18 * headW, ry = 0.20 * headH;
+          const dHead = Math.sqrt(Math.pow(ux / rx, 2) + Math.pow((uy) / ry, 2));
+          const neckCY = 0.21 * headH;
+          const dNeck  = Math.sqrt(Math.pow(ux / (0.07 * headW), 2) + Math.pow((uy - neckCY) / 0.10, 2));
+          const halfDist = Math.abs(ux);
+          const shoulderY = 0.36 * headH + halfDist * 0.25;
+          const dShoulder = Math.sqrt(Math.pow((halfDist - 0.12 * headW) / (0.18 * headW), 2) + Math.pow((uy - shoulderY) / 0.10, 2));
+
+          const inside = Math.min(dHead, dNeck, dShoulder);
+
+          // Edge fade: additional falloff based on distance from canvas center
+          const edgeDist = Math.max(0, Math.sqrt(Math.pow((tx - 0.5) * 2, 2) + Math.pow((ty - 0.5) * 2, 2)) - 0.3);
+          const fadeMult = edgeFade > 0 ? Math.exp(-edgeDist * edgeFade * 3.0) : 1.0;
+
+          const acceptProb = (inside < 1.0 ? 1.0 : Math.exp(-(inside - 1.0) * focus * 4.5)) * fadeMult;
+
+          if (rng() < acceptProb) {
+            x = Math.max(0, Math.min(CW, tx * CW));
+            y = Math.max(0, Math.min(CH, ty * CH));
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) {
+          x = (portraitCX + (rng() - 0.5) * 0.3) * CW;
+          y = (portraitCY + (rng() - 0.5) * 0.3) * CH;
+        }
+      } else {
+        // scatter — true uniform distribution, no bias
+        x = (marginPct + rng() * (1 - marginPct * 2)) * CW;
+        y = (marginPct + rng() * (1 - marginPct * 2)) * CH;
+      }
+      
+      const w=(S*40+rng()*CW*p.sc)*wildness, h=(S*35+rng()*CH*p.sc)*wildness;
+      const rf = () => drawRegion(rng,x,y,w,h,flow*S*wildness,weight*S,S,opac,pal,ground,chaos*wildness,hJitter,activeMarkPool,growthAmt*wildness,fieldConfig);
+      queue.push(rf);
+
+      if (compMode.endsWith('_sym')) {
+        let sx = x, sy = y;
+        if (compMode === 'horiz_sym' || compMode === 'quad_sym') sx = CW - x - w;
+        if (compMode === 'vert_sym' || compMode === 'quad_sym') sy = CH - y - h;
+        queue.push(() => drawRegion(rng,sx,sy,w,h,flow*S*wildness,weight*S,S,opac,pal,ground,chaos*wildness,hJitter,activeMarkPool,growthAmt*wildness,fieldConfig));
+        if (compMode === 'quad_sym') {
+          queue.push(() => drawRegion(rng,CW-x-w,y,w,h,flow*S*wildness,weight*S,S,opac,pal,ground,chaos*wildness,hJitter,activeMarkPool,growthAmt*wildness,fieldConfig));
+          queue.push(() => drawRegion(rng,x,CH-y-h,w,h,flow*S*wildness,weight*S,S,opac,pal,ground,chaos*wildness,hJitter,activeMarkPool,growthAmt*wildness,fieldConfig));
+        }
+      }
+    }
+  }
+
+  // pass 6: gestures + scatter
+  if (maxPass >= 6) {
+    const nGest = 4+Math.floor(rng()*8);
+    for (let g=0; g<nGest; g++) {
+      const col=anyColor(rng,pal), ch=rng();
+      let gx, gy;
+      if (compMode === 'portrait') {
+        gx = (portraitCX + (rng() - 0.5) * 0.45) * CW;
+        gy = (portraitCY + (rng() - 0.5) * 0.50) * CH;
+      } else {
+        gx=rng()*CW*.6; gy=rng()*CH*.6;
+      }
+      const gw=S*300+rng()*CW*.4, gh=S*200+rng()*CH*.35;
+      if      (ch<.3)  queue.push(() => veins(rng,gx,gy,S*200+rng()*S*500,S*200+rng()*S*400,col,flow*S,S,opac));
+      else if (ch<.55) queue.push(() => brushDrag(rng,gx,gy,gw,gh,col,flow*1.5*S,weight*1.5*S,S,opac));
+      else if (ch<.75) queue.push(() => coral(rng,rng()*CW,rng()*CH,S*60+rng()*S*200,col,flow*S,S,opac));
+      else             queue.push(() => flowField(rng,gx,gy,gw,gh,col,flow*S,weight*S,S,opac));
+    }
+    const nScatter = 3+Math.floor(rng()*5);
+    for (let i=0; i<nScatter; i++) {
+      let lx, ly, px2, py2;
+      if (compMode === 'portrait') {
+        lx = (portraitCX + (rng() - 0.5) * 0.45) * CW; ly = (portraitCY + (rng() - 0.5) * 0.50) * CH;
+        px2 = (portraitCX + (rng() - 0.5) * 0.45) * CW; py2 = (portraitCY + (rng() - 0.5) * 0.50) * CH;
+      } else {
+        lx=rng()*CW*.7; ly=rng()*CH*.7;
+        px2=rng()*CW*.7; py2=rng()*CH*.7;
+      }
+      const lw=S*150+rng()*S*400, lh=S*100+rng()*S*300;
+      const pw=S*100+rng()*S*350, ph=S*80+rng()*S*250;
+      const lc=anyColor(rng,pal), pc=anyColor(rng,pal);
+      queue.push(() => { lichen(rng,lx,ly,lw,lh,lc,S,opac); pollen(rng,px2,py2,pw,ph,pc,ground,S,opac); });
+    }
+  }
+
+  const total = queue.length;
+  let idx = 0;
+  // how many items to process per frame (tune for smoothness vs speed)
+  const BATCH = Math.max(1, Math.floor(total / 120));
+
+  function step() {
+    if (stopRequested) { finish(); return; }
+
+    const end = Math.min(idx + BATCH, total);
+    while (idx < end) { queue[idx](); idx++; }
+
+    setProgress(idx / total);
+    document.getElementById('info').textContent =
+      `seed: ${seed}  [${idx}/${total}]`;
+
+    if (idx < total) {
+      requestAnimationFrame(step);
+    } else {
+      finish();
+    }
+  }
+
+  function finish() {
+    if (!stopRequested) {
+      // ── Brutalist layer ────────────────────────────────────
+      const brutalistAmt = parseInt(document.getElementById('brutalist').value) / 100;
+      if (brutalistAmt > 0) {
+        const brRng = mkRng(seed ^ 0xBB2025);
+        drawBrutalist(brRng, brutalistAmt);
+      }
+      const fxRng = mkRng(seed ^ 0x6e31);
+      applyFX(fxRng, grainAmt, vignetteAmt, chromaticAmt, saturationAmt, contrastAmt, sharpAmt, warpAmt, solarAmt, posterAmt, glitchAmt);
+    }
+    setProgress(1);
+    setUI(false);
+    document.getElementById('progress-bar').style.visibility = 'hidden';
+    document.getElementById('info').textContent =
+      'seed: '+lastSeed + (stopRequested ? '  [stopped]' : '');
+    generating = false;
+    stopRequested = false;
+  }
+
+  requestAnimationFrame(step);
+}
+
+// ── BRUTALIST LAYER ─────────────────────────────────────────
+function drawBrutalist(rng, intensity) {
+  const W = c.width, H = c.height;
+  const count      = parseInt(document.getElementById('brutalistCount').value);
+  const thickScale = parseInt(document.getElementById('brutalistThick').value) / 50; // 0.1–2
+  const lineCount  = parseInt(document.getElementById('brutalistLines').value);
+  const invert     = document.getElementById('brutalistInvert').checked;
+  const hollow     = document.getElementById('brutalistHollow').checked;
+  const bleed      = document.getElementById('brutalistBleed').checked;
+
+  const black = invert ? '#ffffff' : '#000000';
+  const white = invert ? '#000000' : '#ffffff';
+
+  ctx.save();
+
+  // ── 1. Thick crop lines ──────────────────────────────────
+  // Horizontal and vertical hard lines — like registration marks gone wrong
+  for (let i = 0; i < lineCount; i++) {
+    const isHoriz = rng() < 0.5;
+    const lineW   = (W * 0.004 + rng() * W * 0.018) * thickScale;
+    const col     = rng() < 0.75 ? black : white;
+    const alpha   = 0.55 + rng() * 0.45;
+    ctx.globalAlpha = alpha * intensity;
+    ctx.fillStyle = col;
+
+    if (isHoriz) {
+      // horizontal bar — can go slightly off canvas if bleed
+      const y = bleed
+        ? (rng() - 0.1) * H
+        : rng() * (H - lineW);
+      const xStart = bleed ? -W * 0.1 : 0;
+      const xEnd   = bleed ? W * 1.2  : W;
+      ctx.fillRect(xStart, y, xEnd - xStart, lineW);
+    } else {
+      // vertical bar
+      const x = bleed
+        ? (rng() - 0.1) * W
+        : rng() * (W - lineW);
+      const yStart = bleed ? -H * 0.1 : 0;
+      const yEnd   = bleed ? H * 1.2  : H;
+      ctx.fillRect(x, yStart, lineW, yEnd - yStart);
+    }
+  }
+
+  // ── 2. Rectangles ────────────────────────────────────────
+  for (let i = 0; i < count; i++) {
+    const minW = W * 0.04, maxW = W * 0.55;
+    const minH = H * 0.02, maxH = H * 0.40;
+
+    let rx = rng() * W;
+    let ry = rng() * H;
+    let rw = minW + rng() * (maxW - minW);
+    let rh = minH + rng() * (maxH - minH);
+
+    // Bias rects toward the canvas — but allow bleed
+    if (!bleed) {
+      rx = Math.min(rx, W - rw);
+      ry = Math.min(ry, H - rh);
+    } else {
+      // Let some rects bleed off edges — torn print feel
+      rx -= rw * rng() * 0.4;
+      ry -= rh * rng() * 0.4;
+    }
+
+    // Color: mostly black/white, occasional accent from ground color
+    const roll = rng();
+    let fillCol;
+    if (roll < 0.55)      fillCol = black;
+    else if (roll < 0.85) fillCol = white;
+    else {
+      // pull a mid-grey or raw off-white torn paper tone
+      const g = Math.floor(180 + rng() * 60);
+      fillCol = `rgb(${g},${Math.floor(g*0.95)},${Math.floor(g*0.88)})`;
+    }
+
+    const alpha = (0.35 + rng() * 0.65) * intensity;
+    ctx.globalAlpha = alpha;
+
+    if (hollow) {
+      // Outline only — like a frame stamped on
+      ctx.strokeStyle = fillCol;
+      ctx.lineWidth   = (W * 0.003 + rng() * W * 0.008) * thickScale;
+      ctx.strokeRect(rx, ry, rw, rh);
+    } else {
+      ctx.fillStyle = fillCol;
+      ctx.fillRect(rx, ry, rw, rh);
+
+      // Add a thin bright or dark border on filled rects ~50% of the time
+      if (rng() < 0.5) {
+        ctx.globalAlpha = Math.min(1, alpha * 1.4);
+        ctx.strokeStyle = rng() < 0.5 ? white : black;
+        ctx.lineWidth   = W * 0.0015 * thickScale;
+        ctx.strokeRect(rx, ry, rw, rh);
+      }
+    }
+
+    // ── Torn edge effect: jagged top or bottom on ~30% of rects ──
+    if (!hollow && rng() < 0.30) {
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = fillCol;
+      const edge     = rng() < 0.5 ? 'top' : 'bottom';
+      const segments = 8 + Math.floor(rng() * 16);
+      const jitter   = rh * 0.08 + rng() * rh * 0.12;
+      ctx.beginPath();
+      if (edge === 'top') {
+        ctx.moveTo(rx, ry);
+        for (let s = 0; s <= segments; s++) {
+          const sx = rx + (rw / segments) * s;
+          const sy = ry + (rng() - 0.5) * jitter;
+          ctx.lineTo(sx, sy);
+        }
+        ctx.lineTo(rx + rw, ry + rh);
+        ctx.lineTo(rx, ry + rh);
+      } else {
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx + rw, ry);
+        for (let s = segments; s >= 0; s--) {
+          const sx = rx + (rw / segments) * s;
+          const sy = ry + rh + (rng() - 0.5) * jitter;
+          ctx.lineTo(sx, sy);
+        }
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  // ── 3. Registration corner marks ─────────────────────────
+  // Small L-shaped marks at corners — pure print artifact
+  if (intensity > 0.3) {
+    const markSize = W * 0.025 * thickScale;
+    const markW    = W * 0.003 * thickScale;
+    const corners  = [[0,0],[W,0],[0,H],[W,H]];
+    corners.forEach(([cx2, cy2]) => {
+      if (rng() < 0.6) {
+        ctx.globalAlpha = (0.6 + rng() * 0.4) * intensity;
+        ctx.fillStyle = black;
+        const dirX = cx2 === 0 ? 1 : -1;
+        const dirY = cy2 === 0 ? 1 : -1;
+        const ox = cx2 === 0 ? W * 0.02 : -W * 0.02;
+        const oy = cy2 === 0 ? H * 0.02 : -H * 0.02;
+        // horizontal arm
+        ctx.fillRect(cx2 + ox, cy2 + oy, markSize * dirX, markW * dirY);
+        // vertical arm
+        ctx.fillRect(cx2 + ox, cy2 + oy, markW * dirX, markSize * dirY);
+      }
+    });
+  }
+
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+function doSave() {
+  document.getElementById('info').textContent='encoding…';
+  setTimeout(()=>{
+    const a=document.createElement('a');
+    const pName = document.getElementById('pal').value;
+    a.download=`organic_${lastSeed}_${c.width}_${pName}.png`;
+    a.href=c.toDataURL('image/png'); a.click();
+    document.getElementById('info').textContent='seed: '+lastSeed;
+  },50);
+}
+
+// Full screen toggle helper
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT') {
+    e.preventDefault();
+    toggleSidebar();
+  }
+});
+
+function toggleSidebar() {
+  const sb = document.getElementById('sidebar');
+  sb.style.display = sb.style.display === 'none' ? 'flex' : 'none';
+}
+
+function mutate() {
+  const rng = mkRng(Date.now());
+  const sliders = ['density','flow','weight','opacity','grain','vignette','chromatic','chaos',
+                   'gscale','saturation','contrast','variety','margin','hjitter','sharp','growth',
+                   'wildness','warp','solarize','poster','glitch',
+                   'fieldAHue','fieldASpread','fieldASat','fieldALum',
+                   'fieldBHue','fieldBSpread','fieldBSat','fieldBLum','fieldMix',
+                   'portraitFocus','portraitX','portraitY','edgeFade','headWidth','headHeight','headTilt',
+                   'brutalist','brutalistCount','brutalistThick','brutalistLines'];
+  sliders.forEach(id => {
+    const el = document.getElementById(id);
+    const min = parseFloat(el.min), max = parseFloat(el.max);
+    const curr = parseFloat(el.value);
+    const range = max - min;
+    const delta = (rng() - 0.5) * range * 0.3;
+    el.value = Math.min(max, Math.max(min, curr + delta));
+    el.dispatchEvent(new Event('input'));
+  });
+  
+  // Randomize Composition Mode (including new symmetry and spiral)
+  if (rng() < 0.4) {
+    const m = document.getElementById('compo');
+    m.selectedIndex = Math.floor(rng() * m.options.length);
+    m.dispatchEvent(new Event('change'));
+  }
+
+  if (rng() < 0.3) {
+    const sel = document.getElementById('pal');
+    sel.selectedIndex = Math.floor(rng() * sel.options.length);
+    onPresetChange();
+  }
+  generate();
+}
+
+
+// ── BATCH GENERATE ─────────────────────────────────────────
+const BATCH_BG_PALETTES = [
+  // warm lights
+  '#ede3cc','#f5e8d0','#f0dfc0','#f8ead8','#fae6cf',
+  // cool lights
+  '#d8e8f0','#e0eaf8','#dce4ee','#d4dff0','#e8f0f8',
+  // neutrals / warm greys
+  '#e8e4dc','#dddbd5','#e4e0d8','#f0ece4','#d8d4cc',
+  // deep darks
+  '#181010','#0e0e18','#101418','#14100c','#0c1010',
+  // mids / saturated grounds
+  '#c8d8b0','#b8c8e8','#d4b8c8','#c8c0a0','#b0c8b8',
+  // bold
+  '#2a1a0a','#0a1a2a','#1a0a2a','#0a2a1a','#2a0a1a',
+];
+
+const BATCH_PALETTES = [
+  'original','goya','cyanotype','frida','hokusai','klimt',
+  'monet','basquiat','vangogh','rothko','matisse','nocturne',
+  'acidic','carnival','bioluminescent','volcanic','kupka',
+  'seurat','morandi','bauhaus','manuscript','earthen','tundra',
+  'malevich','lichtenstein','mariana','ingres','delacroix',
+  'sorolla','sargent','velazquez','rembrant','picasso_blue',
+];
+
+const BATCH_SHAPES = ['standard','elongated','wide','baby','tilted_l','tilted_r'];
+
+let batchRunning = false;
+let batchStop = false;
+
+async function batchGenerate(count) {
+  if (batchRunning) { batchStop = true; return; }
+  batchRunning = true;
+  batchStop = false;
+
+  const btn = document.getElementById('btn-batch');
+  const status = document.getElementById('batch-status');
+  btn.textContent = '⬡ STOP BATCH';
+  btn.style.borderColor = '#c05040';
+  btn.style.color = '#ff8070';
+  status.style.display = 'block';
+
+  const rngBatch = mkRng(Date.now() ^ 0xBA7C1);
+
+  for (let i = 0; i < count; i++) {
+    if (batchStop) break;
+
+    status.textContent = `generating ${i + 1} / ${count}…`;
+
+    // ── Randomize background color ──────────────────────────
+    const bgPick = BATCH_BG_PALETTES[Math.floor(rngBatch() * BATCH_BG_PALETTES.length)];
+    document.getElementById('cp-g').value = bgPick;
+
+    // ── Randomize palette preset ────────────────────────────
+    const palKey = BATCH_PALETTES[Math.floor(rngBatch() * BATCH_PALETTES.length)];
+    const palSel = document.getElementById('pal');
+    // find option by value
+    for (let o = 0; o < palSel.options.length; o++) {
+      if (palSel.options[o].value === palKey) { palSel.selectedIndex = o; break; }
+    }
+    onPresetChange();
+
+    // ── Randomize portrait shape ────────────────────────────
+    const shapeKey = BATCH_SHAPES[Math.floor(rngBatch() * BATCH_SHAPES.length)];
+    document.getElementById('portraitShape').value = shapeKey;
+    onShapePreset();
+
+    // ── Randomize key sliders (keep portrait comp mode) ─────
+    const randSlider = (id, lo, hi) => {
+      const el = document.getElementById(id);
+      const v = lo + rngBatch() * (hi - lo);
+      el.value = v;
+      el.dispatchEvent(new Event('input'));
+    };
+    randSlider('portraitX',  30, 70);
+    randSlider('portraitY',  28, 52);
+    randSlider('portraitFocus', 40, 95);
+    randSlider('edgeFade',   30, 90);
+    randSlider('headWidth',  0.6, 1.6);
+    randSlider('headHeight', 0.7, 2.0);
+    randSlider('headTilt',  -25, 25);
+    randSlider('density',    50, 130);
+    randSlider('flow',       20, 90);
+    randSlider('weight',     1,  8);
+    randSlider('opacity',    40, 95);
+    randSlider('chaos',       0, 70);
+    randSlider('growth',      0, 80);
+    randSlider('hjitter',     0, 30);
+    randSlider('grain',       0, 40);
+    randSlider('vignette',    0, 60);
+    randSlider('saturation', 60, 160);
+    randSlider('contrast',   80, 130);
+
+    // Brutalist layer — present on ~60% of pieces, variable intensity
+    const hasBrutalist = rngBatch() < 0.60;
+    randSlider('brutalist',      hasBrutalist ? 25 + rngBatch() * 75 : 0, hasBrutalist ? 100 : 0);
+    randSlider('brutalistCount', 2, 14);
+    randSlider('brutalistThick', 15, 85);
+    randSlider('brutalistLines', 0, 12);
+    document.getElementById('brutalistInvert').checked = rngBatch() < 0.35;
+    document.getElementById('brutalistHollow').checked = rngBatch() < 0.30;
+    document.getElementById('brutalistBleed').checked  = rngBatch() < 0.70;
+
+    // ensure portrait comp mode
+    document.getElementById('compo').value = 'portrait';
+
+    // generate with a fresh seed
+    const seed = Math.floor(rngBatch() * 0x7FFFFFFF);
+
+    // wait for generation to finish
+    await new Promise(resolve => {
+      // hook into generate's finish by wrapping doSave after generation
+      const orig = generating;
+      generate(seed);
+      // poll until generation completes
+      const poll = setInterval(() => {
+        if (!generating) {
+          clearInterval(poll);
+          resolve();
+        }
+      }, 80);
+    });
+
+    if (batchStop) break;
+
+    // Auto-download this piece
+    await new Promise(resolve => setTimeout(resolve, 60));
+    const a = document.createElement('a');
+    a.download = `portrait_batch_${String(i+1).padStart(2,'0')}_${seed}_${palKey}.png`;
+    a.href = c.toDataURL('image/png');
+    a.click();
+
+    // Small gap between downloads so browser doesn't choke
+    await new Promise(resolve => setTimeout(resolve, 400));
+  }
+
+  batchRunning = false;
+  batchStop = false;
+  btn.textContent = '⬡ BATCH × 30';
+  btn.style.borderColor = '#7040c0';
+  btn.style.color = '#c090ff';
+  status.textContent = batchStop ? 'stopped.' : `✓ done — ${count} pieces saved`;
+  setTimeout(() => { status.style.display = 'none'; }, 4000);
+}
+</script>
+</body>
+</html>

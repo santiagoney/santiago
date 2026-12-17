@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>video → gif</title>
+<style>
+:root{--ink:#111;--paper:#f3ead7;--y:#f2cf1d;--p:#f08fb4;--b:#6fb7e8;--g:#7ccf7a;--o:#f4823c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.35 ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:3px solid var(--ink);background:var(--y)}
+header h1{margin:0;font-size:22px;letter-spacing:.5px}
+.eyes{display:inline-flex;gap:4px}.eyes i{width:9px;height:18px;border-radius:9px;background:var(--ink);display:block}
+header .sp{flex:1}
+button,select,input[type=number]{font:inherit;color:var(--ink);border:3px solid var(--ink);border-radius:999px;background:#fff;padding:5px 12px}
+button{cursor:pointer;font-weight:700}
+button:hover:not(:disabled){transform:translateY(-1px)}
+button:disabled{opacity:.45;cursor:default}
+button.big{background:var(--p);font-size:18px;padding:9px 22px}
+input[type=number]{width:84px;padding:5px 10px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;padding:18px;max-width:1400px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{border:3px solid var(--ink);border-radius:22px;background:#fff;padding:14px}
+#drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:340px;border-style:dashed;background:#fffdf6;text-align:center;cursor:pointer}
+#drop.over{background:var(--b)}
+#drop b{font-size:20px}
+#stage{display:none}
+#vwrap{position:relative;overflow:hidden;border:3px solid var(--ink);border-radius:16px;background:#000;line-height:0}
+#vwrap video{width:100%;height:auto;display:block;max-height:68vh;object-fit:contain}
+#crop{position:absolute;border:3px solid var(--y);box-shadow:0 0 0 9999px rgba(0,0,0,.55);pointer-events:none;display:none}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+#bar{position:relative;height:30px;border:3px solid var(--ink);border-radius:999px;background:#eee;margin-top:12px;overflow:hidden;cursor:pointer}
+#sel{position:absolute;top:0;bottom:0;background:var(--g)}
+#head{position:absolute;top:0;bottom:0;width:3px;background:var(--ink)}
+.side h3{margin:4px 0 8px;font-size:15px}
+.side label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0}
+.side select{min-width:150px}
+.side input[type=range]{width:150px;accent-color:var(--o)}
+.info{background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:8px 10px;margin:10px 0;font-size:14px}
+#prog{height:22px;border:3px solid var(--ink);border-radius:999px;overflow:hidden;background:#fff;margin-top:10px;display:none}
+#prog div{height:100%;width:0;background:var(--o);transition:width .1s}
+#out{display:none;margin-top:18px}
+#out img{max-width:100%;border:3px solid var(--ink);border-radius:12px;display:block;margin:auto;image-rendering:auto}
+#warn{color:#b3261e;font-weight:700}
+#err{position:fixed;left:0;right:0;bottom:0;background:#b3261e;color:#fff;padding:8px 14px;font-weight:700;display:none;z-index:9}
+a.dl{text-decoration:none}
+.muted{opacity:.65;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <span class="eyes"><i></i><i></i></span>
+  <h1 data-t="title">video → gif</h1>
+  <span class="sp"></span>
+  <button id="lang" title="español / english">ES</button>
+</header>
+
+<main>
+<section>
+  <div id="drop" class="card">
+    <span class="eyes"><i></i><i></i></span>
+    <b data-t="drop">drop a video here</b>
+    <span data-t="drop2">or click to pick one (mp4, mov, webm)</span>
+    <input id="file" type="file" accept="video/*" hidden>
+  </div>
+
+  <div id="stage" class="card">
+    <div id="vwrap"><video id="v" controls playsinline muted preload="auto"></video><div id="crop"></div></div>
+    <div id="bar" title="green = the part that becomes the gif"><div id="sel"></div><div id="head"></div></div>
+    <div class="row">
+      <button id="setA" data-t="startHere">⟦ start here</button>
+      <input id="a" type="number" step="0.05" min="0" value="0"> <span>s</span>
+      <span class="sp" style="flex:1"></span>
+      <input id="b" type="number" step="0.05" min="0" value="3"> <span>s</span>
+      <button id="setB" data-t="endHere">end here ⟧</button>
+    </div>
+    <div class="row">
+      <button id="playSel" data-t="playSel">▶ play the part</button>
+      <button id="other" data-t="other">another video</button>
+      <span class="muted" id="vinfo"></span>
+    </div>
+  </div>
+
+  <div id="out" class="card">
+    <img id="gif" alt="gif">
+    <div class="row" style="justify-content:center">
+      <a id="dl" class="dl"><button class="big" data-t="save">⬇ save gif</button></a>
+      <span id="osize"></span>
+    </div>
+    <div class="row" style="justify-content:center"><span id="warn"></span></div>
+  </div>
+</section>
+
+<aside class="side card">
+  <h3 data-t="shape">shape</h3>
+  <label><span data-t="crop">crop</span>
+    <select id="shape">
+      <option value="0" data-t="orig">as the video</option>
+      <option value="1" data-t="square">square</option>
+      <option value="1.7778">16:9</option>
+      <option value="0.8">4:5</option>
+      <option value="0.5625">9:16</option>
+    </select></label>
+  <label><span data-t="cpos">move crop</span><input id="cpos" type="range" min="-100" max="100" value="0"></label>
+  <label><span data-t="width">width (px)</span>
+    <select id="w"><option>320</option><option>480</option><option selected>600</option><option>800</option><option>1000</option><option value="0" data-t="full">full</option></select></label>
+
+  <h3 data-t="motion">motion</h3>
+  <label><span data-t="fps">frames per second</span>
+    <select id="fps"><option>8</option><option>10</option><option selected>12</option><option>15</option><option>20</option><option>25</option><option>30</option></select></label>
+  <label><span data-t="speed">speed</span>
+    <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option><option value="3">3×</option></select></label>
+  <label><span data-t="boom">back and forth</span><select id="boom"><option value="0" data-t="no">no</option><option value="1" data-t="yes">yes</option></select></label>
+  <label><span data-t="loop">loop</span><select id="loop"><option value="0" data-t="forever">forever</option><option value="1" data-t="once">play once</option></select></label>
+
+  <h3 data-t="colour">colour</h3>
+  <label><span data-t="colours">colours</span>
+    <select id="ncol"><option>256</option><option>128</option><option>64</option><option>32</option><option>16</option><option>8</option></select></label>
+  <label><span data-t="dither">dots (dither)</span>
+    <select id="dither"><option value="none" data-t="dNone">none, flat</option><option value="bayer" selected data-t="dBayer">pattern, steady</option><option value="fs" data-t="dFs">smooth, grainy</option></select></label>
+  <label><span data-t="pal">palette</span>
+    <select id="pal"><option value="global" data-t="pGlobal">one for the whole gif</option><option value="local" data-t="pLocal">new each frame</option></select></label>
+
+  <div class="info" id="est">—</div>
+  <button id="go" class="big" style="width:100%" disabled data-t="make">make gif</button>
+  <div id="prog"><div></div></div>
+  <div class="muted" id="status" style="margin-top:6px"></div>
+</aside>
+</main>
+<div id="err"></div>
+
+<script id="workerSrc" type="text/js-worker">
+// ---------- GIF encoder worker: palette (median cut + k-means), dither, frame diff, LZW ----------
+class Out{constructor(){this.b=new Uint8Array(1<<20);this.n=0}
+  grow(k){if(this.n+k<=this.b.length)return;let s=this.b.length;while(s<this.n+k)s*=2;const nb=new Uint8Array(s);nb.set(this.b.subarray(0,this.n));this.b=nb}
+  u8(v){this.grow(1);this.b[this.n++]=v}
+  u16(v){this.u8(v&255);this.u8(v>>8&255)}
+  str(s){for(const c of s)this.u8(c.charCodeAt(0))}
+  take(){return this.b.slice(0,this.n)}}
+
+function hist(datas,step){const H=new Float64Array(32768*4);for(const d of datas){for(let i=0;i<d.length;i+=4*step){const r=d[i],g=d[i+1],b=d[i+2],k=((r>>3)<<10)|((g>>3)<<5)|(b>>3),o=k*4;H[o]++;H[o+1]+=r;H[o+2]+=g;H[o+3]+=b}}return H}
+
+function buildPalette(H,n){
+  const bins=[];for(let k=0;k<32768;k++){const c=H[k*4];if(c>0)bins.push([H[k*4+1]/c,H[k*4+2]/c,H[k*4+3]/c,c])}
+  if(!bins.length)return [[0,0,0]];
+  let boxes=[bins];
+  const stat=bx=>{let mn=[255,255,255],mx=[0,0,0],cnt=0;for(const p of bx){cnt+=p[3];for(let c=0;c<3;c++){if(p[c]<mn[c])mn[c]=p[c];if(p[c]>mx[c])mx[c]=p[c]}}
+    const rg=[mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2]];const ch=rg[0]>=rg[1]&&rg[0]>=rg[2]?0:rg[1]>=rg[2]?1:2;return{ch,score:rg[ch]*Math.sqrt(cnt),cnt}};
+  while(boxes.length<n){let bi=-1,best=0,bs=null;
+    for(let i=0;i<boxes.length;i++){if(boxes[i].length<2)continue;const s=stat(boxes[i]);if(s.score>best){best=s.score;bi=i;bs=s}}
+    if(bi<0)break;const bx=boxes[bi];bx.sort((p,q)=>p[bs.ch]-q[bs.ch]);let acc=0,cut=1;
+    for(let i=0;i<bx.length;i++){acc+=bx[i][3];if(acc>=bs.cnt/2){cut=Math.min(Math.max(i,1),bx.length-1);break}}
+    boxes.splice(bi,1,bx.slice(0,cut),bx.slice(cut))}
+  let pal=boxes.map(bx=>{let r=0,g=0,b=0,c=0;for(const p of bx){r+=p[0]*p[3];g+=p[1]*p[3];b+=p[2]*p[3];c+=p[3]}return[r/c,g/c,b/c]});
+  // two k-means passes
+  for(let it=0;it<2;it++){const s=pal.map(()=>[0,0,0,0]);
+    for(const p of bins){let bj=0,bd=1e18;for(let j=0;j<pal.length;j++){const q=pal[j],dr=p[0]-q[0],dg=p[1]-q[1],db=p[2]-q[2],d=dr*dr*2+dg*dg*4+db*db*3;if(d<bd){bd=d;bj=j}}
+      const t=s[bj];t[0]+=p[0]*p[3];t[1]+=p[1]*p[3];t[2]+=p[2]*p[3];t[3]+=p[3]}
+    pal=pal.map((q,j)=>s[j][3]?[s[j][0]/s[j][3],s[j][1]/s[j][3],s[j][2]/s[j][3]]:q)}
+  return pal.map(q=>q.map(v=>Math.max(0,Math.min(255,Math.round(v)))))}
+
+function mapper(pal){const cache=new Int16Array(32768).fill(-1);
+  return(r,g,b)=>{r=r<0?0:r>255?255:r;g=g<0?0:g>255?255:g;b=b<0?0:b>255?255:b;const k=((r>>3)<<10)|((g>>3)<<5)|(b>>3);let v=cache[k];if(v>=0)return v;
+    const R=(r&248)|4,G=(g&248)|4,B=(b&248)|4;let bd=1e18;for(let j=0;j<pal.length;j++){const q=pal[j],dr=R-q[0],dg=G-q[1],db=B-q[2],d=dr*dr*2+dg*dg*4+db*db*3;if(d<bd){bd=d;v=j}}cache[k]=v;return v}}
+
+const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v/16-0.47));
+function quantize(d,W,H,pal,map,mode,ncol){const idx=new Uint8Array(W*H);
+  if(mode==='none'){for(let i=0,p=0;p<idx.length;i+=4,p++)idx[p]=map(d[i],d[i+1],d[i+2]);return idx}
+  if(mode==='bayer'){const amp=Math.min(48,256/Math.cbrt(ncol)*0.55);
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=y*W+x,i=p*4,o=BAYER[(y&3)*4+(x&3)]*amp;idx[p]=map(d[i]+o|0,d[i+1]+o|0,d[i+2]+o|0)}return idx}
+  // floyd–steinberg, serpentine
+  const e=new Float32Array(W*H*3);for(let p=0,i=0;p<W*H;p++,i+=4){e[p*3]=d[i];e[p*3+1]=d[i+1];e[p*3+2]=d[i+2]}
+  for(let y=0;y<H;y++){const rev=y&1;for(let xx=0;xx<W;xx++){const x=rev?W-1-xx:xx,p=y*W+x,o=p*3,r=e[o],g=e[o+1],b=e[o+2],j=map(r|0,g|0,b|0),q=pal[j];idx[p]=j;
+    const er=r-q[0],eg=g-q[1],eb=b-q[2],dx=rev?-1:1;
+    const add=(xi,yi,f)=>{if(xi<0||xi>=W||yi>=H)return;const t=(yi*W+xi)*3;e[t]+=er*f;e[t+1]+=eg*f;e[t+2]+=eb*f};
+    add(x+dx,y,7/16);add(x-dx,y+1,3/16);add(x,y+1,5/16);add(x+dx,y+1,1/16)}}
+  return idx}
+
+const dict=new Int16Array(4096*256);
+function lzw(out,idx){const min=8,clear=256,eoi=257;out.u8(min);
+  let size=9,next=258,buf=0,nb=0;const blk=new Uint8Array(255);let bl=0;
+  const flush=()=>{if(bl){out.u8(bl);out.grow(bl);out.b.set(blk.subarray(0,bl),out.n);out.n+=bl;bl=0}};
+  const emit=c=>{buf|=c<<nb;nb+=size;while(nb>=8){blk[bl++]=buf&255;buf>>>=8;nb-=8;if(bl===255)flush()}};
+  dict.fill(-1);emit(clear);let pre=idx[0];
+  for(let i=1;i<idx.length;i++){const k=idx[i],key=(pre<<8)|k,c=dict[key];if(c>=0){pre=c;continue}
+    emit(pre);
+    if(next===4096){emit(clear);dict.fill(-1);next=258;size=9}else{if(next>=(1<<size))size++;dict[key]=next++}
+    pre=k}
+  emit(pre);emit(eoi);if(nb>0){blk[bl++]=buf&255;if(bl===255)flush()}flush();out.u8(0)}
+
+let S=null;
+function writeFrame(idx,delay,localPal){const o=S.out,W=S.W,H=S.H;let data=idx,trans=false;
+  if(!localPal&&S.prev){data=new Uint8Array(idx.length);for(let p=0;p<idx.length;p++){if(idx[p]===S.prev[p]){data[p]=255;trans=true}else data[p]=idx[p]}}
+  o.u8(0x21);o.u8(0xF9);o.u8(4);o.u8((1<<2)|(trans?1:0));o.u16(delay);o.u8(trans?255:0);o.u8(0);
+  o.u8(0x2C);o.u16(0);o.u16(0);o.u16(W);o.u16(H);
+  if(localPal){o.u8(0x87);for(let j=0;j<256;j++){const c=localPal[j]||[0,0,0];o.u8(c[0]);o.u8(c[1]);o.u8(c[2])}}else o.u8(0);
+  lzw(o,data);S.prev=localPal?null:idx}
+
+onmessage=e=>{const m=e.data;try{
+  if(m.type==='start'){const o=new Out();S={W:m.W,H:m.H,out:o,mode:m.dither,ncol:m.ncol,local:m.pal==='local',boom:m.boom,keep:[],prev:null};
+    o.str('GIF89a');o.u16(m.W);o.u16(m.H);
+    if(!S.local){S.pal=buildPalette(hist(m.samples,2),Math.min(255,m.ncol));S.map=mapper(S.pal);
+      o.u8(0xF7);o.u8(0);o.u8(0);for(let j=0;j<256;j++){const c=S.pal[j]||[0,0,0];o.u8(c[0]);o.u8(c[1]);o.u8(c[2])}}
+    else{o.u8(0);o.u8(0);o.u8(0)}
+    if(m.loop===0){o.u8(0x21);o.u8(0xFF);o.u8(11);o.str('NETSCAPE2.0');o.u8(3);o.u8(1);o.u16(0);o.u8(0)}
+    postMessage({type:'ready'})}
+  else if(m.type==='frame'){const d=new Uint8ClampedArray(m.buf);let pal=S.pal,map=S.map;
+    if(S.local){pal=buildPalette(hist([d],2),m.ncol||S.ncol);map=mapper(pal)}
+    const idx=quantize(d,S.W,S.H,pal,map,S.mode,S.ncol);
+    writeFrame(idx,m.delay,S.local?pal:null);
+    if(S.boom)S.keep.push({idx,pal:S.local?pal:null,delay:m.delay});
+    postMessage({type:'ack'})}
+  else if(m.type==='end'){
+    if(S.boom){for(let i=S.keep.length-2;i>0;i--){const f=S.keep[i];writeFrame(f.idx,f.delay,f.pal)}S.keep=[]}
+    S.out.u8(0x3B);const bytes=S.out.take();S=null;postMessage({type:'done',bytes},[bytes.buffer])}
+}catch(err){postMessage({type:'error',msg:String(err&&err.message||err)})}};
+</script>
+
+<script>
+const $=id=>document.getElementById(id);
+const T={
+ en:{title:'video → gif',drop:'drop a video here',drop2:'or click to pick one (mp4, mov, webm)',startHere:'⟦ start here',endHere:'end here ⟧',playSel:'▶ play the part',other:'another video',save:'⬇ save gif',shape:'shape',crop:'crop',orig:'as the video',square:'square',cpos:'move crop',width:'width (px)',full:'full',motion:'motion',fps:'frames per second',speed:'speed',boom:'back and forth',no:'no',yes:'yes',loop:'loop',forever:'forever',once:'play once',colour:'colour',colours:'colours',dither:'dots (dither)',dNone:'none, flat',dBayer:'pattern, steady',dFs:'smooth, grainy',pal:'palette',pGlobal:'one for the whole gif',pLocal:'new each frame',make:'make gif',
+   est:(n,w,h,s)=>`${n} frames · ${w}×${h} px · ${s.toFixed(2)} s`,tooMany:'too many frames: shorten the part, or lower fps',reading:(i,n)=>`reading frame ${i} of ${n}…`,palette:'choosing colours…',finishing:'finishing…',done:(t)=>`done in ${t} s`,
+   big10:'over 10 MB: Discord won\'t take it without Nitro. Try fewer colours, smaller width or lower fps.',big15:'over 15 MB: too big for X. Try fewer colours, smaller width or lower fps.',notVideo:'that file isn\'t a video this browser can open'},
+ es:{title:'video → gif',drop:'soltá un video acá',drop2:'o hacé clic para elegir uno (mp4, mov, webm)',startHere:'⟦ empieza acá',endHere:'termina acá ⟧',playSel:'▶ ver la parte',other:'otro video',save:'⬇ guardar gif',shape:'forma',crop:'recorte',orig:'como el video',square:'cuadrado',cpos:'mover recorte',width:'ancho (px)',full:'completo',motion:'movimiento',fps:'cuadros por segundo',speed:'velocidad',boom:'ida y vuelta',no:'no',yes:'sí',loop:'repetir',forever:'siempre',once:'una vez',colour:'color',colours:'colores',dither:'puntos (tramado)',dNone:'ninguno, plano',dBayer:'trama, estable',dFs:'suave, granulado',pal:'paleta',pGlobal:'una para todo el gif',pLocal:'nueva en cada cuadro',make:'hacer gif',
+   est:(n,w,h,s)=>`${n} cuadros · ${w}×${h} px · ${s.toFixed(2)} s`,tooMany:'demasiados cuadros: acortá la parte o bajá los cuadros por segundo',reading:(i,n)=>`leyendo cuadro ${i} de ${n}…`,palette:'eligiendo colores…',finishing:'terminando…',done:(t)=>`listo en ${t} s`,
+   big10:'más de 10 MB: Discord no lo acepta sin Nitro. Probá menos colores, menos ancho o menos cuadros.',big15:'más de 15 MB: muy pesado para X. Probá menos colores, menos ancho o menos cuadros.',notVideo:'ese archivo no es un video que este navegador pueda abrir'}};
+let L='en';try{L=localStorage.getItem('v2g_lang')||'en'}catch(e){}
+const t=(k,...a)=>{const v=T[L][k];return typeof v==='function'?v(...a):v};
+function applyLang(){document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));$('lang').textContent=L==='en'?'ES':'EN';document.documentElement.lang=L;upd()}
+$('lang').onclick=()=>{L=L==='en'?'es':'en';try{localStorage.setItem('v2g_lang',L)}catch(e){}applyLang()};
+
+const showErr=m=>{const e=$('err');e.textContent='⚠ '+m;e.style.display='block';clearTimeout(showErr.t);showErr.t=setTimeout(()=>e.style.display='none',9000)};
+window.onerror=(m)=>showErr(m);window.onunhandledrejection=e=>showErr(e.reason&&e.reason.message||e.reason);
+
+const v=$('v');let fileName='video',dur=0,busy=false;
+function load(f){if(!f)return;if(!/^video\//.test(f.type)&&!/\.(mp4|mov|webm|m4v|mkv|ogv)$/i.test(f.name)){showErr(t('notVideo'));return}
+  fileName=f.name.replace(/\.[^.]+$/,'')||'video';if(v.src)URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(f)}
+v.addEventListener('loadedmetadata',()=>{dur=v.duration||0;$('a').value=0;$('b').value=Math.min(dur,3).toFixed(2);$('a').max=$('b').max=dur.toFixed(2);
+  $('drop').style.display='none';$('stage').style.display='block';$('go').disabled=false;$('vinfo').textContent=`${v.videoWidth}×${v.videoHeight} · ${dur.toFixed(2)} s`;upd()});
+v.addEventListener('error',()=>{if(v.src)showErr(t('notVideo'))});
+$('drop').onclick=()=>$('file').click();$('file').onchange=e=>load(e.target.files[0]);
+['dragover','dragenter'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('over')}));
+['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$('drop').classList.remove('over')}));
+document.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f&&!busy)load(f)});
+$('other').onclick=()=>{$('file').value='';$('file').click()};
+
+const A=()=>Math.max(0,Math.min(dur,+$('a').value||0)),B=()=>Math.max(0,Math.min(dur,+$('b').value||0));
+$('setA').onclick=()=>{$('a').value=v.currentTime.toFixed(2);if(B()<=A())$('b').value=Math.min(dur,A()+1).toFixed(2);upd()};
+$('setB').onclick=()=>{$('b').value=v.currentTime.toFixed(2);if(B()<=A())$('a').value=Math.max(0,B()-1).toFixed(2);upd()};
+$('bar').onclick=e=>{const r=$('bar').getBoundingClientRect();v.currentTime=(e.clientX-r.left)/r.width*dur};
+let stopAt=null;$('playSel').onclick=()=>{v.currentTime=A();stopAt=B();v.play()};
+v.addEventListener('timeupdate',()=>{if(stopAt!=null&&v.currentTime>=stopAt){v.pause();stopAt=null}drawBar()});
+v.addEventListener('seeked',drawBar);
+function drawBar(){if(!dur)return;$('sel').style.left=A()/dur*100+'%';$('sel').style.width=Math.max(0,B()-A())/dur*100+'%';$('head').style.left=v.currentTime/dur*100+'%'}
+
+function geom(){const vw=v.videoWidth,vh=v.videoHeight;let ar=+$('shape').value||vw/vh,cw=vw,ch=vh;
+  if(vw/vh>ar)cw=Math.round(vh*ar);else ch=Math.round(vw/ar);const k=+$('cpos').value/100;
+  const cx=Math.round((vw-cw)/2*(1+k)),cy=Math.round((vh-ch)/2*(1+k));
+  let W=+$('w').value||cw;W=Math.min(W,cw);const H=Math.max(1,Math.round(W*ch/cw));return{cx,cy,cw,ch,W,H}}
+function frameTimes(){const fps=+$('fps').value,sp=+$('speed').value,a=A(),b=B(),step=sp/fps,ts=[];for(let x=a;x<b-1e-6&&ts.length<2000;x+=step)ts.push(Math.min(x,dur-0.001));return ts}
+function upd(){if(!dur){$('est').textContent='—';return}const g=geom(),ts=frameTimes(),boom=$('boom').value==='1',n=boom?Math.max(ts.length*2-2,ts.length):ts.length;
+  $('est').innerHTML=t('est',n,g.W,g.H,n/+$('fps').value)+(ts.length>600?`<br><b id="warn">${t('tooMany')}</b>`:'');$('go').disabled=busy||!ts.length||ts.length>600;
+  // crop overlay
+  const r=v.getBoundingClientRect(),vw=v.videoWidth,vh=v.videoHeight,s=Math.min(r.width/vw,r.height/vh),ox=(r.width-vw*s)/2,oy=(r.height-vh*s)/2,c=$('crop');
+  if(+$('shape').value){c.style.display='block';c.style.left=ox+g.cx*s+'px';c.style.top=oy+g.cy*s+'px';c.style.width=g.cw*s+'px';c.style.height=g.ch*s+'px'}else c.style.display='none';
+  drawBar()}
+['a','b','shape','cpos','w','fps','speed','boom'].forEach(id=>$(id).addEventListener('input',upd));window.addEventListener('resize',upd);
+
+function seek(x){return new Promise(res=>{let ok=false;const done=()=>{if(ok)return;ok=true;v.removeEventListener('seeked',done);
+    if(v.requestVideoFrameCallback&&!v.paused)v.requestVideoFrameCallback(()=>res());else res()};
+  v.addEventListener('seeked',done);setTimeout(done,4000);v.currentTime=x})}
+
+let worker=null;
+function newWorker(){if(worker)worker.terminate();const url=URL.createObjectURL(new Blob([$('workerSrc').textContent],{type:'text/javascript'}));worker=new Worker(url);return worker}
+function ask(w,msg,transfer){return new Promise((res,rej)=>{w.onmessage=e=>{const m=e.data;if(m.type==='error')rej(new Error(m.msg));else res(m)};w.onerror=e=>rej(new Error(e.message||'worker error'));w.postMessage(msg,transfer||[])})}
+
+$('go').onclick=async()=>{if(busy)return;busy=true;$('go').disabled=true;v.pause();stopAt=null;const t0=performance.now();
+  const g=geom(),ts=frameTimes(),fps=+$('fps').value,cv=document.createElement('canvas');cv.width=g.W;cv.height=g.H;
+  const cx=cv.getContext('2d',{willReadFrequently:true});cx.imageSmoothingQuality='high';
+  const grab=()=>{cx.drawImage(v,g.cx,g.cy,g.cw,g.ch,0,0,g.W,g.H);return cx.getImageData(0,0,g.W,g.H).data};
+  const prog=f=>{$('prog').style.display='block';$('prog').firstChild.style.width=Math.round(f*100)+'%'};
+  const back=v.currentTime;
+  try{const w=newWorker(),global=$('pal').value==='global',samples=[];
+    if(global){$('status').textContent=t('palette');const k=Math.min(ts.length,16);for(let i=0;i<k;i++){await seek(ts[Math.floor(i*(ts.length-1)/Math.max(1,k-1))]);samples.push(grab().slice())}}
+    await ask(w,{type:'start',W:g.W,H:g.H,ncol:+$('ncol').value,dither:$('dither').value,pal:$('pal').value,boom:$('boom').value==='1',loop:+$('loop').value,samples});
+    for(let i=0;i<ts.length;i++){$('status').textContent=t('reading',i+1,ts.length);prog(i/ts.length*0.97);await seek(ts[i]);
+      const d=grab(),delay=Math.max(2,Math.round((i+1)*100/fps)-Math.round(i*100/fps));await ask(w,{type:'frame',buf:d.buffer,delay},[d.buffer])}
+    $('status').textContent=t('finishing');const m=await ask(w,{type:'end'});w.terminate();worker=null;
+    const blob=new Blob([m.bytes],{type:'image/gif'}),url=URL.createObjectURL(blob);
+    if($('gif').src)URL.revokeObjectURL($('gif').src);$('gif').src=url;$('dl').href=url;$('dl').download=`${fileName}_${g.W}px.gif`;
+    const mb=blob.size/1048576;$('osize').textContent=mb>=1?mb.toFixed(2)+' MB':Math.round(blob.size/1024)+' KB';
+    $('warn').textContent=mb>15?t('big15'):mb>10?t('big10'):'';$('out').style.display='block';prog(1);
+    $('status').textContent=t('done',((performance.now()-t0)/1000).toFixed(1));$('out').scrollIntoView({behavior:'smooth',block:'nearest'})}
+  catch(e){showErr(e.message||String(e));$('status').textContent=''}
+  finally{busy=false;v.currentTime=back;upd()}};
+
+applyLang();
+</script>
+</body>
+</html>

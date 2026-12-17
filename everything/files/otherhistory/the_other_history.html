@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>the other history · art generator</title>
+<style>
+:root{--ink:#16121a;--paper:#f1e8d0}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#16121a;color:var(--ink);font:13px/1.35 ui-monospace,Menlo,Consolas,monospace;overflow:hidden}
+#wrap{display:flex;height:100%}
+#stage{flex:1;position:relative;min-width:0;display:flex;align-items:center;justify-content:center;padding:14px}
+#cv{max-width:100%;max-height:100%;display:block;box-shadow:0 0 0 3px #16121a,0 10px 40px #0009;cursor:zoom-in}
+#busy{position:absolute;right:16px;top:12px;color:#f1e8d0;font-weight:bold;opacity:0;transition:opacity .2s}
+#busy.on{opacity:.9}
+#card{position:absolute;left:16px;bottom:16px;max-width:min(420px,55%);background:rgba(241,232,208,.95);border:3px solid var(--ink);border-radius:14px 5px 16px 6px;padding:9px 12px;font-size:12px;box-shadow:3px 3px 0 var(--ink)}
+#card b{font:900 15px/1.15 "Arial Black",Arial,sans-serif;display:block;margin-bottom:3px}
+#card i{opacity:.8}
+#card .w{margin-top:5px;font-size:11px;opacity:.85}
+#grid{position:absolute;inset:0;display:none;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:5px;background:#16121a;padding:5px}
+#grid.on{display:grid}
+#grid canvas{width:100%;height:100%;object-fit:contain;cursor:pointer;background:#000}
+#grid div{position:relative;min-height:0}#grid span{position:absolute;left:6px;bottom:6px;color:#fff;font-size:11px;text-shadow:0 1px 2px #000,0 0 2px #000}
+aside{width:310px;background:var(--paper);border-left:3px solid var(--ink);padding:10px 12px;overflow:auto;display:flex;flex-direction:column;gap:7px}
+h1{margin:0;font:900 25px/1 "Arial Black",Impact,sans-serif;color:#d43a8a;-webkit-text-stroke:1.5px var(--ink)}
+.sub{font-size:11px;opacity:.75;margin-top:-3px}
+button{font:inherit;font-weight:bold;background:#ffe600;border:3px solid var(--ink);border-radius:999px;padding:6px 10px;cursor:pointer;box-shadow:2px 2px 0 var(--ink);color:var(--ink)}
+button:hover{background:#7aff6a}
+button.big{background:#ff6f7d;font-size:16px;padding:9px}
+.row{display:flex;gap:6px;flex-wrap:wrap}.row>*{flex:1}
+label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:bold}
+select,input[type=text],input[type=number]{font:inherit;border:2px solid var(--ink);border-radius:8px;padding:4px;background:#fff8e6;color:var(--ink);width:100%}
+.ck{flex-direction:row;align-items:center;gap:6px;font-weight:normal}
+.sec{font:900 12px "Arial Black",sans-serif;background:#7fd0e0;border:2px solid var(--ink);border-radius:10px 4px 12px 4px;padding:3px 8px;align-self:flex-start;margin-top:4px}
+#keys{font-size:11px;opacity:.7}
+#bShow{position:fixed;right:10px;top:10px;z-index:50;display:none;opacity:.2}
+#bShow:hover{opacity:1}
+body.bare aside,body.bare #card{display:none}body.bare #bShow{display:block}
+.ov{position:fixed;inset:0;z-index:60;display:none;background:rgba(22,18,26,.94);color:#f1e8d0}
+.ov.on{display:block}
+#hist{overflow:auto;padding:26px 30px}
+#hist h2{font:900 34px/1 "Arial Black",sans-serif;color:#ffe600;margin:0 0 6px}
+#hist h3{font:900 20px "Arial Black",sans-serif;color:#ff6f7d;margin:22px 0 4px}
+#hist .era{max-width:900px;opacity:.9}
+#hist .mvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:10px}
+#hist .mv{background:#f1e8d0;color:#16121a;border:3px solid #000;border-radius:12px 4px 14px 5px;padding:7px;cursor:pointer;font-size:11.5px}
+#hist .mv:hover{background:#ffe600}
+#hist .mv canvas{width:100%;aspect-ratio:1;display:block;border:2px solid #16121a;margin-bottom:5px;background:#333}
+#hist .mv b{font-size:13px}
+#hist .x,#lb .x{position:fixed;right:18px;top:14px;z-index:70}
+#lb{display:none;align-items:center;justify-content:center}
+#lb.on{display:flex}
+#lb img{max-width:86vw;max-height:84vh;border:3px solid #000;box-shadow:0 10px 50px #000}
+#lb .nav{position:fixed;top:50%;transform:translateY(-50%);font-size:30px;padding:8px 18px}
+#lb .p{left:16px}#lb .n{right:16px}
+#lbT{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);text-align:center;font-size:13px;width:80vw}
+#gal{overflow:auto;padding:26px 30px}
+#gal .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:12px}
+#gal img{width:100%;display:block;border:3px solid #000;cursor:zoom-in}
+</style></head>
+<body>
+<div id="wrap">
+ <div id="stage"><canvas id="cv"></canvas><div id="busy">…</div><div id="card"></div><div id="grid"></div></div>
+ <aside>
+  <h1 data-t="title"></h1><div class="sub" data-t="subtitle"></div>
+  <button class="big" id="bNew" data-t="new"></button>
+  <div class="row"><button id="bSubj" data-t="rsubj"></button><button id="bCol" data-t="rcol"></button></div>
+  <div class="row"><button id="bMv" data-t="rmv"></button><button id="bHist" data-t="hist"></button></div>
+  <label><span data-t="movement"></span><select id="sMv"></select></label>
+  <div class="row"><label><span data-t="subject"></span><input type="number" id="nSeed"></label><label><span data-t="colours"></span><input type="number" id="nP"></label></div>
+  <label><span data-t="format"></span><select id="sFmt"><option value="1:1">1:1</option><option value="4:5">4:5</option><option value="16:9">16:9</option><option value="9:16">9:16</option></select></label>
+  <div class="sec" data-t="sCard"></div>
+  <label class="ck"><input type="checkbox" id="cCard" checked><span data-t="showcard"></span></label>
+  <label><span data-t="ttl"></span><input type="text" id="tTitle"></label>
+  <label><span data-t="artist"></span><input type="text" id="tArtist"></label>
+  <div class="sec" data-t="sMore"></div>
+  <div class="row"><button id="bG1" data-t="g1"></button><button id="bG2" data-t="g2"></button></div>
+  <div class="row"><button id="bGal" data-t="gal"></button></div>
+  <div class="sec" data-t="sSave"></div>
+  <div class="row"><select id="sSize"><option value="1080">1080</option><option value="2048" selected>2048</option><option value="4096">4096</option></select><button id="bPng">⬇ png</button></div>
+  <label class="ck"><input type="checkbox" id="cCardPng"><span data-t="cardpng"></span></label>
+  <div class="row"><button id="bLang">ES</button><button id="bHide" data-t="hide"></button></div>
+  <div id="keys" data-t="keys"></div>
+ </aside>
+</div>
+<button id="bShow">☰</button>
+<div id="hist" class="ov"><button class="x" id="hX">✕</button><div id="histIn"></div></div>
+<div id="gal" class="ov"><button class="x" id="gX">✕</button><div id="galIn"></div></div>
+<div id="lb" class="ov"><button class="x" id="lX">✕</button><button class="nav p" id="lP">‹</button><img id="lbI"><button class="nav n" id="lN">›</button><div id="lbT"></div></div>
+<script>
+"use strict";
+// ======================= core =======================
+const TAU=Math.PI*2;
+function mb32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const hsh=(...a)=>{let h=2166136261;for(const v of a){const s=String(v);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}h^=0x9e37;h=Math.imul(h,16777619)}return h>>>0};
+const pr=(R,a,b)=>a+R()*(b-a),pk=(R,a)=>a[Math.floor(R()*a.length)],pi=(R,a,b)=>Math.floor(pr(R,a,b+1));
+const shuf=(R,a)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const h2r=h=>{h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]};
+const r2h=q=>'#'+q.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+const mixR=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const mix=(a,b,t)=>r2h(mixR(h2r(a),h2r(b),t));
+const lumR=q=>.299*q[0]+.587*q[1]+.114*q[2],lum=h=>lumR(h2r(h));
+const rgbs=q=>`rgb(${q[0]|0},${q[1]|0},${q[2]|0})`,rgba=(q,a)=>`rgba(${q[0]|0},${q[1]|0},${q[2]|0},${a})`;
+const hexa=(h,a)=>rgba(h2r(h),a);
+function mkNoise(R){const p=new Float32Array(1024);for(let i=0;i<1024;i++)p[i]=R();const h=(x,y)=>p[(((x*73856093)^(y*19349663))>>>0)&1023];const sm=t=>t*t*(3-2*t);
+ const n=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),u=sm(x-xi),v=sm(y-yi),a=h(xi,yi),b=h(xi+1,yi),c=h(xi,yi+1),d=h(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
+ n.fbm=(x,y,o=4)=>{let s=0,a=.5,f=1;for(let i=0;i<o;i++){s+=a*n(x*f,y*f);f*=2.03;a*=.5}return s/(1-Math.pow(.5,o))};return n}
+function cv2(w,h){const c=document.createElement('canvas');c.width=Math.max(2,Math.round(w));c.height=Math.max(2,Math.round(h));return c}
+// ---------- geometry ----------
+function blobPts(cx,cy,rx,ry,rot,R,n=44,wob=.07){const k=[];for(let i=0;i<3;i++)k.push([pi(R,2,5),R()*TAU,pr(R,0,wob)]);const o=[],cr=Math.cos(rot),sr=Math.sin(rot);
+ for(let i=0;i<n;i++){const a=i/n*TAU;let m=1;for(const q of k)m+=q[2]*Math.sin(a*q[0]+q[1]);const px=Math.cos(a)*rx*m,py=Math.sin(a)*ry*m;o.push([cx+px*cr-py*sr,cy+px*sr+py*cr])}return o}
+function pillPts(cx,cy,w,h,rot=0,n=10){const r=Math.min(w,h)/2,o=[],cr=Math.cos(rot),sr=Math.sin(rot),hw=w/2-r,hh=h/2-r;const P=(x,y)=>o.push([cx+x*cr-y*sr,cy+x*sr+y*cr]);
+ const corners=[[hw,hh,0],[-hw,hh,Math.PI/2],[-hw,-hh,Math.PI],[hw,-hh,Math.PI*1.5]];for(const[x,y,a0]of corners)for(let i=0;i<=n;i++){const a=a0+i/n*Math.PI/2;P(x+Math.cos(a)*r,y+Math.sin(a)*r)}return o}
+function tubePts(L,w0,w1){if(L.length<2)return[];const lf=[],rt=[];for(let i=0;i<L.length;i++){const a=L[Math.max(0,i-1)],b=L[Math.min(L.length-1,i+1)];let dx=b[0]-a[0],dy=b[1]-a[1];const d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;const w=(w0+(w1-w0)*i/(L.length-1))/2;lf.push([L[i][0]-dy*w,L[i][1]+dx*w]);rt.push([L[i][0]+dy*w,L[i][1]-dx*w])}
+ const cap=(c,from,dir,w)=>{const o=[],a0=Math.atan2(from[1]-c[1],from[0]-c[0]);let s=1;if(Math.cos(a0+Math.PI/2)*dir[0]+Math.sin(a0+Math.PI/2)*dir[1]<0)s=-1;for(let i=1;i<8;i++){const a=a0+s*i/8*Math.PI;o.push([c[0]+Math.cos(a)*w,c[1]+Math.sin(a)*w])}return o};
+ const n=L.length,e=L[n-1],s0=L[0],de=[e[0]-L[n-2][0],e[1]-L[n-2][1]],ds=[s0[0]-L[1][0],s0[1]-L[1][1]];
+ return lf.concat(cap(e,lf[n-1],de,w1/2),rt.slice().reverse(),cap(s0,rt[0],ds,w0/2))}
+function bend(R,x0,y0,x1,y1,n=8,amp=.18){const o=[],dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy),nx=-dy/L,ny=dx/L,b=pr(R,-amp,amp)*L,b2=pr(R,-amp,amp)*L*.5;for(let i=0;i<=n;i++){const t=i/n,s=Math.sin(t*Math.PI)*b+Math.sin(t*TAU)*b2;o.push([x0+dx*t+nx*s,y0+dy*t+ny*s])}return o}
+function bbox(P){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const[x,y]of P){if(x<a)a=x;if(y<b)b=y;if(x>c)c=x;if(y>d)d=y}return[a,b,c,d]}
+function centroid(P){let x=0,y=0;for(const p of P){x+=p[0];y+=p[1]}return[x/P.length,y/P.length]}
+function axisAng(P){const[cx,cy]=centroid(P);let a=0,b=0,c=0;for(const[x,y]of P){const dx=x-cx,dy=y-cy;a+=dx*dx;b+=dx*dy;c+=dy*dy}return .5*Math.atan2(2*b,a-c)}
+function inPoly(P,x,y){let o=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[c,d]=P[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)o=!o}return o}
+function resample(P,step,closed=true){const o=[];const Q=closed?P.concat([P[0]]):P;let carry=0;for(let i=1;i<Q.length;i++){const[a,b]=Q[i-1],[c,d]=Q[i];const L=Math.hypot(c-a,d-b);let t=carry;while(t<L){o.push([a+(c-a)*t/L,b+(d-b)*t/L,Math.atan2(d-b,c-a)]);t+=step}carry=t-L}return o}
+function pathOf(P,close=true){const p=new Path2D();P.forEach((q,i)=>i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]));if(close)p.closePath();return p}
+function wobLine(x,a,b,c,d,R,amp){const n=Math.max(2,Math.round(Math.hypot(c-a,d-b)/(amp*8)));x.moveTo(a,b);for(let i=1;i<=n;i++){const t=i/n;x.lineTo(a+(c-a)*t+(i<n?pr(R,-amp,amp):0),b+(d-b)*t+(i<n?pr(R,-amp,amp):0))}}
+// ---------- the beings of this world (shared subject) ----------
+// a scene is an ordered list of flat polygons: ground, props, 1–3 big beings (cut by the frame, touching)
+function makeScene(R,W,H){const P=[];const M=Math.min(W,H),u=M/1000;let z=0;
+ const add=(pts,ci,role,fig)=>{if(pts.length>2)P.push({pts,ci,role,fig,z:z++})};
+ // ground + far shapes
+ const hz=H*pr(R,.58,.86),gp=[[-10,H+10]];for(let i=0;i<=12;i++)gp.push([W*i/12,hz+Math.sin(i*pr(R,.4,1.2)+R()*6)*H*.025]);gp.push([W+10,H+10]);add(gp,1,'ground',-1);
+ const nP=pi(R,1,4);for(let i=0;i<nP;i++){const k=pk(R,['moon','pole','hill','lantern','stair','pot']),x=pr(R,.05,.95)*W;
+  if(k==='moon')add(blobPts(x,H*pr(R,.08,.3),M*pr(R,.05,.12),M*pr(R,.05,.12),0,R,36,.02),2,'prop',-1);
+  else if(k==='hill')add(blobPts(x,hz,M*pr(R,.15,.35),M*pr(R,.06,.14),0,R,40,.05),3,'prop',-1);
+  else if(k==='pole'){const h=M*pr(R,.3,.6);add([[x-6*u,hz],[x+6*u,hz],[x+4*u,hz-h],[x-4*u,hz-h]],4,'prop',-1);add(blobPts(x,hz-h,M*.03,M*.03,0,R,20,.1),2,'prop',-1)}
+  else if(k==='lantern'){const y=hz-M*pr(R,.15,.4);add(pillPts(x,y,M*.05,M*.08,0),2,'prop',-1);add([[x-1.5*u,0],[x+1.5*u,0],[x+1.5*u,y],[x-1.5*u,y]],4,'prop',-1)}
+  else if(k==='stair'){const st=pi(R,3,6),sw=M*.05;const pts=[[x,hz]];for(let s=0;s<st;s++){pts.push([x+s*sw,hz-(s+1)*sw*.8]);pts.push([x+(s+1)*sw,hz-(s+1)*sw*.8])}pts.push([x+st*sw,hz]);add(pts,3,'prop',-1)}
+  else add(blobPts(x,hz-M*.04,M*.05,M*.06,0,R,30,.06),3,'prop',-1)}
+ // beings
+ const nF=pk(R,[1,1,2,2,2,3,3]);const xs=[];for(let i=0;i<nF;i++)xs.push((i+.5)/nF+pr(R,-.18,.18)/nF);
+ const order=shuf(R,[...Array(nF).keys()]);
+ for(const f of order){const s=M*pr(R,.55,1.05)/Math.pow(nF,.32),cx=W*xs[f]+pr(R,-.06,.06)*W,base=H*pr(R,.9,1.28),lean=pr(R,-.22,.22);
+  const type=pk(R,['bean','sack','tower','pear','lump','stack']);const C=shuf(R,[0,2,3,4,5]);
+  const bw=s*pr(R,.26,.42)*(type==='tower'?.7:type==='sack'?1.2:1),bh=s*pr(R,.36,.55)*(type==='tower'?1.3:1),by=base-s*.35-bh*.5;
+  const bx=cx+Math.sin(lean)*bh*.4,body=blobPts(bx,by,bw,bh,lean*.6,R,48,.06);
+  // legs (often cut by the frame)
+  for(const sd of[-1,1]){if(R()<.15)continue;const lx=bx+sd*bw*pr(R,.2,.55),ly=by+bh*.6;add(tubePts(bend(R,lx,ly,lx+sd*s*pr(R,0,.15),ly+s*pr(R,.25,.5),6,.12),s*pr(R,.09,.15),s*pr(R,.08,.13)),C[3],'limb',f);
+   const lg=P[P.length-1].pts;const e=lg[Math.floor(lg.length/2)];void e}
+  // back arm
+  const arm=(sd,front)=>{const sx=bx+sd*bw*pr(R,.6,.9),sy=by-bh*pr(R,.1,.5),L=s*pr(R,.3,.62),a=Math.PI/2+sd*pr(R,.2,1.6)-(R()<.35?sd*pr(R,1.6,2.6):0);
+   const ex=sx+Math.cos(a)*L*sd*.2+Math.cos(a)*L,ey=sy+Math.sin(a)*L;const w=s*pr(R,.07,.12);add(tubePts(bend(R,sx,sy,ex,ey,8,.2),w,w*pr(R,.7,1)),front?C[0]:C[3],'limb',f);
+   const hr=s*pr(R,.06,.11);add(blobPts(ex,ey,hr*1.1,hr,R()*6,R,24,.12),C[4],'hand',f);
+   if(R()<.55){const nf=pi(R,3,4);for(let k=0;k<nf;k++){const fa=a+(k-(nf-1)/2)*.45,fl=hr*pr(R,.9,1.5);add(tubePts([[ex,ey],[ex+Math.cos(fa)*fl,ey+Math.sin(fa)*fl]],hr*.42,hr*.32),C[4],'hand',f)}}};
+  arm(R()<.5?-1:1,false);
+  add(body,C[0],'body',f);
+  // clothes: a cloth shape over the lower or upper body
+  if(R()<.8){const top=R()<.5;const cy=top?by-bh*.15:by+bh*.35,ch=bh*pr(R,.45,.8);add(blobPts(bx,cy,bw*pr(R,.95,1.12),ch*.6,lean*.5,R,40,.05).map(([x,y])=>[x,y]),C[1],'cloth',f);
+   if(R()<.5)add(blobPts(bx+pr(R,-.4,.4)*bw,cy+pr(R,-.2,.2)*ch,bw*pr(R,.12,.22),bw*pr(R,.12,.22),R()*6,R,16,.1),C[2],'cloth',f)}
+  arm(R()<.5?-1:1,true);
+  // head
+  let hx,hy,hr,hry;if(type==='lump'){hx=bx;hy=by-bh*.35;hr=bw*.7;hry=bh*.35}else{const nl=s*pr(R,.03,type==='tower'?.25:.12);hr=s*pr(R,.16,.27);hry=hr*pr(R,.8,1.25);hx=bx+Math.sin(lean)*bh*.6+pr(R,-.1,.1)*s;hy=by-bh*.85-nl-hry*.6;
+   if(nl>s*.05)add(tubePts([[bx,by-bh*.8],[hx,hy+hry*.5]],hr*.5,hr*.45),C[0],'limb',f);
+   add(blobPts(hx,hy,hr,hry,pr(R,-.3,.3),R,40,.07),C[4]===C[0]?C[1]:C[4],'head',f);
+   if(R()<.45){const hk=pk(R,['cone','brim','bun']);if(hk==='cone')add([[hx-hr*.8,hy-hry*.55],[hx+hr*.8,hy-hry*.6],[hx+pr(R,-.4,.4)*hr,hy-hry*pr(R,1.6,2.4)]],C[2],'hat',f);
+    else if(hk==='brim'){add(pillPts(hx,hy-hry*.75,hr*2.6,hr*.3,pr(R,-.15,.15)),C[2],'hat',f);add(blobPts(hx,hy-hry*1.05,hr*.75,hry*.45,0,R,24,.04),C[2],'hat',f)}
+    else add(blobPts(hx+hr*.3,hy-hry*.95,hr*.45,hr*.4,0,R,20,.1),C[3],'hat',f)}}
+  // pill eyes
+  const ne=pk(R,[2,2,2,1,3,4]),ew=hr*pr(R,.2,.3),eh=ew*pr(R,1.6,2.4),er=pr(R,-.25,.25);const gaze=[pr(R,-.3,.3),pr(R,-.2,.3)];
+  for(let k=0;k<ne;k++){const ex=hx+(k-(ne-1)/2)*ew*pr(R,1.3,1.8)+hr*pr(R,-.12,.12),ey=hy-hry*pr(R,0,.25)+(k%2)*ew*.3;add(pillPts(ex,ey,ew,eh,er+pr(R,-.1,.1)),-2,'eye',f);
+   add(pillPts(ex+gaze[0]*ew,ey+gaze[1]*eh*.4,ew*.5,eh*.55,er),-1,'pupil',f)}
+  const mw=hr*pr(R,.25,.6),my=hy+hry*pr(R,.35,.6),mx=hx+pr(R,-.15,.15)*hr,sm=pr(R,-.5,.6)*mw;
+  add(tubePts([[mx-mw/2,my],[mx,my+sm*.5],[mx+mw/2,my]],hr*.07,hr*.07),-1,'mouth',f);
+  // keep every face inside the frame: shift the whole being if its eyes fall outside
+  {const mine=P.filter(q=>q.fig===f),eyes=mine.filter(q=>q.role==='eye');let ey=1e9,ex0=1e9,ex1=-1e9;for(const q of eyes)for(const[a,b]of q.pts){if(b<ey)ey=b;if(a<ex0)ex0=a;if(a>ex1)ex1=a}
+   let dy=0,dx=0;const top=H*pr(R,.1,.2);if(ey<top)dy=top-ey;if(ex0<W*.04)dx=W*.04-ex0;else if(ex1>W*.96)dx=W*.96-ex1;if(dx||dy)for(const q of mine)for(const pt of q.pts){pt[0]+=dx;pt[1]+=dy}}}
+ for(const p of P){p.bb=bbox(p.pts);p.c=centroid(p.pts);p.ang=axisAng(p.pts);p.path=pathOf(p.pts)}
+ return{polys:P,nF,hz,W,H}}
+// ---------- regions, pigments, palettes ----------
+const REG={
+ vell:{n:['the salt flats of Vell','las salinas de Vell'],ink:'#1d1410',p:['#efe8d8','#4a3426','#2f8f8a','#e08a5a','#5b2a6e','#8fb6d8','#b23a1e','#e8c547'],syl:['ka','sel','vo','ru','tan','ish','mer','ol','ba','ne','quo','ze','ast','ul']},
+ qorun:{n:['the Qorun archipelago','el archipiélago de Qorun'],ink:'#151a2e',p:['#2e6b3a','#ff6f7d','#1fb5c9','#f2a516','#f6ecd6','#6d3f8c','#ff7a2f','#c9e86a'],syl:['qo','ra','un','li','ma','we','to','ka','hai','nu','po','lae','ri']},
+ ombra:{n:['the Ombra delta','el delta del Ombra'],ink:'#1a1714',p:['#8d8a7a','#9bbf4a','#6b4a2f','#3d6fa8','#f4f2ea','#d43a8a','#c4502f','#f0d24a'],syl:['om','bre','sa','dil','e','no','ver','ga','lo','tre','mi','du']},
+ hask:{n:['the Hask monasteries','los monasterios de Hask'],ink:'#101418',p:['#f2f4f6','#3f4a55','#b7c25a','#d5321f','#f0a020','#7fd0e0','#1f4a35','#e9c6a0'],syl:['ha','sk','tor','vek','ar','dun','ka','rim','os','th','grel','an']},
+ sumen:{n:['the under-cities of Sumen','las ciudades bajas de Sumen'],ink:'#120f14',p:['#7aff6a','#2a2230','#e89ab8','#b9a6ff','#c8742c','#ffd24a','#1f8f9f','#e9dfc8'],syl:['su','men','yl','or','ith','ae','zu','lo','vin','ce','em','ru']},
+ lantern:{n:['the Lantern cities','las ciudades Linterna'],ink:'#1b1a1c',p:['#6c7076','#ff8a1e','#3fbf7f','#e2283c','#2a5fd8','#f3e6c4','#6a2350','#ffd84a'],syl:['la','vi','ter','no','fe','li','ca','ros','pe','dra','mon','zi']},
+ lattice:{n:['the Lattice','la Retícula'],ink:'#14121c',p:['#ffe600','#ff3fa4','#00d4ff','#29e05a','#f4f0e6','#7b4dff','#ff3b2f','#ff9e3d'],syl:['ix','net','ol','ka','sy','ro','vy','dex','mo','ta','ux','li']}};
+function makePal(R,reg){const g=REG[reg],p=shuf(R,g.p);const sorted=g.p.slice().sort((a,b)=>lum(b)-lum(a));const paper=sorted[0];
+ const bg=R()<.4?paper:p[0];const c=p.filter(x=>x!==bg).slice(0,6);while(c.length<6)c.push(pk(R,g.p));
+ return{bg,c,ink:g.ink,paper:mix(paper,'#ffffff',.25),reg}}
+const colOf=(PAL,ci)=>ci===-1?PAL.ink:ci===-2?PAL.paper:PAL.c[((ci%PAL.c.length)+PAL.c.length)%PAL.c.length];
+// ---------- invented script (glyphs) ----------
+function glyph(x,g,cx,cy,s){const R=mb32(g*2654435761>>>0);const n=pi(R,2,4);x.beginPath();for(let i=0;i<n;i++){const k=R();const a=[cx+pr(R,-.4,.4)*s,cy+pr(R,-.45,.45)*s],b=[cx+pr(R,-.4,.4)*s,cy+pr(R,-.45,.45)*s];
+  if(k<.45){x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1])}else if(k<.75){const r=s*pr(R,.12,.3);x.moveTo(a[0]+r,a[1]);x.arc(a[0],a[1],r,0,pr(R,Math.PI,TAU))}else if(k<.9){x.moveTo(a[0],a[1]);x.quadraticCurveTo(cx,cy,b[0],b[1])}else{x.moveTo(a[0]+s*.06,a[1]);x.arc(a[0],a[1],s*.06,0,TAU)}}x.stroke()}
+function glyphLine(x,R,x0,y0,s,n,col,lw){x.save();x.strokeStyle=col;x.lineWidth=lw;x.lineCap='round';for(let i=0;i<n;i++){if(R()<.12)continue;glyph(x,pi(R,1,240),x0+i*s*.9,y0,s*.8)}x.restore()}
+</script>
+<script>
+"use strict";
+// ======================= render context =======================
+function paintScene(x,S,PAL,o={}){const W=S.W,H=S.H;if(o.bg!==false){x.fillStyle=o.bg||PAL.bg;x.fillRect(-W,-H,W*3,H*3)}
+ for(const p of S.polys){if(o.only&&!o.only(p))continue;const ci=o.map?o.map(p):p.ci;x.fillStyle=colOf(PAL,ci);x.fill(p.path);if(o.lw){x.lineJoin='round';x.lineWidth=o.lw;x.strokeStyle=PAL.ink;x.stroke(p.path)}}}
+function mkCtx(x,W,H,R,S,PAL,st){const u=Math.min(W,H)/1000,A=W*H/1e6;
+ const k=Math.min(1,1400/Math.max(W,H)),rw=Math.max(2,Math.round(W*k)),rh=Math.max(2,Math.round(H*k));
+ const ref=cv2(rw,rh),rx=ref.getContext('2d');rx.scale(k,k);paintScene(rx,S,PAL,{lw:3*u});const rd=rx.getImageData(0,0,rw,rh).data;
+ const idc=cv2(rw,rh),ix=idc.getContext('2d');ix.scale(k,k);S.polys.forEach((p,i)=>{const v=i+1;ix.fillStyle=`rgb(${v&255},${v>>8},0)`;ix.fill(p.path)});const id=ix.getImageData(0,0,rw,rh).data;
+ const at=(a,b)=>{const X=Math.min(rw-1,Math.max(0,Math.floor(a*k))),Y=Math.min(rh-1,Math.max(0,Math.floor(b*k)));return(Y*rw+X)*4};
+ const c={x,W,H,R,S,P:PAL,u,A,st,seed:st.seed,noise:mkNoise(mb32(hsh(st.seed,'nz'))),ref};
+ c.col=ci=>colOf(PAL,ci);
+ c.sample=(a,b)=>{const i=at(a,b);return[rd[i],rd[i+1],rd[i+2]]};
+ c.pid=(a,b)=>{const i=at(a,b),v=id[i]+id[i+1]*256-1;return v>=0&&v<S.polys.length?v:-1};
+ c.poly=(a,b)=>{const v=c.pid(a,b);return v<0?null:S.polys[v]};
+ c.isFig=(a,b)=>{const p=c.poly(a,b);return!!p&&p.fig>=0};
+ c.scene=(o={})=>paintScene(x,S,PAL,Object.assign({lw:3*u},o));
+ c.eyes=(lw=2.4)=>{for(const p of S.polys){if(p.role==='eye'){x.fillStyle=PAL.paper;x.fill(p.path);x.lineWidth=lw*u;x.strokeStyle=PAL.ink;x.stroke(p.path)}else if(p.role==='pupil'||p.role==='mouth'){x.fillStyle=PAL.ink;x.fill(p.path)}}};
+ c.figs=()=>S.polys.filter(p=>p.fig>=0&&p.role!=='eye'&&p.role!=='pupil'&&p.role!=='mouth');
+ return c}
+function drawGroup(x,polys,PAL,cx0,cy0,tx,ty,sc,rot,lw){x.save();x.translate(tx,ty);x.rotate(rot);x.scale(sc,sc);x.translate(-cx0,-cy0);x.lineJoin='round';for(const p of polys){x.fillStyle=colOf(PAL,p.ci);x.fill(p.path);if(lw){x.lineWidth=lw/sc;x.strokeStyle=PAL.ink;x.stroke(p.path)}}x.restore()}
+function miniBeing(x,cx,cy,s,col,ink,paper,R,open=true){x.lineWidth=Math.max(.8,s*.06);x.strokeStyle=ink;
+ x.beginPath();x.ellipse(cx,cy+s*.18,s*.3,s*.36,pr(R,-.2,.2),0,TAU);x.fillStyle=col;x.fill();x.stroke();
+ x.beginPath();x.ellipse(cx+pr(R,-.05,.05)*s,cy-s*.26,s*.24,s*.22,0,0,TAU);x.fill();x.stroke();
+ const ew=s*.07,eh=s*.14;for(const d of[-1,1]){const ex=cx+d*s*.09,ey=cy-s*.27;if(open){x.beginPath();x.ellipse(ex,ey,ew,eh,0,0,TAU);x.fillStyle=paper;x.fill();x.stroke();x.beginPath();x.ellipse(ex,ey+eh*.25,ew*.5,eh*.5,0,0,TAU);x.fillStyle=ink;x.fill()}else{x.beginPath();x.moveTo(ex-ew,ey);x.lineTo(ex+ew,ey);x.stroke()}}}
+function gear(x,cx,cy,r,n,col,u){x.beginPath();for(let i=0;i<n*2;i++){const a=i/(n*2)*TAU,rr=i%2?r:r*.82;const a2=(i+1)/(n*2)*TAU;x.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr);x.lineTo(cx+Math.cos(a2)*rr,cy+Math.sin(a2)*rr)}x.closePath();x.strokeStyle=col;x.lineWidth=1.4*u;x.stroke();x.beginPath();x.arc(cx,cy,r*.3,0,TAU);x.stroke();x.beginPath();for(let i=0;i<4;i++){const a=i/4*TAU;x.moveTo(cx+Math.cos(a)*r*.3,cy+Math.sin(a)*r*.3);x.lineTo(cx+Math.cos(a)*r*.75,cy+Math.sin(a)*r*.75)}x.stroke()}
+// signed distance field of the beings, on a coarse grid
+function field(c,res=220){const{W,H}=c;const cs=Math.max(W,H)/res,gw=Math.ceil(W/cs)+1,gh=Math.ceil(H/cs)+1,inF=new Uint8Array(gw*gh);for(let j=0;j<gh;j++)for(let i=0;i<gw;i++)inF[j*gw+i]=c.isFig(i*cs,j*cs)?1:0;
+ const dt=(want)=>{const d=new Float32Array(gw*gh);const BIG=1e6;for(let i=0;i<d.length;i++)d[i]=inF[i]===want?0:BIG;const a=1,b=1.414;
+  for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const k=j*gw+i;let v=d[k];if(i>0)v=Math.min(v,d[k-1]+a);if(j>0){v=Math.min(v,d[k-gw]+a);if(i>0)v=Math.min(v,d[k-gw-1]+b);if(i<gw-1)v=Math.min(v,d[k-gw+1]+b)}d[k]=v}
+  for(let j=gh-1;j>=0;j--)for(let i=gw-1;i>=0;i--){const k=j*gw+i;let v=d[k];if(i<gw-1)v=Math.min(v,d[k+1]+a);if(j<gh-1){v=Math.min(v,d[k+gw]+a);if(i<gw-1)v=Math.min(v,d[k+gw+1]+b);if(i>0)v=Math.min(v,d[k+gw-1]+b)}d[k]=v}return d};
+ const dout=dt(1),din=dt(0),d=new Float32Array(gw*gh);for(let i=0;i<d.length;i++)d[i]=inF[i]?din[i]*cs:-dout[i]*cs;return{gw,gh,cs,d,inF}}
+function contour(x,F,v,level){const{gw,gh,cs}=F;x.beginPath();const L=(a,b)=>(level-a)/(b-a||1e-9);
+ for(let j=0;j<gh-1;j++)for(let i=0;i<gw-1;i++){const a=v[j*gw+i],b=v[j*gw+i+1],c=v[(j+1)*gw+i+1],d=v[(j+1)*gw+i];const idx=(a>level?8:0)|(b>level?4:0)|(c>level?2:0)|(d>level?1:0);if(idx===0||idx===15)continue;
+  const X=i*cs,Y=j*cs,T=[X+L(a,b)*cs,Y],Rr=[X+cs,Y+L(b,c)*cs],B=[X+L(d,c)*cs,Y+cs],Lf=[X,Y+L(a,d)*cs];const seg=(p,q)=>{x.moveTo(p[0],p[1]);x.lineTo(q[0],q[1])};
+  switch(idx){case 1:case 14:seg(Lf,B);break;case 2:case 13:seg(B,Rr);break;case 3:case 12:seg(Lf,Rr);break;case 4:case 11:seg(T,Rr);break;case 5:seg(Lf,T);seg(B,Rr);break;case 6:case 9:seg(T,B);break;case 7:case 8:seg(Lf,T);break;case 10:seg(T,Rr);seg(Lf,B);break}}x.stroke()}
+// ======================= the movements of the other history =======================
+const MV=[];const MVI={};const mv=o=>{MV.push(o);MVI[o.id]=o};
+// ---------------- ERA I · the Tide Age ----------------
+mv({id:'knot',era:1,reg:'vell',d:'−880 → −610 AT',from:[],n:['Knot-reckoning','Cuenta de nudos'],med:['dyed cord on salt board','cuerda teñida sobre tabla de sal'],
+ wall:['Before writing, the salt-traders of Vell kept every debt, birth and argument as knots. Pictures were knotted the same way: a person is a bundle of cords, and the knots along their edge are what they owe.','Antes de la escritura, los salineros de Vell guardaban cada deuda, nacimiento y pelea en nudos. Las imágenes se anudaban igual: una persona es un atado de cuerdas, y los nudos de su borde son lo que debe.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;x.fillStyle=P.bg;x.fillRect(0,0,W,H);x.lineCap='round';x.lineJoin='round';
+  x.strokeStyle=hexa(P.ink,.12);x.lineWidth=2*u;for(let y=0;y<H;y+=16*u){x.beginPath();x.moveTo(0,y);for(let X=0;X<=W;X+=40*u)x.lineTo(X,y+Math.sin(X*.004/u+y)*3*u);x.stroke()}
+  const cord=(pts,col,w)=>{const pa=pathOf(pts,false);x.strokeStyle=P.ink;x.lineWidth=w+2.4*u;x.stroke(pa);x.strokeStyle=col;x.lineWidth=w;x.stroke(pa);x.strokeStyle=mix(col,P.ink,.45);x.lineWidth=1.1*u;x.beginPath();
+   for(let i=1;i<pts.length;i++){const[a,b]=pts[i-1],[e,d]=pts[i],L=Math.hypot(e-a,d-b)||1,tx=(e-a)/L,ty=(d-b)/L;for(let t=0;t<L;t+=w*1.15){const px=a+tx*t,py=b+ty*t;x.moveTo(px-ty*w*.42-tx*w*.3,py+tx*w*.42-ty*w*.3);x.lineTo(px+ty*w*.42+tx*w*.3,py-tx*w*.42+ty*w*.3)}}x.stroke()};
+  const knot=(px,py,col,r)=>{x.beginPath();x.arc(px,py,r,0,TAU);x.fillStyle=col;x.fill();x.lineWidth=1.8*u;x.strokeStyle=P.ink;x.stroke();x.beginPath();x.moveTo(px-r*.55,py-r*.55);x.lineTo(px+r*.55,py+r*.55);x.moveTo(px+r*.55,py-r*.55);x.lineTo(px-r*.55,py+r*.55);x.stroke()};
+  for(const p of S.polys){if(p.role==='pupil'||p.role==='mouth'||p.role==='eye')continue;const col=c.col(p.ci);x.save();x.clip(p.path);x.fillStyle=mix(col,P.bg,.55);x.fill(p.path);
+   const a=p.ang+(R()<.5?0:Math.PI/2),sp=(p.fig<0?15:9)*u,[x0,y0,x1,y1]=p.bb,cx=(x0+x1)/2,cy=(y0+y1)/2,rad=Math.hypot(x1-x0,y1-y0)/2+sp;
+   for(let o=-rad;o<rad;o+=sp){const pts=[];for(let t=-rad;t<=rad+1;t+=rad/6)pts.push([cx+Math.cos(a)*t-Math.sin(a)*o,cy+Math.sin(a)*t+Math.cos(a)*o+Math.sin(t*.02/u)*2*u]);cord(pts,col,sp*.55)}x.restore();
+   const per=resample(p.pts,10*u);if(per.length>2){cord(per.map(q=>[q[0],q[1]]).concat([[per[0][0],per[0][1]]]),mix(col,P.paper,.2),6*u);for(let i=0;i<per.length;i+=pi(R,4,8))knot(per[i][0],per[i][1],col,5.5*u)}
+   if(p.fig>=0&&R()<.45){const low=p.pts.reduce((m,q)=>q[1]>m[1]?q:m);const n=pi(R,1,3);for(let k=0;k<n;k++){const px=low[0]+pr(R,-20,20)*u,L=pr(R,40,150)*u,pts=[];for(let t=0;t<=L;t+=8*u)pts.push([px+Math.sin(t*.05/u)*3*u,low[1]+t]);if(pts.length<2)continue;const kc=pk(R,P.c);cord(pts,kc,4*u);for(let t=12*u;t<L;t+=pr(R,14,30)*u)knot(px+Math.sin(t*.05/u)*3*u,low[1]+t,pk(R,P.c),4.5*u)}}}
+  c.eyes()}});
+mv({id:'salt',era:1,reg:'vell',d:'−720 → −400 AT',from:['knot'],n:['Crust scraping','Raspado de costra'],med:['scratched salt crust, rubbed ochre','costra de sal rayada, ocre frotado'],
+ wall:['When the flats dried each summer, children scraped figures into the dark crust with shells. Colour was too precious to use except in the eyes, so every scraped person looks out with rubbed ochre.','Cuando las salinas se secaban cada verano, los niños raspaban figuras en la costra oscura con conchas. El color era tan caro que sólo se usaba en los ojos: cada persona raspada mira con ocre frotado.'],
+ f:c=>{const{x,W,H,R,S,P,u,A}=c;const crust=mix(P.ink,P.c[0],.25);x.fillStyle=crust;x.fillRect(0,0,W,H);
+  for(let i=0;i<320;i++){x.fillStyle=hexa(pk(R,[P.ink,P.c[1],P.bg]),.06);x.beginPath();x.arc(R()*W,R()*H,pr(R,20,140)*u,0,TAU);x.fill()}
+  const salt=P.paper,N=Math.min(170000,70000*(W*H)/(1e6*u*u)),B=[[],[],[],[]];
+  for(let i=0;i<N;i++){const px=R()*W,py=R()*H,p=c.poly(px,py),fig=p&&p.fig>=0;if(!fig&&R()<.82)continue;const l=lumR(c.sample(px,py))/255,w=fig?.35+l*.65:.25,a=(p?p.ang:0)+(fig?0:Math.PI/2)+pr(R,-.35,.35)+(R()<.3?Math.PI/2:0);B[Math.min(3,Math.floor(w*4))].push([px,py,a,pr(R,4,11)*u])}
+  x.lineCap='round';B.forEach((b,i)=>{x.strokeStyle=hexa(salt,.2+i*.24);x.lineWidth=(.9+i*.35)*u;x.beginPath();for(const[px,py,a,L]of b){x.moveTo(px-Math.cos(a)*L,py-Math.sin(a)*L);x.lineTo(px+Math.cos(a)*L,py+Math.sin(a)*L)}x.stroke()});
+  x.strokeStyle=salt;x.lineWidth=2.4*u;for(const p of S.polys)if(p.fig>=0&&p.role!=='pupil'&&p.role!=='mouth'){x.beginPath();resample(p.pts,7*u).forEach((q,i)=>{const j=pr(R,-1.5,1.5)*u;i?x.lineTo(q[0]+j,q[1]+j):x.moveTo(q[0],q[1])});x.closePath();x.stroke()}
+  const rub=pk(R,P.c);for(const p of S.polys){if(p.role==='eye'){x.fillStyle=rub;x.fill(p.path)}else if(p.role==='pupil'||p.role==='mouth'){x.fillStyle=crust;x.fill(p.path)}}}});
+mv({id:'lamp',era:1,reg:'qorun',d:'−650 → −120 AT',from:[],n:['Borrowed shadows','Sombras prestadas'],med:['lamp-oil stains on sailcloth','manchas de aceite de lámpara sobre vela'],
+ wall:['On Qorun a portrait was made at night: the sitter stood between the wall and four oil lamps of different fish oils, and each lamp left its coloured shadow. Only the eyes were cut out, so the lamps could look back.','En Qorun el retrato se hacía de noche: el retratado se paraba entre la pared y cuatro lámparas de aceites de distintos peces, y cada lámpara dejaba su sombra de color. Sólo se recortaban los ojos, para que las lámparas miraran de vuelta.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;const g=x.createRadialGradient(W*pr(R,.2,.8),H*.2,0,W/2,H/2,Math.max(W,H)*.8);g.addColorStop(0,P.paper);g.addColorStop(1,P.bg);x.fillStyle=g;x.fillRect(0,0,W,H);
+  const figs=c.figs();x.globalCompositeOperation='multiply';for(const p of S.polys)if(p.fig<0){x.fillStyle=hexa(c.col(p.ci),.35);x.fill(p.path)}
+  const n=pi(R,3,4);for(let k=0;k<n;k++){const col=P.c[k%P.c.length],dx=pr(R,-.13,.13)*W,dy=pr(R,-.05,.03)*H,sc=pr(R,1,1.2);x.save();x.translate(W/2,H);x.scale(sc,sc);x.translate(-W/2+dx,-H+dy);x.fillStyle=hexa(col,.62);for(const p of figs)x.fill(p.path);x.restore()}
+  x.globalCompositeOperation='source-over';x.fillStyle=P.ink;for(const p of figs)x.fill(p.path);
+  const shine=pk(R,P.c);for(const p of S.polys){if(p.role==='eye'){x.fillStyle=P.paper;x.fill(p.path)}else if(p.role==='pupil'){x.fillStyle=shine;x.fill(p.path)}}
+  x.strokeStyle=hexa(P.ink,.45);x.lineWidth=2*u;for(let i=0;i<10;i++){const y=S.hz+i*i*4.5*u;x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke()}}});
+mv({id:'tally',era:1,reg:'qorun',d:'−400 → 30 AT',from:['lamp','knot'],n:['Eye-tally walls','Muros de ojos contados'],med:['pressed pigment cells on lime wall','celdas de pigmento prensado sobre muro de cal'],
+ wall:['Every islander was counted as one painted eye. Whole walls of eyes are census and portrait at once: the living are open, the absent are drawn closed, and a crowd seen from far away turns into one big face.','Cada isleño se contaba como un ojo pintado. Muros enteros de ojos son censo y retrato a la vez: los vivos están abiertos, los ausentes cerrados, y una multitud vista de lejos se vuelve una sola cara grande.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;x.fillStyle=P.paper;x.fillRect(0,0,W,H);const cs=Math.min(W,H)/pr(R,30,46),m=cs*1.2;x.lineCap='round';
+  for(let y=m;y<H-m-cs*.5;y+=cs)for(let X=m;X<W-m-cs*.5;X+=cs){const cx=X+cs/2,cy=y+cs/2,p=c.poly(cx,cy),q=c.sample(cx,cy),fig=p&&p.fig>=0;
+   x.fillStyle=fig?rgbs(q):p?hexa(c.col(p.ci),.35):hexa(P.bg,.25);x.fillRect(X+cs*.06,y+cs*.06,cs*.88,cs*.88);const ew=cs*.32,eh=cs*.62;x.lineWidth=Math.max(1,cs*.06);x.strokeStyle=P.ink;
+   if(fig){const dark=p.role==='pupil'||p.role==='mouth';x.beginPath();x.roundRect(cx-ew/2,cy-eh/2,ew,eh,ew/2);x.fillStyle=dark?P.ink:P.paper;x.fill();x.stroke();const gx=Math.sign(W/2-cx)*ew*.12,gy=Math.sign(H/2-cy)*eh*.1;x.beginPath();x.roundRect(cx-ew*.25+gx,cy-eh*.2+gy,ew*.5,eh*.52,ew*.25);x.fillStyle=dark?P.paper:P.ink;x.fill()}
+   else{x.beginPath();x.moveTo(cx-ew*.7,cy);x.quadraticCurveTo(cx,cy+eh*.32,cx+ew*.7,cy);for(let l=-1;l<=1;l++){x.moveTo(cx+l*ew*.38,cy+eh*.12);x.lineTo(cx+l*ew*.55,cy+eh*.32)}x.stroke()}}
+  x.strokeStyle=P.ink;x.lineWidth=2*u;x.beginPath();for(const yy of[m*.5,H-m*.5])for(let X=m;X<W-m-cs;X+=cs*1.4){for(let t=0;t<4;t++){x.moveTo(X+t*cs*.22,yy-cs*.28);x.lineTo(X+t*cs*.22,yy+cs*.28)}x.moveTo(X-cs*.1,yy+cs*.2);x.lineTo(X+cs*.8,yy-cs*.2)}x.stroke();x.lineWidth=3*u;x.strokeRect(m*.85,m*.85,W-m*1.7,H-m*1.7)}});
+mv({id:'sown',era:1,reg:'ombra',d:'−300 → 90 AT',from:['salt'],n:['Sown pictures','Imágenes sembradas'],med:['germinated seed on silt panel','semilla germinada sobre panel de limo'],
+ wall:['Delta farmers planted pictures: seeds of a different colour for every part of a body, pressed into wet silt and left for nine days. What grew was the painting. The best ones were eaten at the harvest feast.','Los agricultores del delta plantaban imágenes: semillas de otro color para cada parte del cuerpo, apretadas en limo húmedo y dejadas nueve días. Lo que crecía era la pintura. Las mejores se comían en la fiesta de cosecha.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;x.fillStyle=mix(P.bg,P.ink,.12);x.fillRect(0,0,W,H);x.strokeStyle=hexa(P.ink,.13);x.lineWidth=3*u;for(let y=0;y<H;y+=22*u){x.beginPath();x.moveTo(0,y);x.lineTo(W,y+pr(R,-6,6)*u);x.stroke()}
+  const N=Math.round(5600*(W*H)/(1e6*u*u));x.lineCap='round';x.lineJoin='round';
+  for(let i=0;i<N;i++){let px=R()*W,py=R()*H;const id=c.pid(px,py),p=id>=0?S.polys[id]:null;if(!p||p.fig<0){if(R()<.85)continue}const col=rgbs(c.sample(px,py));let a=-Math.PI/2+pr(R,-.9,.9);const k=pr(R,-.12,.12),n=pi(R,8,30),st=3.2*u,pts=[[px,py]];
+   for(let s=0;s<n;s++){a+=k+pr(R,-.15,.15);const nx=px+Math.cos(a)*st,ny=py+Math.sin(a)*st;if(c.pid(nx,ny)!==id)break;px=nx;py=ny;pts.push([px,py])}if(pts.length<3)continue;const pa=pathOf(pts,false);
+   x.strokeStyle=P.ink;x.lineWidth=3.4*u;x.stroke(pa);x.strokeStyle=col;x.lineWidth=1.8*u;x.stroke(pa);
+   for(let j=3;j<pts.length;j+=pi(R,3,6)){x.beginPath();x.ellipse(pts[j][0],pts[j][1],3.6*u,1.6*u,R()*TAU,0,TAU);x.fillStyle=col;x.fill();x.lineWidth=1*u;x.strokeStyle=P.ink;x.stroke()}
+   const[tx,ty]=pts[pts.length-1];x.beginPath();x.arc(tx,ty,2.2*u,0,TAU);x.fillStyle=R()<.3?P.paper:col;x.fill();x.lineWidth=1*u;x.stroke()}
+  c.eyes()}});
+// ---------------- ERA II · the Lantern cities ----------------
+mv({id:'pierce',era:2,reg:'lantern',d:'40 → 380 AT',from:['tally'],n:['Lantern piercing','Linterna perforada'],med:['pierced tin, coloured glass beads, candle','hojalata perforada, cuentas de vidrio, vela'],
+ wall:['The Lantern cities had no painted walls, only pierced tin. A picture existed only at night, as light through holes; by day every lantern looked like the same grey sheet. Thieves stole the candles, never the tin.','Las ciudades Linterna no tenían muros pintados, sólo hojalata perforada. Una imagen existía sólo de noche, como luz por agujeros; de día cada linterna parecía la misma chapa gris. Los ladrones robaban las velas, nunca la chapa.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;const tin=mix(P.ink,P.c[0],.2),g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,tin);g.addColorStop(1,mix(tin,'#000000',.4));x.fillStyle=g;x.fillRect(0,0,W,H);
+  const st=Math.min(W,H)/pr(R,52,74),holes=[],pat=pi(R,2,4);
+  for(let r=0,y=st/2;y<H;y+=st*.866,r++)for(let X=(r%2?st/2:0),i=0;X<W;X+=st,i++){const p=c.poly(X,y),fig=p&&p.fig>=0;if(p&&(p.role==='pupil'||p.role==='mouth'))continue;if(!fig&&((i+r)%pat!==0))continue;holes.push([X,y,fig?st*(p.role==='eye'?.5:.42):st*.17,c.sample(X,y),fig])}
+  x.globalCompositeOperation='lighter';for(const[X,y,r,q,f]of holes){if(!f)continue;const gg=x.createRadialGradient(X,y,0,X,y,r*2.6);gg.addColorStop(0,rgba(q,.45));gg.addColorStop(1,rgba(q,0));x.fillStyle=gg;x.fillRect(X-r*2.6,y-r*2.6,r*5.2,r*5.2)}x.globalCompositeOperation='source-over';
+  for(const[X,y,r,q,f]of holes){x.beginPath();x.arc(X,y,r,0,TAU);x.fillStyle=rgbs(mixR(q,[255,250,230],f?.35:.6));x.fill();x.lineWidth=1.2*u;x.strokeStyle=hexa(P.ink,.85);x.stroke()}
+  for(const p of S.polys){if(p.fig<0||p.role==='pupil'||p.role==='mouth')continue;const q=mix(c.col(p.ci),'#fff6dc',.55);x.fillStyle=q;for(const[X,y,a]of resample(p.pts,st*.72)){x.save();x.translate(X,y);x.rotate(a);x.fillRect(-st*.22,-st*.06,st*.44,st*.12);x.restore()}}
+  x.fillStyle=mix(tin,'#ffffff',.3);for(let i=0;i<14;i++){const X=i%2?W-st*.5:st*.5,y=H*(Math.floor(i/2)+.5)/7;x.beginPath();x.arc(X,y,st*.2,0,TAU);x.fill()}}});
+mv({id:'ribbon',era:2,reg:'lantern',d:'210 → 520 AT',from:['knot','pierce'],n:['Ribbon liturgy','Liturgia de cinta'],med:['one dyed silk ribbon pinned to felt','una cinta de seda teñida clavada en fieltro'],
+ wall:['A rule from the old knot-keepers, made holy: a picture must be one ribbon, never cut. The ribbon walks around each part of a body, spirals inward and leaves for the next part. Cutting a ribbon-icon was a crime.','Una regla de los viejos guardianes de nudos, vuelta sagrada: una imagen debe ser una sola cinta, nunca cortada. La cinta rodea cada parte del cuerpo, gira hacia adentro y se va a la parte siguiente. Cortar un ícono de cinta era delito.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;x.fillStyle=P.bg;x.fillRect(0,0,W,H);for(const p of S.polys){x.fillStyle=hexa(c.col(p.ci),p.fig<0?.4:.25);x.fill(p.path)}
+  const w=pr(R,10,15)*u;x.lineJoin='round';x.lineCap='round';
+  const rib=(pts,col)=>{if(pts.length<2)return;const pa=pathOf(pts,false);x.strokeStyle=P.ink;x.lineWidth=w+3*u;x.stroke(pa);x.strokeStyle=col;x.lineWidth=w;x.stroke(pa);x.setLineDash([w*.5,w*3.2]);x.strokeStyle=mix(col,P.ink,.45);x.lineWidth=w*.75;x.stroke(pa);x.setLineDash([]);x.strokeStyle=hexa(P.paper,.55);x.lineWidth=w*.16;x.stroke(pa)};
+  let last=null;const parts=S.polys.filter(p=>p.role!=='pupil'&&p.role!=='mouth'&&p.role!=='eye'&&p.role!=='ground');
+  for(const p of parts){const[cx,cy]=p.c,per=resample(p.pts,6*u).map(q=>[q[0],q[1]]);if(per.length<3)continue;const loops=p.fig>=0?pk(R,[2,3,3,4]):1,pts=[];for(let l=0;l<loops;l++){const s=1-l*.26;for(const q of per)pts.push([cx+(q[0]-cx)*s,cy+(q[1]-cy)*s])}
+   if(last){const a=last,b=pts[0],mx=(a[0]+b[0])/2+pr(R,-.15,.15)*W,my=(a[1]+b[1])/2+pr(R,-.15,.15)*H,con=[];for(let t=0;t<=1;t+=.04)con.push([(1-t)*(1-t)*a[0]+2*(1-t)*t*mx+t*t*b[0],(1-t)*(1-t)*a[1]+2*(1-t)*t*my+t*t*b[1]]);rib(con,P.paper)}
+   rib(pts,c.col(p.ci));last=pts[pts.length-1]}
+  c.eyes()}});
+const fabric=(x,path,bb,R,a,b,u,kind)=>{x.save();x.clip(path);const[x0,y0,x1,y1]=bb;x.fillStyle=a;x.fillRect(x0-5,y0-5,x1-x0+10,y1-y0+10);x.fillStyle=b;x.strokeStyle=b;const s=pr(R,14,30)*u,cx=(x0+x1)/2,cy=(y0+y1)/2,rad=Math.hypot(x1-x0,y1-y0)/2+s;x.translate(cx,cy);x.rotate(pr(R,-.6,.6));
+ if(kind==='stripe'){const w=s*pr(R,.5,1.1);for(let o=-rad;o<rad;o+=s*2)x.fillRect(o,-rad,w,rad*2)}
+ else if(kind==='check'){x.globalAlpha=.55;for(let o=-rad;o<rad;o+=s*2){x.fillRect(o,-rad,s,rad*2);x.fillRect(-rad,o,rad*2,s)}x.globalAlpha=1}
+ else if(kind==='dots'){for(let i=-rad;i<rad;i+=s)for(let j=-rad,r=0;j<rad;j+=s,r++){x.beginPath();x.arc(i+(r%2)*s/2,j,s*.22,0,TAU);x.fill()}}
+ else if(kind==='zig'){x.lineWidth=s*.3;for(let o=-rad;o<rad;o+=s*1.4){x.beginPath();let k=0;for(let t=-rad;t<rad;t+=s*.5,k++)x.lineTo(t,o+(k%2?s*.4:-s*.4));x.stroke()}}
+ else if(kind==='flower'){const n=Math.min(400,rad*rad/(s*s)*1.2);for(let i=0;i<n;i++){const X=pr(R,-rad,rad),Y=pr(R,-rad,rad);for(let k=0;k<5;k++){x.beginPath();x.arc(X+Math.cos(k*1.256)*s*.25,Y+Math.sin(k*1.256)*s*.25,s*.17,0,TAU);x.fill()}}}
+ x.restore()};
+mv({id:'hem',era:2,reg:'ombra',d:'300 → 660 AT',from:['sown','ribbon'],n:['Hem-icons','Íconos de dobladillo'],med:['pieced cloth, running stitch','retazos de tela, puntada corrida'],
+ wall:['After the great flood of 300, the delta had cloth but no paint. Saints and neighbours were sewn from whatever survived: a striped apron became a chest, a tablecloth a face. The visible stitches were the point; they showed the picture had been mended.','Después de la gran inundación del 300, el delta tenía tela pero no pintura. Santos y vecinos se cosían con lo que sobrevivió: un delantal rayado se volvía pecho, un mantel una cara. Las puntadas visibles eran lo importante: mostraban que la imagen había sido remendada.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;fabric(x,new Path2D(`M0 0H${W}V${H}H0Z`),[0,0,W,H],R,P.bg,mix(P.bg,P.ink,.12),u*2.5,'check');const kinds=['stripe','check','dots','zig','flower','plain'];
+  for(const p of S.polys){if(p.role==='pupil'||p.role==='mouth'){x.fillStyle=P.ink;x.fill(p.path);continue}const a=c.col(p.ci),b=pk(R,P.c.concat([P.paper]).filter(z=>z!==a)),k=p.role==='eye'?'plain':pk(R,kinds);
+   if(k==='plain'){x.fillStyle=p.role==='eye'?P.paper:a;x.fill(p.path)}else fabric(x,p.path,p.bb,R,a,b,u,k);
+   x.lineJoin='round';x.strokeStyle=P.ink;x.lineWidth=(p.fig>=0?4:3)*u;x.stroke(p.path);
+   const[cx,cy]=p.c,sz=Math.max(p.bb[2]-p.bb[0],p.bb[3]-p.bb[1]),s=Math.max(.5,1-14*u/sz);x.save();x.translate(cx,cy);x.scale(s,s);x.translate(-cx,-cy);x.setLineDash([7*u/s,5*u/s]);x.lineWidth=1.8*u/s;x.strokeStyle=lum(a)>140?P.ink:P.paper;x.stroke(p.path);x.restore();x.setLineDash([]);
+   if(p.fig>=0&&(p.role==='body'||p.role==='cloth')&&R()<.5){const pw=pr(R,30,70)*u,ph=pr(R,30,60)*u,px=p.c[0]+pr(R,-.3,.3)*(p.bb[2]-p.bb[0]),py=p.c[1]+pr(R,-.3,.3)*(p.bb[3]-p.bb[1]);x.save();x.translate(px,py);x.rotate(pr(R,-.3,.3));x.fillStyle=pk(R,P.c);x.fillRect(-pw/2,-ph/2,pw,ph);x.strokeStyle=P.ink;x.lineWidth=2*u;x.strokeRect(-pw/2,-ph/2,pw,ph);x.setLineDash([5*u,4*u]);x.strokeStyle=P.paper;x.strokeRect(-pw/2+5*u,-ph/2+5*u,pw-10*u,ph-10*u);x.setLineDash([]);x.restore()}}}});
+mv({id:'wax',era:2,reg:'hask',d:'410 → 790 AT',from:['pierce'],n:['Wax dams','Diques de cera'],med:['coloured beeswax poured between bent wire','cera de abeja coloreada vertida entre alambre doblado'],
+ wall:['The Hask monks bent copper wire into the outline of a vision, set it on a hot slab and poured coloured wax into each pen like water into fields. The wire was the prayer; the wax was only the weather inside it.','Los monjes de Hask doblaban alambre de cobre con la forma de una visión, lo apoyaban en una losa caliente y vertían cera de color en cada corral como agua en campos. El alambre era la plegaria; la cera, sólo el clima adentro.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;x.fillStyle=mix(P.ink,P.c[0],.25);x.fillRect(0,0,W,H);const wire=mix(P.paper,'#d9a640',.55);
+  const wax=(path,bb,col)=>{x.fillStyle=col;x.fill(path);x.save();x.clip(path);const[x0,y0,x1,y1]=bb,r=Math.max(x1-x0,y1-y0);const g=x.createRadialGradient(x0+(x1-x0)*.3,y0+(y1-y0)*.25,0,x0+(x1-x0)*.3,y0+(y1-y0)*.25,r*.7);g.addColorStop(0,'rgba(255,255,255,.42)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(x0,y0,x1-x0,y1-y0);
+   x.fillStyle='rgba(255,255,255,.4)';for(let i=0;i<Math.min(12,r/(30*u));i++){x.beginPath();x.arc(pr(R,x0,x1),pr(R,y0,y1),pr(R,1.5,4)*u,0,TAU);x.fill()}x.lineWidth=8*u;x.strokeStyle=hexa(mix(col,P.ink,.4),.5);x.stroke(path);x.restore();x.lineJoin='round';x.strokeStyle=wire;x.lineWidth=6*u;x.stroke(path);x.strokeStyle=hexa(P.ink,.55);x.lineWidth=1.2*u;x.stroke(path)};
+  const n=pi(R,7,11),m=Math.round(n*H/W)+1,cw=W/n,ch=H/m,G=[];for(let j=0;j<=m;j++){G.push([]);for(let i=0;i<=n;i++)G[j].push([i*cw+(i>0&&i<n?pr(R,-.3,.3)*cw:0),j*ch+(j>0&&j<m?pr(R,-.3,.3)*ch:0)])}
+  for(let j=0;j<m;j++)for(let i=0;i<n;i++){const q=[G[j][i],G[j][i+1],G[j+1][i+1],G[j+1][i]];wax(pathOf(q),bbox(q),pk(R,[P.bg,P.c[0],P.c[1],mix(P.bg,P.ink,.2)]))}
+  for(const p of S.polys){const col=p.role==='eye'?P.paper:p.role==='pupil'||p.role==='mouth'?P.ink:c.col(p.ci);wax(p.path,p.bb,col)}}});
+mv({id:'weather',era:2,reg:'hask',d:'520 → 840 AT',from:['wax'],n:['Weather scrolls','Rollos del clima'],med:['ink and mineral colour on hanging strips','tinta y color mineral sobre tiras colgantes'],
+ wall:['A Hask novice had to paint the same people under every weather of one year. The strips hung side by side, so a single neighbour is rained on, snowed on and burnt at once. Nobody was allowed to paint good weather twice.','Un novicio de Hask debía pintar a las mismas personas bajo cada clima de un año. Las tiras colgaban lado a lado, así que un mismo vecino recibe lluvia, nieve y sol a la vez. Nadie podía pintar buen tiempo dos veces.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;const n=pi(R,3,6),kinds=shuf(R,['rain','snow','sun','fog','wind','hail','bolt','night']),bw=W/n;x.lineCap='round';
+  for(let i=0;i<n;i++){const X0=i*bw;x.save();x.beginPath();x.rect(X0,0,bw,H);x.clip();c.scene({map:p=>p.ci<0?p.ci:p.ci+i,bg:colOf(P,i+3)});const k=kinds[i],a=bw*H/1e6/(u*u);
+   if(k==='rain'){x.strokeStyle=hexa(P.paper,.7);x.lineWidth=1.6*u;x.beginPath();for(let j=0;j<900*a;j++){const px=X0+R()*bw,py=R()*H;x.moveTo(px,py);x.lineTo(px-6*u,py+24*u)}x.stroke()}
+   else if(k==='snow'){x.fillStyle=hexa(P.paper,.9);for(let j=0;j<700*a;j++){x.beginPath();x.arc(X0+R()*bw,R()*H,pr(R,1.5,5)*u,0,TAU);x.fill()}}
+   else if(k==='sun'){const sx=X0+bw*pr(R,.2,.8),sy=-20*u;x.fillStyle=hexa('#ffe36a',.28);for(let j=0;j<18;j++){const a1=Math.PI*.15+j/18*Math.PI*.7;if(j%2)continue;x.beginPath();x.moveTo(sx,sy);x.lineTo(sx+Math.cos(a1)*H*2,sy+Math.sin(a1)*H*2);x.lineTo(sx+Math.cos(a1+.09)*H*2,sy+Math.sin(a1+.09)*H*2);x.fill()}}
+   else if(k==='fog'){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,hexa(P.paper,.1));g.addColorStop(1,hexa(P.paper,.75));x.fillStyle=g;x.fillRect(X0,0,bw,H);for(let j=0;j<6;j++){x.fillStyle=hexa(P.paper,.25);x.fillRect(X0,H*pr(R,.2,.95),bw,pr(R,6,20)*u)}}
+   else if(k==='wind'){x.strokeStyle=hexa(P.paper,.85);x.lineWidth=2.4*u;for(let j=0;j<18*a+4;j++){const cx=X0+R()*bw,cy=R()*H,r=pr(R,10,30)*u;x.beginPath();for(let t=0;t<14;t+=.3)x.lineTo(cx-t*r*.35+Math.cos(t)*r*(1-t/16),cy+Math.sin(t)*r*(1-t/16));x.stroke()}}
+   else if(k==='hail'){x.strokeStyle=P.ink;x.lineWidth=1.2*u;x.fillStyle=P.paper;for(let j=0;j<260*a;j++){x.beginPath();x.arc(X0+R()*bw,R()*H,pr(R,3,7)*u,0,TAU);x.fill();x.stroke()}}
+   else if(k==='bolt'){x.fillStyle=hexa(P.ink,.3);x.fillRect(X0,0,bw,H);x.strokeStyle=P.paper;x.lineWidth=7*u;x.lineJoin='miter';x.beginPath();let px=X0+bw*pr(R,.3,.7),py=0;x.moveTo(px,py);while(py<H*.8){px+=pr(R,-.2,.2)*bw;py+=pr(R,.06,.14)*H;x.lineTo(px,py)}x.stroke()}
+   else{x.globalCompositeOperation='multiply';x.fillStyle=hexa(mix(P.ink,'#2a3a8a',.5),.55);x.fillRect(X0,0,bw,H);x.globalCompositeOperation='source-over';x.fillStyle=P.paper;for(let j=0;j<60*a;j++){x.beginPath();x.arc(X0+R()*bw,R()*H*.6,pr(R,1,3)*u,0,TAU);x.fill()}}
+   x.restore()}
+  for(let i=0;i<=n;i++){const X=i*bw;x.fillStyle=P.ink;x.fillRect(X-5*u,0,10*u,H);x.fillStyle=mix(P.c[2],P.paper,.3);x.fillRect(X-2*u,0,4*u,H)}x.fillStyle=P.ink;x.fillRect(0,0,W,16*u);x.fillRect(0,H-16*u,W,16*u)}});
+mv({id:'counted',era:2,reg:'ombra',d:'600 → 900 AT',from:['tally','sown'],n:['Counted crowds','Multitudes contadas'],med:['tempera on long debt-boards','témpera sobre largas tablas de deuda'],
+ wall:['Delta tax-boards listed every household as a small painted person, row after row. Clerks discovered that if they tinted the right ones, the rows of debtors made a giant picture. The giants were usually the lenders.','Las tablas de impuestos del delta listaban cada hogar como una personita pintada, fila tras fila. Los escribientes descubrieron que si teñían las correctas, las filas de deudores formaban una imagen gigante. Los gigantes solían ser los prestamistas.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;x.fillStyle=P.paper;x.fillRect(0,0,W,H);const rh=Math.min(W,H)/pr(R,22,32);
+  for(let y=rh*.3,row=0;y<H;y+=rh,row++){x.strokeStyle=hexa(P.ink,.35);x.lineWidth=1*u;x.beginPath();x.moveTo(0,y+rh*.98);x.lineTo(W,y+rh*.98);x.stroke();let X=pr(R,0,rh*.5);
+   while(X<W){const s=rh*pr(R,.6,.95),cx=X+s*.4,cy=y+rh*.5,p=c.poly(cx,cy),fig=p&&p.fig>=0,q=c.sample(cx,cy);const col=fig?rgbs(q):p?rgbs(mixR(q,h2r(P.paper),.86)):mix(P.paper,P.ink,.05);miniBeing(x,cx,cy,s,col,fig?P.ink:mix(P.ink,P.paper,.45),P.paper,R,fig);X+=s*pr(R,.72,.95)}}}});
+mv({id:'seam',era:2,reg:'lantern',d:'700 → 960 AT',from:['hem','weather'],n:['The seam school','La escuela de la costura'],med:['two panels sewn together, oil and egg','dos paneles cosidos, óleo y huevo'],
+ wall:['A city law of 702 forbade any picture with matching halves; a mirror was thought to trap the sitter. Painters answered by sewing two different paintings of the same person into one. Left and right never agree on size, colour or weather.','Una ley de 702 prohibió toda imagen con mitades iguales; se creía que el espejo atrapaba al retratado. Los pintores respondieron cosiendo dos pinturas distintas de la misma persona en una. Izquierda y derecha nunca coinciden en tamaño, color ni clima.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;const pts=[];const sx=W*pr(R,.36,.64);for(let y=-10,i=0;y<=H+H/14;y+=H/14,i++)pts.push([sx+pr(R,-.05,.05)*W,y]);
+  c.scene();const others=Object.keys(REG).filter(k=>k!==P.reg),P2=makePal(mb32(hsh(c.seed,'seam2',P.reg)),pk(R,others));
+  const right=new Path2D();right.moveTo(W+10,-10);pts.forEach(q=>right.lineTo(q[0],q[1]));right.lineTo(W+10,H+10);right.closePath();
+  x.save();x.clip(right);const sc=pr(R,1.25,1.7),ax=W*pr(R,.3,.7),ay=H*pr(R,.25,.55);x.translate(ax,ay);x.rotate(pr(R,-.14,.14));x.scale(sc,sc);x.translate(-ax,-ay);paintScene(x,S,P2,{lw:3*u/sc});x.restore();
+  const pa=pathOf(pts,false);x.lineJoin='round';x.strokeStyle=P.ink;x.lineWidth=8*u;x.stroke(pa);x.strokeStyle=P.paper;x.lineWidth=2*u;x.beginPath();for(const[X,y,a]of resample(pts,11*u,false)){const nx=-Math.sin(a)*12*u,ny=Math.cos(a)*12*u;x.moveTo(X-nx,y-ny);x.lineTo(X+nx+Math.cos(a)*5*u,y+ny+Math.sin(a)*5*u)}x.stroke()}});
+// ---------------- ERA III · the Loom age ----------------
+mv({id:'weave',era:3,reg:'sumen',d:'880 → 1090 AT',from:['hem','counted'],n:['Lens-looms','Telares de lente'],med:['jacquard silk woven from a light-reading loom','seda tejida en un telar que lee la luz'],
+ wall:['The under-city of Sumen never invented the camera. It invented a loom with a glass eye that wove what it saw, one thread per breath. Portraits took a week; sitters slept standing, which is why everyone in them looks patient.','La ciudad baja de Sumen nunca inventó la cámara. Inventó un telar con ojo de vidrio que tejía lo que veía, un hilo por respiración. Los retratos tardaban una semana; los retratados dormían parados, por eso todos parecen pacientes.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;const t=Math.min(W,H)/pr(R,85,125),pat=pi(R,0,2);x.fillStyle=P.ink;x.fillRect(0,0,W,H);
+  const thread=(X,Y,w,h,q,vert)=>{const g=vert?x.createLinearGradient(X,0,X+w,0):x.createLinearGradient(0,Y,0,Y+h);g.addColorStop(0,rgbs(mixR(q,[0,0,0],.35)));g.addColorStop(.5,rgbs(mixR(q,[255,255,255],.18)));g.addColorStop(1,rgbs(mixR(q,[0,0,0],.4)));x.fillStyle=g;x.beginPath();x.roundRect(X,Y,w,h,Math.min(w,h)*.45);x.fill()};
+  for(let j=0;j*t<H;j++)for(let i=0;i*t<W;i++){const X=i*t,Y=j*t,q=c.sample(X+t/2,Y+t/2),over=pat===0?(i+j)%2:pat===1?((i+2*j)%4<2):((i%4<2)!==(j%4<2));
+   const warp=mixR(q,[0,0,0],.12),weft=mixR(q,[255,255,255],.1);x.fillStyle=rgbs(mixR(over?weft:warp,[0,0,0],.45));x.fillRect(X,Y,t,t);
+   if(over)thread(X+t*.1,Y-t*.08,t*.8,t*1.16,warp,true);else thread(X-t*.08,Y+t*.1,t*1.16,t*.8,weft,false)}
+  x.strokeStyle=P.paper;x.lineWidth=1.2*u;for(let i=0;i<W;i+=t*.5){x.beginPath();x.moveTo(i,H);x.lineTo(i+pr(R,-4,4)*u,H-pr(R,6,22)*u);x.stroke()}}});
+mv({id:'engine',era:3,reg:'lattice',d:'960 → 1150 AT',from:['weave','wax'],n:['Engine anatomies','Anatomías de motor'],med:['ink on drafting linen, one colour wash','tinta sobre tela de dibujo, una aguada de color'],
+ wall:['Loom engineers drew people the way they drew machines: cut open, every part numbered, with notes in the margin. They were not cruel; they believed a person could be repaired if you only had the right drawing.','Los ingenieros de telares dibujaban personas como dibujaban máquinas: abiertas, cada parte numerada, con notas al margen. No eran crueles; creían que una persona podía repararse si sólo tenías el dibujo correcto.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;const dark=R()<.5,bg=dark?mix(P.c[0],P.ink,.6):P.paper,ln=dark?P.paper:P.ink,acc=pk(R,P.c);x.fillStyle=bg;x.fillRect(0,0,W,H);
+  x.strokeStyle=hexa(ln,.1);x.lineWidth=1*u;x.beginPath();for(let X=0;X<W;X+=25*u){x.moveTo(X,0);x.lineTo(X,H)}for(let y=0;y<H;y+=25*u){x.moveTo(0,y);x.lineTo(W,y)}x.stroke();
+  const parts=c.figs();for(const p of S.polys){if(p.role==='pupil')continue;x.lineJoin='round';x.strokeStyle=ln;x.lineWidth=(p.fig>=0?2.2:1.1)*u;if(p.role==='eye'){x.fillStyle=acc;x.fill(p.path)}x.stroke(p.path);
+   if(p.fig>=0&&['body','head','cloth'].includes(p.role)){x.save();x.clip(p.path);const[x0,y0,x1,y1]=p.bb;for(let k=0,n=pi(R,1,3);k<n;k++)gear(x,p.c[0]+pr(R,-.3,.3)*(x1-x0),p.c[1]+pr(R,-.3,.3)*(y1-y0),pr(R,18,60)*u,pi(R,8,16),ln,u);
+    x.globalAlpha=.3;x.lineWidth=.8*u;x.beginPath();const side=R()<.5;for(let o=x0;o<x1;o+=6*u){x.moveTo(o,y0);x.lineTo(o+(y1-y0)*(side?1:-1),y1)}x.stroke();x.globalAlpha=1;x.restore()}}
+  x.strokeStyle=ln;x.lineWidth=2*u;for(let k=0;k<Math.min(6,parts.length);k++){const a=pk(R,parts),b=pk(R,parts);x.beginPath();x.moveTo(a.c[0],a.c[1]);x.lineTo(a.c[0],b.c[1]);x.lineTo(b.c[0],b.c[1]);x.stroke();x.lineWidth=5*u;x.strokeStyle=hexa(acc,.6);x.stroke();x.strokeStyle=ln;x.lineWidth=2*u}
+  for(let k=0;k<Math.min(10,parts.length);k++){const p=pk(R,parts),[cx,cy]=p.c,left=cx<W/2,mx=left?W*.04:W*.96,ty=cy+pr(R,-30,30)*u;x.strokeStyle=ln;x.lineWidth=1*u;x.beginPath();x.moveTo(cx,cy);x.lineTo(mx+(left?70:-70)*u,ty);x.lineTo(mx,ty);x.stroke();x.fillStyle=ln;x.beginPath();x.arc(cx,cy,4*u,0,TAU);x.fill();
+   x.beginPath();x.arc(mx,ty,11*u,0,TAU);x.fillStyle=bg;x.fill();x.stroke();glyph(x,k*7+3,mx,ty,14*u);glyphLine(x,R,left?mx+16*u:mx-120*u,ty-16*u,11*u,pi(R,4,9),ln,1.2*u)}
+  const f=parts.reduce((m,p)=>[Math.min(m[0],p.bb[0]),Math.min(m[1],p.bb[1]),Math.max(m[2],p.bb[2]),Math.max(m[3],p.bb[3])],[1e9,1e9,-1e9,-1e9]);const yy=Math.min(H-30*u,f[3]+20*u);x.strokeStyle=ln;x.lineWidth=1.2*u;x.beginPath();x.moveTo(Math.max(20*u,f[0]),yy);x.lineTo(Math.min(W-20*u,f[2]),yy);x.stroke();glyphLine(x,R,(f[0]+f[2])/2-40*u,yy-12*u,12*u,6,ln,1.3*u)}});
+mv({id:'soot',era:3,reg:'sumen',d:'1010 → 1180 AT',from:['lamp','engine'],n:['Soot pressing','Prensado de hollín'],med:['chimney soot pressed through silk, two colour blocks','hollín de chimenea prensado a través de seda, dos bloques de color'],
+ wall:['Factory districts painted with what the factories gave them: soot. Workers pressed smoke through silk, then printed one or two coloured blocks by hand, never quite on the drawing. The misprint was a signature.','Los distritos fabriles pintaban con lo que les daban las fábricas: hollín. Los obreros prensaban humo a través de seda y después imprimían uno o dos bloques de color a mano, nunca justo encima del dibujo. El error de impresión era una firma.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;x.fillStyle=P.paper;x.fillRect(0,0,W,H);const sc=.16,o=cv2(W*sc,H*sc),ox=o.getContext('2d');ox.scale(sc,sc);
+  for(const p of S.polys){if(p.role==='eye')continue;ox.fillStyle=hexa(P.ink,p.fig>=0?.34:.12);ox.fill(p.path)}for(let i=0;i<240;i++){ox.fillStyle=hexa(P.ink,pr(R,.02,.08));ox.beginPath();ox.arc(R()*W,R()*H,pr(R,30,220)*u,0,TAU);ox.fill()}
+  x.save();x.globalCompositeOperation='multiply';x.filter=`blur(${Math.max(1,Math.round(5*u))}px)`;x.drawImage(o,0,0,W,H);x.filter='none';x.restore();
+  x.globalCompositeOperation='multiply';const picks=shuf(R,S.polys.filter(p=>p.fig>=0&&['cloth','hat','head','body'].includes(p.role))).slice(0,pi(R,1,3));for(const p of picks){x.save();x.translate(pr(R,-14,14)*u,pr(R,-14,14)*u);x.fillStyle=c.col(p.ci);x.fill(p.path);x.restore()}x.globalCompositeOperation='source-over';
+  x.strokeStyle=P.ink;x.lineWidth=2.6*u;x.lineJoin='round';for(const p of S.polys)if(p.fig>=0&&p.role!=='pupil'&&p.role!=='mouth')x.stroke(p.path);
+  for(const p of S.polys){if(p.role==='eye'){x.fillStyle=P.paper;x.fill(p.path);x.stroke(p.path)}else if(p.role==='pupil'||p.role==='mouth'){x.fillStyle=P.ink;x.fill(p.path)}}
+  for(let i=0;i<pi(R,1,3);i++){const tx=R()*W,ty=R()*H;x.strokeStyle=hexa(P.ink,.22);x.lineWidth=1.2*u;for(let r=4;r<26;r+=3)x.beginPath(),x.ellipse(tx,ty,r*u,r*.75*u,.5,0,TAU),x.stroke()}}});
+mv({id:'orbit',era:3,reg:'hask',d:'1040 → 1200 AT',from:['weather','engine'],n:['Orbit school','Escuela de la órbita'],med:['oil on round boards, compass-drawn','óleo sobre tablas redondas, trazado a compás'],
+ wall:['Astronomer-painters of the late monasteries refused to put anyone in the centre. The centre is left empty and everything, people included, travels around it on lines of different speed. A small person is not lesser, only further out.','Los astrónomos pintores de los últimos monasterios se negaban a poner a alguien en el centro. El centro queda vacío y todo, también la gente, viaja alrededor por líneas de distinta velocidad. Una persona chica no es menor, sólo está más lejos.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;x.fillStyle=P.bg;x.fillRect(0,0,W,H);const cx=W*pr(R,.32,.68),cy=H*pr(R,.32,.68),rot=pr(R,-.5,.5),k=pi(R,5,8),ecc=pr(R,.45,.8),M=Math.max(W,H);
+  for(let i=k;i>=1;i--){const r=M*(.06+i*.12);x.beginPath();x.ellipse(cx,cy,r,r*ecc,rot,0,TAU);if(i%2){x.fillStyle=hexa(P.c[i%P.c.length],.22);x.fill()}x.setLineDash([10*u,8*u]);x.strokeStyle=hexa(P.ink,.6);x.lineWidth=2*u;x.stroke();x.setLineDash([])}
+  x.beginPath();x.arc(cx,cy,M*.05,0,TAU);x.fillStyle=P.ink;x.fill();x.lineWidth=6*u;x.strokeStyle=P.paper;x.stroke();
+  const groups=[];for(let f=0;f<S.nF;f++)groups.push(S.polys.filter(p=>p.fig===f));const props=S.polys.filter(p=>p.role==='prop');
+  for(let i=1;i<=k;i++){const r=M*(.06+i*.12),m=pi(R,1,3);for(let j=0;j<m;j++){const a=R()*TAU,px=cx+Math.cos(a)*r*Math.cos(rot)-Math.sin(a)*r*ecc*Math.sin(rot),py=cy+Math.cos(a)*r*Math.sin(rot)+Math.sin(a)*r*ecc*Math.cos(rot);
+    x.beginPath();x.ellipse(cx,cy,r,r*ecc,rot,a-.5,a);x.strokeStyle=hexa(pk(R,P.c),.8);x.lineWidth=14*u*(i/k+.4);x.stroke();
+    const g=R()<.75&&groups.length?pk(R,groups):props.length?[pk(R,props)]:pk(R,groups);if(!g.length)continue;const bb=g.reduce((mm,p)=>[Math.min(mm[0],p.bb[0]),Math.min(mm[1],p.bb[1]),Math.max(mm[2],p.bb[2]),Math.max(mm[3],p.bb[3])],[1e9,1e9,-1e9,-1e9]);const gs=Math.max(bb[2]-bb[0],bb[3]-bb[1]);
+    drawGroup(x,g,P,(bb[0]+bb[2])/2,(bb[1]+bb[3])/2,px,py,M*pr(R,.1,.22)*(.5+i/k)/gs,pr(R,-.6,.6),3*u)}}}});
+mv({id:'tiles',era:3,reg:'sumen',d:'1060 → 1230 AT',from:['wax','orbit'],n:['Glaze batches','Tandas de esmalte'],med:['fired tiles from many kilns','azulejos cocidos en muchos hornos'],
+ wall:['Tile murals in the under-city were fired by forty families, each with its own kiln and its own idea of blue. A face crosses tiles from several families, so it shifts colour square by square. Empty tiles carry the family curve.','Los murales de azulejos de la ciudad baja los cocían cuarenta familias, cada una con su horno y su idea del azul. Una cara cruza azulejos de varias familias y cambia de color de cuadro en cuadro. Los azulejos vacíos llevan la curva de la familia.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;c.scene();const ts=Math.min(W,H)/pr(R,6,10);
+  for(let y=0;y<H;y+=ts)for(let X=0;X<W;X+=ts){const any=[[.5,.5],[.15,.15],[.85,.15],[.15,.85],[.85,.85]].some(q=>c.isFig(X+q[0]*ts,y+q[1]*ts));x.save();x.beginPath();x.rect(X,y,ts,ts);x.clip();
+   if(!any){x.fillStyle=pk(R,[P.bg,P.c[0],P.c[1],P.paper]);x.fillRect(X,y,ts,ts);const r=pi(R,0,3),col=pk(R,P.c);x.translate(X+ts/2,y+ts/2);x.rotate(r*Math.PI/2);x.strokeStyle=col;x.lineWidth=ts*.17;x.beginPath();x.arc(-ts/2,-ts/2,ts/2,0,Math.PI/2);x.stroke();x.beginPath();x.arc(ts/2,ts/2,ts/2,Math.PI,Math.PI*1.5);x.stroke();x.fillStyle=P.ink;x.beginPath();x.arc(0,0,ts*.06,0,TAU);x.fill();x.setTransform(1,0,0,1,0,0)}
+   else{x.globalCompositeOperation='multiply';x.fillStyle=hexa(pk(R,P.c),pr(R,.12,.35));x.fillRect(X,y,ts,ts);x.globalCompositeOperation='source-over'}
+   const g=x.createLinearGradient(X,y,X+ts,y+ts);g.addColorStop(0,'rgba(255,255,255,.25)');g.addColorStop(.4,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(0,0,0,.14)');x.fillStyle=g;x.fillRect(X,y,ts,ts);
+   if(R()<.08){x.strokeStyle=hexa(P.ink,.6);x.lineWidth=1*u;x.beginPath();let px=X+R()*ts,py=y;x.moveTo(px,py);while(py<y+ts){px+=pr(R,-.1,.1)*ts;py+=pr(R,.05,.15)*ts;x.lineTo(px,py)}x.stroke()}x.restore()}
+  x.strokeStyle=P.paper;x.lineWidth=6*u;x.beginPath();for(let X=0;X<=W;X+=ts){x.moveTo(X,0);x.lineTo(X,H)}for(let y=0;y<=H;y+=ts){x.moveTo(0,y);x.lineTo(W,y)}x.stroke();x.strokeStyle=hexa(P.ink,.3);x.lineWidth=1*u;x.stroke()}});
+mv({id:'paper',era:3,reg:'qorun',d:'1100 → 1260 AT',from:['lamp','hem'],n:['Cut-paper floods','Inundaciones de papel cortado'],med:['layered cut paper in a shadow box','papel cortado en capas dentro de una caja'],
+ wall:['When paper finally reached the islands it came as ship wrapping. Islanders cut it into the sea first, layer by layer, and only then let people stand in the flood. Each layer is a tide of a different year.','Cuando el papel llegó por fin a las islas, llegó como envoltorio de barco. Los isleños lo cortaban primero como mar, capa por capa, y recién después dejaban a la gente parada en la inundación. Cada capa es una marea de otro año.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;x.fillStyle=P.paper;x.fillRect(0,0,W,H);const sh=on=>{x.shadowColor=on?'rgba(0,0,0,.38)':'transparent';x.shadowBlur=on?14*u:0;x.shadowOffsetX=on?5*u:0;x.shadowOffsetY=on?8*u:0};
+  const nb=pi(R,4,7);for(let i=0;i<nb;i++){const y0=H*(i/nb)*pr(R,.85,1.1),f=pr(R,2,7),ph=R()*6;const pts=[[-20,H+20],[-20,y0]];for(let X=0;X<=W+40;X+=W/14)pts.push([X,y0+Math.sin(X/W*f+ph)*H*.04]);pts.push([W+20,H+20]);sh(true);x.fillStyle=pk(R,P.c.concat([P.bg]));x.fill(pathOf(pts))}
+  for(const p of S.polys){if(p.role==='ground')continue;sh(!['pupil','mouth'].includes(p.role));x.fillStyle=c.col(p.ci);x.fill(p.path);sh(false);x.strokeStyle=hexa('#ffffff',.5);x.lineWidth=1.6*u;x.stroke(p.path)}sh(false);
+  for(let i=0;i<2500;i++){x.fillStyle=hexa(R()<.5?'#ffffff':P.ink,.05);x.fillRect(R()*W,R()*H,2*u,2*u)}}});
+mv({id:'bruise',era:3,reg:'ombra',d:'1150 → 1290 AT',from:['paper','seam'],n:['Bruise-light','Luz de moretón'],med:['dye-sprayed linen, ink contour','lino teñido a soplete, contorno de tinta'],
+ wall:['A delta school that held that no body has one colour: skin goes from one colour to another like a bruise healing. Every part is a slow passage between two dyes, held together by the thickest black line of its time.','Una escuela del delta que sostenía que ningún cuerpo tiene un solo color: la piel pasa de un color a otro como un moretón que sana. Cada parte es un pasaje lento entre dos tintes, sostenido por la línea negra más gruesa de su época.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;const g=x.createLinearGradient(0,0,W*pr(R,0,1),H);g.addColorStop(0,P.c[1]);g.addColorStop(.5,P.bg);g.addColorStop(1,P.c[2]);x.fillStyle=g;x.fillRect(0,0,W,H);
+  for(let f=0;f<S.nF;f++){const g2=S.polys.filter(p=>p.fig===f&&p.role==='body')[0];if(!g2)continue;const r=Math.max(g2.bb[2]-g2.bb[0],g2.bb[3]-g2.bb[1])*1.4,hg=x.createRadialGradient(g2.c[0],g2.c[1],0,g2.c[0],g2.c[1],r);hg.addColorStop(0,hexa(pk(R,P.c),.6));hg.addColorStop(1,hexa(P.bg,0));x.fillStyle=hg;x.fillRect(0,0,W,H)}
+  for(const p of S.polys){if(p.role==='pupil'||p.role==='mouth'){x.fillStyle=P.ink;x.fill(p.path);continue}if(p.role==='eye'){x.fillStyle=P.paper;x.fill(p.path);x.lineWidth=3*u;x.strokeStyle=P.ink;x.stroke(p.path);continue}
+   const a=p.ang+(R()<.5?0:Math.PI/2),[x0,y0,x1,y1]=p.bb,cx=(x0+x1)/2,cy=(y0+y1)/2,L=Math.hypot(x1-x0,y1-y0)/2+1,c1=c.col(p.ci),c2=pk(R,P.c.filter(z=>z!==c1)),gg=x.createLinearGradient(cx-Math.cos(a)*L,cy-Math.sin(a)*L,cx+Math.cos(a)*L,cy+Math.sin(a)*L);
+   gg.addColorStop(0,c1);gg.addColorStop(pr(R,.35,.65),mix(c1,c2,.5));gg.addColorStop(1,c2);x.fillStyle=gg;x.fill(p.path);x.lineJoin='round';x.lineWidth=(p.fig>=0?6:3)*u;x.strokeStyle=P.ink;x.stroke(p.path)}}});
+mv({id:'scaffold',era:3,reg:'lantern',d:'1180 → 1300 AT',from:['engine','counted'],n:['Scaffold bodies','Cuerpos de andamio'],med:['bamboo, clamps and dyed tarp, photographed by loom','bambú, abrazaderas y lona teñida, tejido en telar'],
+ wall:['When the Lantern cities rebuilt after the fires, the scaffolding stayed up for a generation. Children grew up thinking that people too were built from poles and tarps, and the painters agreed with them.','Cuando las ciudades Linterna se reconstruyeron después de los incendios, los andamios quedaron una generación. Los chicos crecieron creyendo que las personas también se hacían de palos y lonas, y los pintores les dieron la razón.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;x.fillStyle=P.bg;x.fillRect(0,0,W,H);for(const p of S.polys)if(p.fig<0){x.fillStyle=hexa(c.col(p.ci),.6);x.fill(p.path)}const sp=pr(R,22,34)*u,pole=mix(P.ink,P.paper,.3);
+  for(const p of c.figs()){const[x0,y0,x1,y1]=p.bb,col=c.col(p.ci);if(R()<.6){x.fillStyle=hexa(col,.88);x.fill(p.path);x.save();x.clip(p.path);x.strokeStyle=hexa(mix(col,P.ink,.3),.5);x.lineWidth=sp*.22;x.beginPath();for(let X=x0;X<x1;X+=sp*.7){x.moveTo(X,y0);x.lineTo(X,y1)}x.stroke();x.restore()}
+   x.save();x.clip(p.path);x.lineCap='round';x.strokeStyle=pole;x.lineWidth=3*u;x.beginPath();const gx0=Math.floor(x0/sp)*sp,gy0=Math.floor(y0/(sp*1.2))*sp*1.2;for(let X=gx0;X<=x1;X+=sp){x.moveTo(X,y0);x.lineTo(X,y1)}for(let Y=gy0;Y<=y1;Y+=sp*1.2){x.moveTo(x0,Y);x.lineTo(x1,Y)}x.stroke();
+   x.beginPath();for(let X=gx0;X<x1;X+=sp)for(let Y=gy0;Y<y1;Y+=sp*1.2)if(R()<.25){x.moveTo(X,Y);x.lineTo(X+sp,Y+sp*1.2)}x.lineWidth=1.8*u;x.stroke();x.fillStyle=P.ink;for(let X=gx0;X<=x1;X+=sp)for(let Y=gy0;Y<=y1;Y+=sp*1.2)x.fillRect(X-2.4*u,Y-2.4*u,4.8*u,4.8*u);x.restore();
+   x.lineJoin='round';x.strokeStyle=P.ink;x.lineWidth=5*u;x.stroke(p.path)}
+  c.eyes(3)}});
+// ---------------- ERA IV · Wire-song and the Lattice ----------------
+mv({id:'wire',era:4,reg:'lattice',d:'1210 → 1310 AT',from:['weave','weather'],n:['Wire-song transcriptions','Transcripciones de canto de alambre'],med:['enamel on stretched piano wire','esmalte sobre alambre tensado'],
+ wall:['Before radio, the Lattice sent voices along fences of humming wire. Painters learned to paint on the wires themselves: where a person stands, the wire sings and shakes; where nobody is, it hangs still.','Antes de la radio, la Retícula mandaba voces por cercos de alambre zumbante. Los pintores aprendieron a pintar sobre los alambres mismos: donde hay una persona el alambre canta y tiembla; donde no hay nadie, cuelga quieto.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;x.fillStyle=mix(P.ink,P.bg,.18);x.fillRect(0,0,W,H);const gap=pr(R,7,11)*u;x.lineCap='round';x.lineJoin='round';
+  for(let X=gap/2;X<W;X+=gap){const pts=[];for(let y=-4*u;y<=H+4*u;y+=4*u){const p=c.poly(X,y),fig=p&&p.fig>=0,amp=fig?gap*.85:gap*.12,dx=Math.sin(y*(fig?.07:.008)/u+X*.013+(p?p.z:0))*amp;pts.push([X+dx,y,fig?rgbs(c.sample(X,y)):p?hexa(c.col(p.ci),.45):null])}
+   x.strokeStyle=hexa(P.paper,.18);x.lineWidth=1*u;x.stroke(pathOf(pts,false));let i=0;while(i<pts.length){const col=pts[i][2];let j=i;while(j<pts.length&&pts[j][2]===col)j++;if(col&&j-i>1){const pa=pathOf(pts.slice(i,j),false);x.strokeStyle=P.ink;x.lineWidth=gap*.62;x.stroke(pa);x.strokeStyle=col;x.lineWidth=gap*.4;x.stroke(pa)}i=j}}
+  x.fillStyle=P.paper;for(let X=gap/2;X<W;X+=gap){x.fillRect(X-1.5*u,0,3*u,8*u);x.fillRect(X-1.5*u,H-8*u,3*u,8*u)}c.eyes()}});
+mv({id:'glyph',era:4,reg:'lattice',d:'1240 → now',from:['engine','tally'],n:['Glyph rooms','Cuartos de glifos'],med:['lattice-script printed on wall panels','escritura de la Retícula impresa en paneles'],
+ wall:['On the Lattice every room is also a message. Artists rent the walls of empty apartments and fill them with script; read room by room it is a letter, seen from the corridor it is a person.','En la Retícula cada cuarto es también un mensaje. Los artistas alquilan las paredes de departamentos vacíos y las llenan de escritura; leída cuarto por cuarto es una carta, vista desde el pasillo es una persona.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;x.fillStyle=P.paper;x.fillRect(0,0,W,H);let rooms=[[0,0,W,H]],out=[];const min=90*u;while(rooms.length){const[a,b,w,h]=rooms.pop();if(w<min*2&&h<min*2||out.length>40){out.push([a,b,w,h]);continue}const t=pr(R,.3,.7);if(w>h)rooms.push([a,b,w*t,h],[a+w*t,b,w*(1-t),h]);else rooms.push([a,b,w,h*t],[a,b+h*t,w,h*(1-t)])}
+  x.lineCap='round';for(const p of c.figs()){x.fillStyle=hexa(c.col(p.ci),.3);x.fill(p.path)}for(const[a,b,w,h]of out){x.fillStyle=hexa(pk(R,P.c),.1);x.fillRect(a,b,w,h);const gs=pr(R,13,22)*u;for(let gy=b+gs*.8;gy<b+h-gs*.4;gy+=gs*1.05)for(let gx=a+gs*.7;gx<a+w-gs*.4;gx+=gs*.92){const p=c.poly(gx,gy),fig=p&&p.fig>=0;x.strokeStyle=fig?rgbs(c.sample(gx,gy)):hexa(P.ink,.22);x.lineWidth=(fig?2.6:1.1)*u;glyph(x,pi(R,1,300),gx,gy,gs*.82)}}
+  x.strokeStyle=P.ink;x.lineWidth=5*u;for(const[a,b,w,h]of out){const d=Math.min(w,h)*.25,s=pr(R,.2,.6);x.beginPath();x.moveTo(a,b);x.lineTo(a+w*s-d/2,b);x.moveTo(a+w*s+d/2,b);x.lineTo(a+w,b);x.lineTo(a+w,b+h);x.moveTo(a,b+h);x.lineTo(a,b);x.stroke()}x.strokeRect(0,0,W,H)}});
+mv({id:'swarm',era:4,reg:'sumen',d:'1250 → now',from:['counted','sown'],n:['Swarm portraits','Retratos de enjambre'],med:['twenty thousand painted ceramic beetles','veinte mil escarabajos de cerámica pintados'],
+ wall:['A Sumen guild sells portraits made of tiny glazed beetles glued one by one. Up close there is no person, only a migration; the face appears when you step back, and disappears again if you sneeze.','Un gremio de Sumen vende retratos hechos de escarabajos esmaltados pegados uno por uno. De cerca no hay persona, sólo una migración; la cara aparece al alejarse, y vuelve a desaparecer si estornudás.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;x.fillStyle=P.bg;x.fillRect(0,0,W,H);const N=Math.round(30000*(W*H)/(1e6*u*u)),no=c.noise;
+  for(let i=0;i<N;i++){const px=R()*W,py=R()*H,p=c.poly(px,py),fig=p&&p.fig>=0;if(!fig&&R()<.72)continue;const q=c.sample(px,py),a=no.fbm(px/(180*u),py/(180*u))*TAU*2,s=pr(R,4,8)*u*(fig?1:.8),ca=Math.cos(a),sa=Math.sin(a);
+   x.beginPath();x.ellipse(px,py,s*1.5,s,a,0,TAU);x.fillStyle=fig?rgbs(q):rgbs(mixR(q,h2r(P.bg),.5));x.fill();x.lineWidth=.8*u;x.strokeStyle=P.ink;x.stroke();
+   if(fig&&s>4.5*u){x.fillStyle=P.paper;for(const d of[-1,1]){x.beginPath();x.arc(px+ca*s*1.05-sa*d*s*.35,py+sa*s*1.05+ca*d*s*.35,s*.22,0,TAU);x.fill()}}}
+  c.eyes(1.6)}});
+mv({id:'soft',era:4,reg:'qorun',d:'1270 → now',from:['paper','bruise'],n:['Soft monuments','Monumentos blandos'],med:['inflated sailcloth, tied with rope','vela inflada, atada con soga'],
+ wall:['The islands never built in stone again after the quake of 1266. Their monuments are inflated: soft, tied, slightly too big for the square they stand in. When a hero falls out of favour they let the air out.','Las islas nunca volvieron a construir en piedra después del terremoto de 1266. Sus monumentos son inflables: blandos, atados, un poco grandes para la plaza donde están. Cuando un héroe cae en desgracia, le sacan el aire.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,mix(P.bg,P.paper,.4));g.addColorStop(1,P.bg);x.fillStyle=g;x.fillRect(0,0,W,H);
+  for(const p of S.polys){if(['eye','pupil','mouth'].includes(p.role))continue;const col=c.col(p.ci);if(p.fig<0){x.fillStyle=col;x.fill(p.path);continue}const[x0,y0,x1,y1]=p.bb,w=x1-x0,h=y1-y0,rr=Math.max(w,h);
+   const gg=x.createRadialGradient(x0+w*.35,y0+h*.3,0,x0+w*.45,y0+h*.45,rr*.75);gg.addColorStop(0,mix(col,'#ffffff',.55));gg.addColorStop(.45,col);gg.addColorStop(1,mix(col,P.ink,.42));x.fillStyle=gg;x.fill(p.path);
+   x.save();x.clip(p.path);x.strokeStyle=hexa(mix(col,P.ink,.5),.55);x.lineWidth=2*u;for(let k=0;k<pi(R,1,3);k++){x.beginPath();const a=p.ang+Math.PI/2,o=pr(R,-.3,.3)*rr;x.moveTo(p.c[0]-Math.cos(p.ang)*rr+Math.cos(a)*o,p.c[1]-Math.sin(p.ang)*rr+Math.sin(a)*o);x.quadraticCurveTo(p.c[0]+Math.cos(a)*o*1.5,p.c[1]+Math.sin(a)*o*1.5,p.c[0]+Math.cos(p.ang)*rr+Math.cos(a)*o,p.c[1]+Math.sin(p.ang)*rr+Math.sin(a)*o);x.stroke()}
+   x.fillStyle='rgba(255,255,255,.55)';x.beginPath();x.ellipse(x0+w*.3,y0+h*.25,w*.09,h*.05,-.5,0,TAU);x.fill();x.restore();x.lineJoin='round';x.strokeStyle=P.ink;x.lineWidth=3.5*u;x.stroke(p.path);
+   if(R()<.3){const q=pk(R,p.pts);x.fillStyle=P.ink;x.beginPath();x.moveTo(q[0],q[1]);x.lineTo(q[0]+9*u,q[1]+14*u);x.lineTo(q[0]-9*u,q[1]+14*u);x.fill()}}
+  c.eyes(3)}});
+mv({id:'rot',era:4,reg:'ombra',d:'1280 → now',from:['sown','soot'],n:['Rot gardens','Jardines podridos'],med:['living mould on painted board, sealed','moho vivo sobre tabla pintada, sellado'],
+ wall:['Delta painters stopped fighting the damp. They paint a portrait, seed it with mould and seal it at the moment they like best. Collectors argue about whether a rot garden is finished or only paused.','Los pintores del delta dejaron de pelear con la humedad. Pintan un retrato, lo siembran con moho y lo sellan en el momento que más les gusta. Los coleccionistas discuten si un jardín podrido está terminado o sólo en pausa.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;c.scene({lw:3.5*u});const decay=[mix(P.c[0],'#4f6b23',.6),mix(P.c[1],'#6b3f6b',.55),mix(P.paper,'#c9c27a',.4),P.ink],N=Math.round(9000*(W*H)/(1e6*u*u));
+  for(let i=0;i<N;i++){const px=R()*W,py=R()*H,id=c.pid(px,py),r=pr(R,5,14)*u;let edge=false;for(const[dx,dy]of[[r,0],[-r,0],[0,r],[0,-r]])if(c.pid(px+dx,py+dy)!==id){edge=true;break}if(!edge&&R()<.92)continue;
+   if(R()<.12&&id>=0&&S.polys[id].fig>=0){x.beginPath();x.arc(px,py,r*.9,0,TAU);x.fillStyle=P.bg;x.fill();x.lineWidth=1.2*u;x.strokeStyle=P.ink;x.stroke()}else{x.beginPath();x.arc(px,py,pr(R,1.5,6)*u,0,TAU);x.fillStyle=hexa(pk(R,decay),pr(R,.5,.9));x.fill()}}
+  for(const p of c.figs()){for(const[X,y]of resample(p.pts,9*u)){if(y>p.c[1]-(p.bb[3]-p.bb[1])*.25||R()>.1)continue;const h=pr(R,8,24)*u,cw=pr(R,6,14)*u,col=pk(R,P.c);x.fillStyle=P.paper;x.fillRect(X-1.6*u,y-h,3.2*u,h);x.beginPath();x.ellipse(X,y-h,cw,cw*.6,0,Math.PI,TAU);x.closePath();x.fillStyle=col;x.fill();x.lineWidth=1.2*u;x.strokeStyle=P.ink;x.stroke();x.fillStyle=P.paper;x.beginPath();x.arc(X-cw*.3,y-h-cw*.25,cw*.12,0,TAU);x.fill()}}
+  c.eyes()}});
+mv({id:'isoline',era:4,reg:'hask',d:'1290 → now',from:['orbit','weave'],n:['Isoline floods','Inundaciones de isolíneas'],med:['survey ink and dye on mountain maps','tinta de agrimensor y tinte sobre mapas de montaña'],
+ wall:['Hask surveyors were asked to map the valley and returned with maps of their neighbours: every person treated as a hill, every room as a flood plain, all measured in the same lines of equal height.','A los agrimensores de Hask les pidieron mapear el valle y volvieron con mapas de sus vecinos: cada persona tratada como colina, cada cuarto como llanura inundable, todo medido con las mismas líneas de igual altura.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;const F=field(c,300),no=c.noise,st=pr(R,14,26)*u,amp=pr(R,20,70)*u,v=new Float32Array(F.d.length);for(let j=0;j<F.gh;j++)for(let i=0;i<F.gw;i++){const k=j*F.gw+i;v[k]=F.d[k]+(no.fbm(i*.033,j*.033)-.5)*amp*(F.inF[k]?.3:2)}
+  const o=cv2(F.gw,F.gh),ox=o.getContext('2d'),im=ox.createImageData(F.gw,F.gh),seq=[P.bg].concat(P.c);for(let j=0;j<F.gh;j++)for(let i=0;i<F.gw;i++){const k=j*F.gw+i,L=Math.floor(v[k]/st);let q;
+   if(F.inF[k]){const s=c.sample(i*F.cs,j*F.cs);q=mixR(s,h2r(P.paper),(((L%4)+4)%4)/7)}else q=h2r(mix(seq[((L%seq.length)+seq.length)%seq.length],P.paper,.15));im.data.set([q[0],q[1],q[2],255],k*4)}
+  ox.putImageData(im,0,0);x.imageSmoothingEnabled=true;x.drawImage(o,0,0,F.gw*F.cs,F.gh*F.cs);
+  x.strokeStyle=hexa(P.ink,.75);x.lineWidth=1.3*u;let mn=1e9,mx=-1e9;for(const z of v){if(z<mn)mn=z;if(z>mx)mx=z}for(let l=Math.ceil(mn/st)*st;l<mx;l+=st)contour(x,F,v,l);x.strokeStyle=P.ink;x.lineWidth=3.5*u;contour(x,F,F.d,0);c.eyes()}});
+mv({id:'warmth',era:4,reg:'sumen',d:'1300 → now',from:['isoline','soot'],n:['Warmth maps','Mapas de calor'],med:['heat-sensitive lacquer, read in the dark','laca sensible al calor, leída en la oscuridad'],
+ wall:['In a city without sun, people are recognised by their warmth. Sumen portraitists use a lacquer that shows heat in steps; the hottest place in a person is where they are most themselves, usually not the face.','En una ciudad sin sol, a la gente se la reconoce por su calor. Los retratistas de Sumen usan una laca que muestra el calor en escalones; el lugar más caliente de una persona es donde más es ella misma, casi nunca la cara.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;const F=field(c,300),no=c.noise;let mxIn=0;for(const z of F.d)if(z>mxIn)mxIn=z;const st=Math.max(8*u,mxIn/pr(R,6,9)),ramp=REG[P.reg].p.slice().sort((a,b)=>lum(a)-lum(b)).concat(['#ffffff']),v=new Float32Array(F.d.length);
+  for(let j=0;j<F.gh;j++)for(let i=0;i<F.gw;i++){const k=j*F.gw+i;v[k]=F.inF[k]?F.d[k]+no(i*.053,j*.053)*st*1.5:-(no.fbm(i*.02,j*.02)*st*4+st)}
+  const o=cv2(F.gw,F.gh),ox=o.getContext('2d'),im=ox.createImageData(F.gw,F.gh);for(let k=0;k<v.length;k++){const L=Math.floor(v[k]/st);const idx=F.inF[k]?Math.min(ramp.length-1,2+Math.max(0,L)):Math.max(0,Math.min(2,3+L));const q=h2r(F.inF[k]?ramp[idx]:mix(ramp[0],'#0a1a3a',.4+idx*.1));im.data.set([q[0],q[1],q[2],255],k*4)}
+  ox.putImageData(im,0,0);x.imageSmoothingEnabled=true;x.drawImage(o,0,0,F.gw*F.cs,F.gh*F.cs);x.strokeStyle=hexa('#ffffff',.25);x.lineWidth=1*u;for(let l=st;l<st*12;l+=st)contour(x,F,v,l);
+  for(const p of S.polys){if(p.role==='eye'){x.fillStyle='#ffffff';x.fill(p.path)}else if(p.role==='pupil'||p.role==='mouth'){x.fillStyle=ramp[0];x.fill(p.path)}}}});
+mv({id:'pennant',era:4,reg:'qorun',d:'1310 → now',from:['wire','tally'],n:['Pennant lines','Líneas de banderines'],med:['sewn flags on harbour ropes','banderines cosidos en sogas de puerto'],
+ wall:['Harbour signal flags became a festival art: hundreds of ropes of pennants strung across a square, each flag a colour in a giant picture that can only be read from the lighthouse. Wind is part of the work.','Las banderas de señales del puerto se volvieron arte de fiesta: cientos de sogas de banderines cruzando una plaza, cada banderín un color de una imagen gigante que sólo se lee desde el faro. El viento es parte de la obra.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;x.fillStyle=P.paper;x.fillRect(0,0,W,H);const gy=pr(R,16,24)*u,fw=pr(R,12,18)*u;
+  for(let y0=-gy;y0<H+gy;y0+=gy){const sag=pr(R,8,26)*u,seg=W/pi(R,2,4),yAt=X=>y0+Math.sin(((X%seg)/seg)*Math.PI)*sag;x.strokeStyle=P.ink;x.lineWidth=1.2*u;x.beginPath();for(let X=0;X<=W;X+=8*u)x.lineTo(X,yAt(X));x.stroke();
+   for(let X=fw*.5+R()*fw;X<W;X+=fw*1.05){const yy=yAt(X),sy=yy+gy*.4,q=c.sample(X,sy),p=c.poly(X,sy);const col=p&&p.fig>=0?rgbs(q):p?rgbs(mixR(q,h2r(P.paper),.35)):P.paper,tilt=Math.cos(((X%seg)/seg)*Math.PI);
+    x.beginPath();x.moveTo(X-fw/2,yy);x.lineTo(X+fw/2,yAt(X+fw/2));x.lineTo(X+tilt*fw*.15,yy+gy*.95);x.closePath();x.fillStyle=col;x.fill();x.lineWidth=.9*u;x.stroke()}}}});
+mv({id:'kin',era:4,reg:'vell',d:'1320 → now',from:['knot','counted'],n:['Kin-trees','Árboles de parentesco'],med:['ink on salt-paper, family records','tinta sobre papel de sal, registros familiares'],
+ wall:['A late return to the old knot-reckoning: Vell families draw their whole lineage as branching lines of little heads, and arrange the branches so the tree, seen whole, is a portrait of the youngest child.','Un regreso tardío a la vieja cuenta de nudos: las familias de Vell dibujan su linaje entero como líneas ramificadas de cabecitas, y ordenan las ramas para que el árbol, visto entero, sea el retrato del hijo más chico.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;x.fillStyle=P.paper;x.fillRect(0,0,W,H);for(const p of c.figs()){x.fillStyle=hexa(c.col(p.ci),.13);x.fill(p.path)}
+  const Q=[],nodes=[];for(let i=0,n=pi(R,3,6);i<n;i++)Q.push({x:W*(i+.5)/n+pr(R,-.05,.05)*W,y:H+5*u,a:-Math.PI/2,d:0,par:null});for(const p of c.figs()){const n=Math.max(2,Math.round((p.bb[2]-p.bb[0])*(p.bb[3]-p.bb[1])/(9000*u*u)));for(let k=0;k<n;k++){const X=pr(R,p.bb[0],p.bb[2]),Y=pr(R,p.bb[1],p.bb[3]);if(c.poly(X,Y)===p)Q.push({x:X,y:Y,a:-Math.PI/2+pr(R,-1.5,1.5),d:0,par:null,inF:true})}}const maxN=Math.round(3600*(W*H)/(1e6*u*u));
+  while(Q.length&&nodes.length<maxN){let ix=-1;if(R()<.85){for(let t=0;t<12;t++){const k=Math.floor(R()*Q.length);if(Q[k].inF){ix=k;break}}}if(ix<0)ix=Math.floor(R()*Q.length);const n=Q.splice(ix,1)[0];nodes.push(n);const inF=c.isFig(n.x,n.y),kids=inF?pi(R,2,3):pi(R,1,2);
+   for(let k=0;k<kids;k++){if(!inF&&R()<.5&&n.d>2)continue;const a=n.a+pr(R,-1.1,1.1),L=pr(R,14,28)*u*(inF?1:1.5),nx=n.x+Math.cos(a)*L,ny=n.y+Math.sin(a)*L;if(nx<0||nx>W||ny<0||ny>H+10*u)continue;Q.push({x:nx,y:ny,a:a*.5+(-Math.PI/2)*.5,d:n.d+1,par:n,inF:c.isFig(nx,ny)})}}
+  x.strokeStyle=P.ink;x.lineWidth=1.5*u;x.beginPath();for(const n of nodes)if(n.par){const my=(n.y+n.par.y)/2;x.moveTo(n.par.x,n.par.y);x.lineTo(n.par.x,my);x.lineTo(n.x,my);x.lineTo(n.x,n.y)}x.stroke();
+  for(const n of nodes){const p=c.poly(n.x,n.y),inF=p&&p.fig>=0,r=(inF?pr(R,5,8.5):3.6)*u;x.beginPath();x.arc(n.x,n.y,r,0,TAU);x.fillStyle=inF?rgbs(c.sample(n.x,n.y)):mix(P.paper,P.ink,.08);x.fill();x.lineWidth=1.2*u;x.stroke();if(inF&&r>6*u){x.fillStyle=P.ink;x.fillRect(n.x-r*.4,n.y-r*.3,r*.22,r*.45);x.fillRect(n.x+r*.18,n.y-r*.3,r*.22,r*.45)}}}});
+mv({id:'erosion',era:4,reg:'vell',d:'1330 → now',from:['salt','rot'],n:['Rain-carved figures','Figuras talladas por la lluvia'],med:['unfired clay relief left out in one rainy season','relieve de arcilla cruda dejado afuera una temporada de lluvias'],
+ wall:['Sculptors of the new salt towns model their neighbours in raw clay and leave them in the yard for the rains. What comes back in spring, grooved and slumped, is signed by the sculptor and by the weather.','Los escultores de los nuevos pueblos salineros modelan a sus vecinos en arcilla cruda y los dejan en el patio para las lluvias. Lo que vuelve en primavera, surcado y caído, lo firman el escultor y el clima.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;const clay=pk(R,P.c);x.fillStyle=mix(P.bg,P.paper,.3);x.fillRect(0,0,W,H);for(const p of S.polys){if(['eye','pupil','mouth'].includes(p.role))continue;x.fillStyle=mix(c.col(p.ci),clay,.35);x.fill(p.path)}
+  const figs=c.figs(),N=Math.round(2200*(W*H)/(1e6*u*u));x.lineCap='round';for(let i=0;i<N&&figs.length;i++){const p=pk(R,figs),[x0,y0,x1,y1]=p.bb;let px=pr(R,x0,x1),py=pr(R,y0,y0+(y1-y0)*.6);const id=c.pid(px,py);if(id<0||S.polys[id]!==p)continue;const col=c.col(p.ci),pts=[[px,py]];
+   for(let s=0;s<80;s++){px+=(c.noise(px/(40*u),py/(40*u))-.5)*4*u;py+=3*u;if(c.pid(px,py)!==id)break;pts.push([px,py])}if(pts.length<4)continue;const pa=pathOf(pts,false);x.strokeStyle=mix(col,P.ink,.5);x.lineWidth=2.4*u;x.stroke(pa);x.save();x.translate(1.2*u,0);x.strokeStyle=hexa(P.paper,.45);x.lineWidth=1*u;x.stroke(pa);x.restore();
+   if(R()<.3){x.fillStyle=hexa(mix(col,clay,.5),.8);for(let k=0;k<5;k++){x.beginPath();x.arc(px+pr(R,-8,8)*u,py+pr(R,2,10)*u,pr(R,1,3)*u,0,TAU);x.fill()}}}
+  x.strokeStyle=P.ink;x.lineWidth=3*u;x.lineJoin='round';for(const p of figs)x.stroke(p.path);c.eyes()}});
+// ---------------- the museums of the other history (mixes) ----------------
+mv({id:'salon',era:5,reg:'lattice',d:'−880 → now',from:[],mix:1,n:['The other salon','El otro salón'],med:['a wall of the National Hall of Low Tides','una pared del Salón Nacional de Mareas Bajas'],
+ wall:['How the Lattice museums hang their history: every era on one wall, frame to frame, nothing in the middle.','Así cuelgan su historia los museos de la Retícula: todas las épocas en una pared, marco contra marco, nada en el medio.'],
+ f:c=>{const{x,W,H,R,S,P,u}=c;x.fillStyle=mix(P.bg,P.ink,.2);x.fillRect(0,0,W,H);x.strokeStyle=hexa(P.ink,.12);x.lineWidth=2*u;for(let X=0;X<W;X+=30*u){x.beginPath();x.moveTo(X,0);x.lineTo(X,H);x.stroke()}
+  const mg=40*u;let rects=[[mg,mg,W-2*mg,H-2*mg]],out=[];while(rects.length){const r=rects.shift();if(out.length+rects.length>=pi(R,6,10)||Math.min(r[2],r[3])<200*u){out.push(r);continue}const t=pr(R,.35,.65);if(r[2]>r[3])rects.push([r[0],r[1],r[2]*t,r[3]],[r[0]+r[2]*t,r[1],r[2]*(1-t),r[3]]);else rects.push([r[0],r[1],r[2],r[3]*t],[r[0],r[1]+r[3]*t,r[2],r[3]*(1-t)])}
+  const pool=MV.filter(m=>!m.mix);out.forEach(([a,b,w,h],i)=>{const gp=14*u,fw=Math.min(w,h)*.06,iw=w-2*gp-2*fw,ih=h-2*gp-2*fw-24*u;if(iw<20||ih<20)return;const m=pk(R,pool),k=Math.min(1,480/Math.max(iw,ih)),o=cv2(iw*k,ih*k);
+   renderInto(o,{seed:hsh(c.seed,'salon',i),pseed:hsh(c.st.pseed,'salon',i),mv:m.id});x.fillStyle=pk(R,[mix(P.c[0],P.ink,.3),'#8a6a2a','#2b2420',P.paper]);x.fillRect(a+gp,b+gp,w-2*gp,h-2*gp-24*u);x.strokeStyle=P.ink;x.lineWidth=2*u;x.strokeRect(a+gp,b+gp,w-2*gp,h-2*gp-24*u);
+   x.drawImage(o,a+gp+fw,b+gp+fw,iw,ih);x.strokeRect(a+gp+fw,b+gp+fw,iw,ih);x.fillStyle=P.paper;x.fillRect(a+w/2-40*u,b+h-gp-18*u,80*u,14*u);glyphLine(x,R,a+w/2-34*u,b+h-gp-11*u,8*u,8,P.ink,1*u)})}});
+mv({id:'graft',era:5,reg:'ombra',d:'teacher → student',from:[],mix:1,n:['Lineage graft','Injerto de linaje'],med:['two panels grafted, master and pupil','dos paneles injertados, maestro y alumno'],
+ wall:['An exercise of the delta academies: a pupil finishes a teacher\'s painting in the manner of the movement that came after. The graft line is sewn, so nobody forgets who started it.','Un ejercicio de las academias del delta: un alumno termina la pintura de su maestro a la manera del movimiento que vino después. La línea del injerto se cose, para que nadie olvide quién empezó.'],
+ f:c=>{const{x,W,H,R,u,P}=c;const kids=MV.filter(m=>!m.mix&&m.from.length),child=pk(R,kids),parent=MVI[pk(R,child.from)];c.graft=[parent.id,child.id];
+  const A=cv2(W,H),B=cv2(W,H);renderInto(A,{seed:c.seed,pseed:c.st.pseed,mv:parent.id});renderInto(B,{seed:c.seed,pseed:hsh(c.st.pseed,'g'),mv:child.id});x.drawImage(A,0,0);
+  const gw=120,gh=Math.round(120*H/W),no=mkNoise(mb32(hsh(c.seed,'graft'))),v=new Float32Array(gw*gh),dir=R()*TAU;for(let j=0;j<gh;j++)for(let i=0;i<gw;i++)v[j*gw+i]=((i/gw-.5)*Math.cos(dir)+(j/gh-.5)*Math.sin(dir))+(no.fbm(i*.04,j*.04)-.5)*.6;
+  const m=cv2(gw,gh),mx=m.getContext('2d'),im=mx.createImageData(gw,gh);for(let k=0;k<v.length;k++)im.data.set([0,0,0,v[k]>0?255:0],k*4);mx.putImageData(im,0,0);
+  const bx=B.getContext('2d');bx.globalCompositeOperation='destination-in';bx.imageSmoothingEnabled=true;bx.drawImage(m,0,0,W,H);x.drawImage(B,0,0);
+  const F={gw,gh,cs:W/(gw-1)};x.strokeStyle=P.ink;x.lineWidth=7*u;contour(x,F,v,0);x.setLineDash([9*u,7*u]);x.strokeStyle=P.paper;x.lineWidth=12*u;contour(x,F,v,0);x.setLineDash([])}});
+mv({id:'forgery',era:5,reg:'hask',d:'the 1190s',from:[],mix:1,n:['The forger of Hask','El falsificador de Hask'],med:['any manner, wrong pigments, faked age','cualquier manera, pigmentos equivocados, vejez fingida'],
+ wall:['A single monk forged every school of his history, but could only buy the pigments of his own valley. His fakes are now worth more than the originals; you can recognise them by the wrong colours and the cracks.','Un solo monje falsificó todas las escuelas de su historia, pero sólo podía comprar los pigmentos de su valle. Sus falsos hoy valen más que los originales; se reconocen por los colores equivocados y las grietas.'],
+ f:c=>{const{x,W,H,R,u}=c;const m=pk(R,MV.filter(z=>!z.mix&&z.reg!=='hask'));c.forged=m.id;const o=cv2(W,H);renderInto(o,{seed:c.seed,pseed:c.st.pseed,mv:m.id},{reg:pk(R,Object.keys(REG).filter(k=>k!==m.reg))});x.drawImage(o,0,0);
+  x.globalCompositeOperation='multiply';x.fillStyle='rgba(217,180,106,.22)';x.fillRect(0,0,W,H);const vg=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(40,20,0,.45)');x.fillStyle=vg;x.fillRect(0,0,W,H);x.globalCompositeOperation='source-over';
+  x.strokeStyle='rgba(30,18,8,.4)';x.lineWidth=.9*u;for(let i=0,n=Math.round(500*(W*H)/(1e6*u*u));i<n;i++){let px=R()*W,py=R()*H,a=R()*TAU;x.beginPath();x.moveTo(px,py);for(let s=0;s<pi(R,3,9);s++){a+=pr(R,-1,1);px+=Math.cos(a)*pr(R,6,22)*u;py+=Math.sin(a)*pr(R,6,22)*u;x.lineTo(px,py)}x.stroke()}}});
+// ======================= render =======================
+function renderInto(cv,st,opt={}){const m=MVI[st.mv]||MV[0];const W=cv.width,H=cv.height,x=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.globalAlpha=1;x.filter='none';x.setLineDash([]);x.shadowColor='transparent';
+ const reg=opt.reg||m.reg,PAL=makePal(mb32(hsh(st.pseed,reg)),reg);const S=makeScene(mb32(hsh(st.seed,'scene',W>H*1.05?'w':H>W*1.05?'t':'s')),W,H);const R=mb32(hsh(st.seed,st.mv,'marks',st.pseed));
+ const c=mkCtx(x,W,H,R,S,PAL,st);m.f(c);x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.globalAlpha=1;return{PAL,S,graft:c.graft,forged:c.forged}}
+</script>
+<script>
+"use strict";
+// ======================= the other history: eras, names, titles =======================
+const ERAS={1:{n:['I · The Tide Age','I · La Edad de la Marea'],y:'−900 → 0 AT',t:['In this world the sea did not come back. In the year 0 the great Tide withdrew for good and left salt flats, islands and a delta full of people who had never seen dry land for so long. Nobody here ever invented the vanishing point or the statue of a hero. Their first pictures were tools for counting: knots, scratches, eyes, seeds.','En este mundo el mar no volvió. En el año 0 la gran Marea se retiró para siempre y dejó salinas, islas y un delta lleno de gente que nunca había visto tanta tierra seca. Acá nadie inventó el punto de fuga ni la estatua del héroe. Sus primeras imágenes eran herramientas para contar: nudos, rayones, ojos, semillas.']},
+ 2:{n:['II · The Lantern cities','II · Las ciudades Linterna'],y:'0 → 960 AT',t:['Cities grew around light, not around temples. Art was something you saw at night, sewed after a flood, or bent from wire in a monastery. A law against matching halves (702 AT) made symmetry a crime; that is why no image in this history is ever a mirror.','Las ciudades crecieron alrededor de la luz, no de templos. El arte era algo que se veía de noche, se cosía después de una inundación o se doblaba en alambre en un monasterio. Una ley contra las mitades iguales (702 AT) volvió delito la simetría; por eso ninguna imagen de esta historia es un espejo.']},
+ 3:{n:['III · The Loom age','III · La Edad del Telar'],y:'880 → 1300 AT',t:['No camera, no oil boom: the machines that changed seeing were looms with glass eyes, soot chimneys and kilns run by families. Painters started taking bodies apart like engines and putting them back together on orbits, tiles and scaffolds.','Sin cámara ni boom del óleo: las máquinas que cambiaron la mirada fueron telares con ojos de vidrio, chimeneas de hollín y hornos familiares. Los pintores empezaron a desarmar cuerpos como motores y a rearmarlos en órbitas, azulejos y andamios.']},
+ 4:{n:['IV · Wire-song and the Lattice','IV · Canto de alambre y la Retícula'],y:'1200 → now (1342 AT)',t:['Voices travel by humming wire and then by the Lattice, a city-sized network of rooms that are also messages. Art went back to counting, to living material and to weather, but at the scale of whole squares, harbours and families.','Las voces viajan por alambre zumbante y después por la Retícula, una red del tamaño de una ciudad hecha de cuartos que también son mensajes. El arte volvió a contar, a la materia viva y al clima, pero a escala de plazas, puertos y familias enteras.']},
+ 5:{n:['V · The museums','V · Los museos'],y:'',t:['How the other history is shown, taught and faked.','Cómo se muestra, se enseña y se falsifica la otra historia.']}};
+const NOUN=[['the salt-carrier','la salinera'],['the tide','la marea'],['my uncle','mi tío'],['the lantern','la linterna'],['her sister','su hermana'],['a knot','un nudo'],['the heron','la garza'],['the loom','el telar'],['the debt','la deuda'],['the well','el pozo'],['the choir','el coro'],['the wire','el alambre'],['an eel','una anguila'],['the harvest','la cosecha'],['the stair','la escalera'],['the sleeper','el que duerme'],['the kiln','el horno'],['the neighbour','la vecina'],['a small flood','una inundación chica'],['the ferryman','el balsero'],['the census','el censo'],['the moon-dish','el plato luna'],['the lender','el prestamista'],['the youngest','el más chico']];
+const VERB=[['counts','cuenta'],['refuses','rechaza'],['carries','carga'],['forgets','olvida'],['waits for','espera a'],['mends','remienda'],['borrows','pide prestado'],['swallows','se traga'],['sings to','le canta a'],['sells','vende'],['hides','esconde'],['outlives','sobrevive a'],['weighs','pesa'],['unties','desata']];
+const TPL=[[(a,b,v)=>`${a} ${v} ${b}`,(a,b,v)=>`${a} ${v} ${b}`],[(a,b)=>`Third study of ${a}`,(a,b)=>`Tercer estudio de ${a}`],[(a,b)=>`${a}, before ${b}`,(a,b)=>`${a}, antes de ${b}`],[(a,b,v)=>`Where ${a} ${v} ${b}`,(a,b,v)=>`Donde ${a} ${v} ${b}`],[(a,b)=>`${a} in the year of ${b}`,(a,b)=>`${a} en el año de ${b}`],[(a,b)=>`Portrait of ${a} as ${b}`,(a,b)=>`Retrato de ${a} como ${b}`]];
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const COLL=[['National Hall of Low Tides, Vell','Salón Nacional de Mareas Bajas, Vell'],['Lamp House, Qorun','Casa de las Lámparas, Qorun'],['Delta Debt Archive','Archivo de Deudas del Delta'],['Hask, the cold library','Hask, la biblioteca fría'],['Kiln families\' collection, Sumen','Colección de las familias del horno, Sumen'],['Lattice room 4417','Cuarto 4417 de la Retícula'],['private, a ferryman\'s family','privada, familia de un balsero']];
+function meta(st,m,extra){const R=mb32(hsh(st.seed,st.mv,'meta',st.pseed));const g=REG[m.reg];const nm=()=>{let s='';for(let i=0,n=pi(R,2,3);i<n;i++)s+=pk(R,g.syl);return cap(s)};
+ const artist=R()<.12?['the workshop of '+nm(),'el taller de '+nm()]:R()<.1?['unknown hand','mano desconocida']:[nm()+' '+nm(),nm()+' '+nm()];
+ const ys=m.d.match(/[−-]?\d+/g)||['1300'],y0=parseInt(ys[0].replace('−','-')),y1=ys[1]?parseInt(ys[1].replace('−','-')):1342,yr=Math.round(pr(R,y0,y1));
+ const ia=pi(R,0,NOUN.length-1);let ib=pi(R,0,NOUN.length-1);if(ib===ia)ib=(ib+1)%NOUN.length;const v=pk(R,VERB),t=pk(R,TPL);
+ const title=[cap(t[0](NOUN[ia][0],NOUN[ib][0],v[0])),cap(t[1](NOUN[ia][1],NOUN[ib][1],v[1]))];
+ return{artist,title,year:(yr<0?'−'+(-yr):yr)+' AT',coll:pk(R,COLL)}}
+// ======================= UI =======================
+const L10={title:['the other history','la otra historia'],subtitle:['an art generator built on the art history of a world that never happened','un generador de arte construido sobre la historia del arte de un mundo que nunca existió'],
+ new:['🎲 new artwork','🎲 obra nueva'],rsubj:['🎲 subject','🎲 tema'],rcol:['🎲 colours','🎲 colores'],rmv:['🎲 movement','🎲 movimiento'],hist:['📜 the history','📜 la historia'],movement:['movement','movimiento'],subject:['subject №','tema №'],colours:['colours №','colores №'],format:['format','formato'],
+ sCard:['museum card','ficha de museo'],showcard:['show the card','mostrar la ficha'],ttl:['title (edit it)','título (editalo)'],artist:['artist (edit it)','artista (editalo)'],sMore:['more','más'],g1:['▦ 9 of this movement','▦ 9 de este movimiento'],g2:['▦ this subject in 9 movements','▦ este tema en 9 movimientos'],gal:['🖼 gallery of this session','🖼 galería de esta sesión'],
+ sSave:['save','guardar'],cardpng:['print the card on the png','imprimir la ficha en el png'],hide:['🙈 hide controls','🙈 ocultar controles'],keys:['N new · S subject · C colours · M movement · G grid · H hide · ← → in the gallery','N nueva · S tema · C colores · M movimiento · G grilla · H ocultar · ← → en la galería'],
+ any:['🎲 any movement','🎲 cualquier movimiento'],painting:['rendering…','pintando…'],from:['comes from','viene de'],graftOf:['graft of','injerto de'],forgOf:['forgery in the manner of','falsificación a la manera de']};
+let LANG='en';const T=k=>L10[k][LANG==='es'?1:0],TL=p=>p[LANG==='es'?1:0];const $=id=>document.getElementById(id);
+const ST={seed:1+Math.floor(Math.random()*99999),pseed:1+Math.floor(Math.random()*99999),mv:'any',fmt:'1:1',cur:null,title:null,artist:null};
+const GAL=[];let lastInfo=null,rendering=0;
+const pickMv=R=>MV[Math.floor(R()*MV.length)].id;
+const dims=(fmt,short)=>{const[a,b]=fmt.split(':').map(Number);return a>=b?[Math.round(short*a/b),short]:[short,Math.round(short*b/a)]};
+function fillUI(){document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T(e.dataset.t));$('bLang').textContent=LANG==='en'?'ES':'EN';
+ const s=$('sMv');s.innerHTML=`<option value="any">${T('any')}</option>`+Object.keys(ERAS).map(e=>`<optgroup label="${TL(ERAS[e].n)}">`+MV.filter(m=>m.era==e).map(m=>`<option value="${m.id}">${TL(m.n)} · ${m.d}</option>`).join('')+'</optgroup>').join('');s.value=ST.mv;$('nSeed').value=ST.seed;$('nP').value=ST.pseed;$('sFmt').value=ST.fmt;showCard()}
+function showCard(){const i=lastInfo;if(!i){$('card').innerHTML='';return}const m=MVI[i.mv];const t=ST.title??TL(i.meta.title),a=ST.artist??TL(i.meta.artist);$('tTitle').value=t;$('tArtist').value=a;
+ let line=`${TL(m.n)} · ${TL(REG[m.reg].n)}`;if(i.graft)line=`${T('graftOf')} ${TL(MVI[i.graft[0]].n)} + ${TL(MVI[i.graft[1]].n)}`;if(i.forged)line=`${T('forgOf')} ${TL(MVI[i.forged].n)}`;
+ $('card').innerHTML=`<b>${esc(t)}</b>${esc(a)} · <i>${i.meta.year}</i><br>${esc(line)}<br><i>${TL(m.med)}</i> · ${TL(i.meta.coll)}<div class="w">${TL(m.wall)}</div>`;$('card').style.display=$('cCard').checked?'':'none'}
+const esc=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+function resolveMv(){return ST.mv==='any'?(ST.cur&&ST.cur.fixed?ST.cur.mv:pickMv(mb32(hsh(ST.seed,ST.pseed,'pick')))):ST.mv}
+function render(push=true){const my=++rendering;$('busy').textContent=T('painting');$('busy').classList.add('on');
+ setTimeout(()=>{if(my!==rendering)return;const mvId=resolveMv(),[W,H]=dims(ST.fmt,1200),cv=$('cv');cv.width=W;cv.height=H;const st={seed:ST.seed,pseed:ST.pseed,mv:mvId};let r;
+  try{r=renderInto(cv,st)}catch(e){console.error(e);window.__err=String(e&&e.stack||e)}
+  lastInfo={...st,fmt:ST.fmt,graft:r&&r.graft,forged:r&&r.forged,meta:meta(st,MVI[mvId])};ST.title=null;ST.artist=null;showCard();$('busy').classList.remove('on');
+  if(push){const th=cv2(260,260*H/W);th.getContext('2d').drawImage(cv,0,0,th.width,th.height);GAL.push({...lastInfo,thumb:th.toDataURL('image/jpeg',.8)});if(GAL.length>120)GAL.shift()}},20)}
+function newAll(){ST.seed=1+Math.floor(Math.random()*99999);ST.pseed=1+Math.floor(Math.random()*99999);ST.cur=null;fillUI();render()}
+$('bNew').onclick=newAll;$('bSubj').onclick=()=>{ST.seed=1+Math.floor(Math.random()*99999);fixCur();fillUI();render()};$('bCol').onclick=()=>{ST.pseed=1+Math.floor(Math.random()*99999);fixCur();fillUI();render()};
+function fixCur(){if(ST.mv==='any'&&lastInfo)ST.cur={mv:lastInfo.mv,fixed:true}}
+$('bMv').onclick=()=>{const cur=lastInfo&&lastInfo.mv;let m;do m=MV[Math.floor(Math.random()*MV.length)].id;while(m===cur&&MV.length>1);ST.cur={mv:m,fixed:true};if(ST.mv!=='any')ST.mv=m;fillUI();render()};
+$('sMv').onchange=e=>{ST.mv=e.target.value;ST.cur=null;render()};$('nSeed').onchange=e=>{ST.seed=+e.target.value||1;fixCur();render()};$('nP').onchange=e=>{ST.pseed=+e.target.value||1;fixCur();render()};$('sFmt').onchange=e=>{ST.fmt=e.target.value;fixCur();render(false)};
+$('cCard').onchange=showCard;$('tTitle').oninput=e=>{ST.title=e.target.value;showCard()};$('tArtist').oninput=e=>{ST.artist=e.target.value;showCard()};
+$('bLang').onclick=()=>{LANG=LANG==='en'?'es':'en';document.documentElement.lang=LANG;fillUI();if(lastInfo)showCard()};
+const hide=()=>document.body.classList.toggle('bare');$('bHide').onclick=hide;$('bShow').onclick=hide;
+// grid
+function grid(mode){const g=$('grid');g.innerHTML='';g.classList.add('on');const list=[];const base=lastInfo||{seed:ST.seed,pseed:ST.pseed,mv:resolveMv()};
+ if(mode===1)for(let i=0;i<9;i++)list.push({seed:1+Math.floor(Math.random()*99999),pseed:1+Math.floor(Math.random()*99999),mv:base.mv});
+ else{const ms=shuf(Math.random,MV.map(m=>m.id)).slice(0,9);for(const m of ms)list.push({seed:base.seed,pseed:base.pseed,mv:m})}
+ list.forEach((st,i)=>{const d=document.createElement('div'),[W,H]=dims(ST.fmt,420),c=cv2(W,H),s=document.createElement('span');s.textContent=TL(MVI[st.mv].n);d.append(c,s);g.append(d);
+  setTimeout(()=>{try{renderInto(c,st)}catch(e){console.error(e)}},60+i*30);c.onclick=()=>{ST.seed=st.seed;ST.pseed=st.pseed;ST.cur={mv:st.mv,fixed:true};if(ST.mv!=='any')ST.mv=st.mv;g.classList.remove('on');fillUI();render()}})}
+$('bG1').onclick=()=>grid(1);$('bG2').onclick=()=>grid(2);
+// history
+function history(){const h=$('histIn');h.innerHTML=`<h2>${T('title')}</h2><div class="era">${LANG==='es'?'Una historia del arte inventada. Ningún nombre, lugar ni movimiento de acá existió. Los años se cuentan desde la Retirada de la Marea (AT). Tocá un movimiento para pintar con él.':'An invented art history. No name, place or movement here ever existed. Years count from the Withdrawal of the Tide (AT). Click a movement to paint with it.'}</div>`+
+  Object.keys(ERAS).map(e=>`<h3>${TL(ERAS[e].n)} <small style="font-size:13px;color:#f1e8d0">${ERAS[e].y}</small></h3><div class="era">${TL(ERAS[e].t)}</div><div class="mvs">`+MV.filter(m=>m.era==e).map(m=>`<div class="mv" data-m="${m.id}"><canvas width="220" height="220"></canvas><b>${TL(m.n)}</b><br><i>${m.d} · ${TL(REG[m.reg].n)}</i><br>${m.from.length?`${T('from')}: ${m.from.map(f=>TL(MVI[f].n)).join(', ')}<br>`:''}${TL(m.wall)}</div>`).join('')+'</div>').join('');
+ $('hist').classList.add('on');const items=[...h.querySelectorAll('.mv')];items.forEach((d,i)=>{d.onclick=()=>{ST.mv=d.dataset.m;ST.cur=null;$('hist').classList.remove('on');fillUI();render()};setTimeout(()=>{if(!$('hist').classList.contains('on'))return;try{renderInto(d.querySelector('canvas'),{seed:ST.seed,pseed:ST.pseed,mv:d.dataset.m})}catch(e){}},80+i*40)})}
+$('bHist').onclick=history;$('hX').onclick=()=>$('hist').classList.remove('on');
+// gallery + lightbox
+let LB=0;function gallery(){$('galIn').innerHTML=`<h2 style="font:900 30px 'Arial Black';color:#ffe600;margin:0">${T('gal')}</h2><div class="g">${GAL.map((g,i)=>`<img src="${g.thumb}" data-i="${i}" title="${esc(TL(MVI[g.mv].n))}">`).join('')}</div>`;$('gal').classList.add('on');$('galIn').querySelectorAll('img').forEach(im=>im.onclick=()=>openLB(+im.dataset.i))}
+function openLB(i){if(!GAL.length)return;LB=(i+GAL.length)%GAL.length;const g=GAL[LB],[W,H]=dims(g.fmt,1100),c=cv2(W,H);try{renderInto(c,g)}catch(e){}$('lbI').src=c.toDataURL('image/jpeg',.9);$('lbT').innerHTML=`<b>${esc(TL(g.meta.title))}</b> · ${esc(TL(g.meta.artist))} · ${g.meta.year} · ${esc(TL(MVI[g.mv].n))} · ${LB+1}/${GAL.length} <button id="lbUse">↩</button>`;$('lb').classList.add('on');
+ $('lbUse').onclick=()=>{ST.seed=g.seed;ST.pseed=g.pseed;ST.fmt=g.fmt;ST.cur={mv:g.mv,fixed:true};if(ST.mv!=='any')ST.mv=g.mv;$('lb').classList.remove('on');$('gal').classList.remove('on');fillUI();render(false)}}
+$('bGal').onclick=gallery;$('gX').onclick=()=>$('gal').classList.remove('on');$('lX').onclick=()=>$('lb').classList.remove('on');$('lP').onclick=()=>openLB(LB-1);$('lN').onclick=()=>openLB(LB+1);
+$('cv').onclick=()=>{if(GAL.length)openLB(GAL.length-1)};
+// save
+$('bPng').onclick=()=>{if(!lastInfo)return;$('busy').textContent=T('painting');$('busy').classList.add('on');setTimeout(()=>{const[W,H]=dims(lastInfo.fmt,+$('sSize').value),c=cv2(W,H);renderInto(c,lastInfo);
+ if($('cCardPng').checked){const x=c.getContext('2d'),u=Math.min(W,H)/1000,t=ST.title??TL(lastInfo.meta.title),a=ST.artist??TL(lastInfo.meta.artist),m=MVI[lastInfo.mv],l2=`${a} · ${lastInfo.meta.year} · ${TL(m.n)}`;x.font=`900 ${Math.round(22*u)}px Arial Black, Arial, sans-serif`;const w=Math.max(x.measureText(t).width,(x.font=`${Math.round(15*u)}px monospace`,x.measureText(l2).width))+36*u;
+  x.fillStyle='rgba(241,232,208,.95)';x.fillRect(24*u,H-96*u,w,72*u);x.strokeStyle='#16121a';x.lineWidth=3*u;x.strokeRect(24*u,H-96*u,w,72*u);x.fillStyle='#16121a';x.font=`900 ${Math.round(22*u)}px Arial Black, Arial, sans-serif`;x.fillText(t,42*u,H-62*u);x.font=`${Math.round(15*u)}px monospace`;x.fillText(l2,42*u,H-38*u)}
+ c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`other_history_${lastInfo.mv}_${lastInfo.seed}_${lastInfo.pseed}_${W}x${H}.png`;a.click();$('busy').classList.remove('on')},'image/png')},30)};
+addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const k=e.key.toLowerCase();
+ if($('lb').classList.contains('on')){if(e.key==='ArrowLeft')openLB(LB-1);else if(e.key==='ArrowRight')openLB(LB+1);else if(e.key==='Escape')$('lb').classList.remove('on');return}
+ if(e.key==='Escape'){$('hist').classList.remove('on');$('gal').classList.remove('on');$('grid').classList.remove('on');return}
+ if(k==='n')newAll();else if(k==='s')$('bSubj').click();else if(k==='c')$('bCol').click();else if(k==='m')$('bMv').click();else if(k==='g')$('grid').classList.contains('on')?$('grid').classList.remove('on'):grid(1);else if(k==='h')hide()});
+window.OH={MV,MVI,renderInto,dims,ST,render};
+fillUI();render();
+</script>
+</body></html>

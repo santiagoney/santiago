@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>goblincube</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#0b0a09;color:#8d877d;font:11px/1.4 ui-monospace,Menlo,Consolas,monospace;overflow:hidden}
+body{display:flex}
+#side{width:230px;flex-shrink:0;height:100vh;overflow-y:auto;border-right:1px solid #1d1b18;padding:12px 11px;display:flex;flex-direction:column;gap:9px;background:#0e0d0b}
+h1{font-size:13px;letter-spacing:.18em;color:#d8d0bf;font-weight:600}.sub{font-size:9px;color:#57524a;margin-top:-6px}
+.sh{font-size:8.5px;letter-spacing:.2em;text-transform:uppercase;color:#4a463f;border-bottom:1px solid #1d1b18;padding-bottom:3px;margin-top:4px}
+.r{display:flex;flex-direction:column;gap:2px}.l{display:flex;justify-content:space-between;font-size:10px}.l span{color:#d8d0bf}
+input[type=range]{width:100%;accent-color:#d6c35a}
+button,select{background:#15130f;color:#cfc6b4;border:1px solid #2a2722;font:inherit;padding:6px 7px;cursor:pointer;width:100%}
+button:hover{border-color:#6b6455;color:#fff}button.go{background:#d6c35a;color:#16130a;border-color:#d6c35a;font-weight:700}
+button.on{border-color:#d6c35a;color:#d6c35a}
+.row{display:flex;gap:5px}#palsw{display:flex;height:14px;border:1px solid #2a2722}#palsw div{flex:1}
+#main{flex:1;position:relative}#gl{width:100%;height:100%;display:block;cursor:grab}
+#hud{position:absolute;left:14px;bottom:10px;font-size:9.5px;color:#57524a;pointer-events:none}
+#legend{position:absolute;right:12px;top:10px;font-size:9.5px;color:#8d877d;text-align:right;line-height:1.6;pointer-events:none}
+#err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#d6c35a;padding:30px;text-align:center}
+</style></head><body>
+<div id="side">
+  <h1>GOBLINCUBE</h1><div class="sub">sketch v0.1 · the field as a volume</div>
+  <button class="go" id="bNew">NEW (space)</button>
+  <select id="palSel"></select><div id="palsw"></div><div id="palname" style="font-size:9.5px;color:#9b937f;min-height:26px"></div>
+  <div class="sh">cut</div>
+  <div class="row"><button id="axX">X</button><button id="axY" class="on">Y</button><button id="axZ">Z</button></div>
+  <div class="r"><div class="l">slice depth <span id="vCut"></span></div><input type="range" id="cut" min="0" max="1" step="0.005" value="0.5"></div>
+  <div class="row"><button id="bKeep">keep: below</button></div>
+  <div class="r"><div class="l">corner bite <span id="vBite"></span></div><input type="range" id="bite" min="0" max="1" step="0.01" value="0.0"></div>
+  <div class="sh">matter</div>
+  <div class="r"><div class="l">worms / tunnels <span id="vWorms"></span></div><input type="range" id="worms" min="0" max="10" value="6"></div>
+  <div class="r"><div class="l">rocks &amp; boxes <span id="vRocks"></span></div><input type="range" id="rocks" min="0" max="10" value="6"></div>
+  <div class="r"><div class="l">water level <span id="vWater"></span></div><input type="range" id="water" min="0" max="10" value="3"></div>
+  <div class="r"><div class="l">stains / veins <span id="vStains"></span></div><input type="range" id="stains" min="0" max="10" value="5"></div>
+  <div class="r"><div class="l">voxels per side <span id="vRes"></span></div><input type="range" id="res" min="32" max="128" step="16" value="96"></div>
+  <div class="sh">view</div>
+  <button id="bSpin" class="on">auto-rotate</button>
+  <button id="bSave">SAVE PNG</button>
+  <div style="font-size:9px;color:#57524a">drag to rotate · scroll to zoom · click the cube to drop the cut to that point</div>
+</div>
+<div id="main"><canvas id="gl"></canvas><div id="legend"></div><div id="hud"></div><div id="err">WebGL2 is needed for the cube.</div></div>
+<script>
+const PALS=[{"n":"state of goblincore just in this planet","c":["#030206","#c7140f","#785d57","#d4d04b","#4a202e","#f5f1ba","#ae9f48","#f0f144","#110f1f"]},{"n":"a short introduction to nap induced art","c":["#8a0009","#d5d3bc","#72d44e","#c18854","#260b4d","#5c7c4d","#36374f","#1d0054","#a90d1f"]},{"n":"vapor coming from the entertainment industry sha","c":["#ff0000","#000000","#d84220","#919b80","#0003ac","#69e864","#bb0225","#4e3b49","#26044b"]},{"n":"fire pit in my soul bring two forks I want to da","c":["#000000","#da0148","#e4e1a5","#65f539","#a9a568","#7b5c55","#61093e","#040414","#070000"]},{"n":"goblincore lifestyle reflected in the sun and in","c":["#691218","#cd6b1f","#cfb878","#190000","#6a604e","#c6120d","#251c2f","#cda268","#190026"]},{"n":"screenshot of this stage of the NFT civilization","c":["#ef0423","#270000","#d6ee9b","#93da57","#20084f","#9d753e","#0d0000","#690b2a","#74245f"]},{"n":"unreal words","c":["#631420","#170317","#385c32","#a55f52","#1c1d1d","#54ae49","#c29b6e","#921427","#d2e082"]},{"n":"find me here","c":["#68010b","#23044e","#da0107","#f9fe77","#0d021b","#aec968","#000073","#b24132","#2d2338"]},{"n":"hologram card to bullish town","c":["#000000","#e2e4bd","#ff0000","#c8c42c","#93005c","#fe0000","#180018","#924f24","#000003"]},{"n":"fields of the goblincore","c":["#030000","#6d164f","#dd7154","#67634a","#e10d2c","#a5c371","#fde290","#fcb36a","#161723"]},{"n":"third day hiding from everyone please remember m","c":["#010100","#fa020d","#090346","#513853","#fafe71","#570735","#88cd4c","#df5d2e","#f7ba2c"]},{"n":"life of a sound never again did the iron and bub","c":["#1d081b","#7e445d","#2e3858","#c34435","#586f5b","#d3b082","#b6754f","#7abe64","#9c1842"]},{"n":"as I hid I started telling my story to the rocks","c":["#82181f","#7bb45b","#b8722b","#c21d25","#2c0317","#4d655f","#321a3e","#2d3b68","#d5a23b"]},{"n":"no one can tell you what squirrelcore was","c":["#e91211","#e98234","#afc872","#900e39","#010028","#767973","#241541","#f8e945","#3f002f"]},{"n":"from the lake your shadow looks like an arrangem","c":["#e8d460","#ea6a0d","#020000","#9d0c1d","#1e005c","#8ddc33","#fa0c0d","#5e5858","#690826"]},{"n":"lights float in front of me as a seriously influ","c":["#cf5a40","#bd1a24","#651a39","#bf9352","#10001c","#73534c","#e3db8b","#242541","#190d2f"]},{"n":"clay and wire park in the middle of the table as","c":["#000000","#ac0709","#ffeb88","#496844","#4d0b10","#a6c456","#d76e4d","#060000","#010060"]},{"n":"this is the secret story of a pair of shoes that","c":["#f0dd75","#c27130","#100113","#6e4d32","#451320","#1b1645","#acc759","#d00410","#781816"]},{"n":"magic beans for dumb legends","c":["#575c5d","#170120","#6f1823","#b9633b","#c9cb7e","#21203a","#cd9853","#6dad58","#c30116"]},{"n":"only seven times final: a goblincore love story","c":["#6d1a23","#190124","#595f5c","#be151d","#24223b","#cdd085","#98664a","#ca9d5f","#d26636"]},{"n":"song to wake up in the middle of the night for s","c":["#0d0127","#7a1820","#e01118","#182657","#406b57","#b37638","#5fc334","#eebb66","#f0f17e"]},{"n":"several different humans engaged in an outdoor a","c":["#0e0012","#881217","#d80d07","#e17d53","#816d46","#312e4e","#95cf6c","#f2bb6b","#f6e97a"]},{"n":"afternoon standing at the hotel and half hotel c","c":["#0b0000","#dd6928","#602330","#afaea6","#ce1f15","#78666e","#e8ddaa","#e4b054","#201634"]},{"n":"time and repetition and clouds","c":["#090200","#504d60","#c85728","#5c0813","#940808","#0e0b4a","#fce52b","#d4d06e","#c29752"]},{"n":"music from above","c":["#14001a","#60222d","#c0c3aa","#a97e4c","#b6233c","#527846","#22192b","#28e963","#69b65f"]},{"n":"this very night I will rest was my promise","c":["#120a21","#b10728","#1e3d42","#237e4c","#9f8158","#a23e4a","#3fb570","#ccb858","#2fe687"]},{"n":"all I could say was that","c":["#55676b","#c9b18e","#0d0117","#d46f29","#662221","#d21a16","#2c2d59","#90744a","#bd9663"]},{"n":"some thoughts this week","c":["#000000","#b60000","#1d2a46","#ced099","#603b26","#697063","#000102","#c40000","#5e0101"]},{"n":"dates and shapes are one and my only memory is a","c":["#000000","#ec0804","#5cee21","#f1bc1d","#760445","#f7581a","#13043f","#7e6939","#1f0600"]},{"n":"unspecial greatness","c":["#1e0000","#301e7a","#f50128","#e7d797","#ed9e28","#250d7c","#b26f2d","#730845","#94bb55"]},{"n":"not art","c":["#0d0000","#597269","#c3773f","#af1f27","#591b38","#91c164","#e0f15a","#dbad49","#1a005d"]},{"n":"map to everywhere","c":["#0f0326","#f8f1e5","#499068","#d49445","#1c2d51","#b30a1b","#77443e","#d64229","#8bdf69"]},{"n":"goblin call","c":["#000000","#fce0c3","#c8afaf","#762516","#db9a24","#81744d","#130f1f","#001aa9"]},{"n":"this is your mind on goblincore","c":["#aaddac","#363c42","#a72206","#efcb77","#130812","#a35923","#aa9b64","#f8f429","#f9b059"]},{"n":"this is not the last time I lie","c":["#78707e","#ce7c39","#050000","#64203c","#ca1d2e","#f2ea91","#edbd54","#241d3d","#c4ba6a"]},{"n":"this is not the map of a magical creature's secr","c":["#95ab7c","#c96521","#602225","#626263","#090012","#c33a12","#cfb86a","#232b59","#b3180f"]},{"n":"this is not for you","c":["#090024","#4c1c33","#ab1526","#b86e3f","#ecf0bd","#5d5c57","#1e1f40","#b9b77b","#e9bf63"]},{"n":"bad goblin nights anyone","c":["#000000","#efeca6","#c7d343","#707248","#d08439","#000c8f","#e40808","#211641","#941022"]},{"n":"bad morning","c":["#7f2130","#292f32","#110825","#74cc41","#5d7a57","#cf7d48","#d7e1a1","#d8443d","#ceb97e"]},{"n":"music for sand monuments you might not know","c":["#020202","#b0d85b","#d6d0bd","#53654a","#080662","#d40023","#cd0f40","#b5827c","#4e0f5a"]},{"n":"the universe against my car","c":["#606c83","#0e011d","#721336","#b5bca0","#c27a45","#1c2a56","#e5e5b9","#cc272b","#c90050"]},{"n":"goblincore city as seen from above","c":["#11011f","#65263b","#746c61","#c47642","#b52528","#28223a","#ebe99b","#aba571","#b6c75b"]},{"n":"goblin friday chapter nine","c":["#0d0016","#c47447","#57242b","#706959","#e8deb6","#b3ab80","#201f4a","#a63923","#a60811"]},{"n":"this is end of goblincore","c":["#080000","#f1e8aa","#c70c09","#dd9f3e","#d8d955","#998c58","#721820","#0c0065","#1a1332"]},{"n":"mild voice saying save your time and save your h","c":["#3dfd01","#010002","#00007d","#330e28","#a8fd8a","#9d0f1d","#4dff09","#797d50","#95c769"]},{"n":"erased map for a goblincore city","c":["#060005","#c99844","#1a217f","#c50c0d","#e3bea9","#d4af5a","#382164","#eecba1","#5b5479"]},{"n":"can you literally lose your mind thinking of the","c":["#120207","#b4a494","#e4dfd8","#1f0707","#080104","#f4f0e9","#655152","#150702","#e0dcd4"]},{"n":"a very special day for goblincore","c":["#7a1a3c","#db7e3f","#140725","#c71534","#273a87","#adbb8f","#eee8a6","#ebb54f","#6a7485"]},{"n":"nobody knows how to tell you this","c":["#d68f31","#791c2b","#170000","#f3f6c2","#c71920","#7b7662","#c2cf8e","#2a2344","#1a004e"]},{"n":"goblincore tribute to my religious art era","c":["#010000","#e30d2e","#df8944","#c8ce8d","#f7f9b5","#4c143c","#03006a","#f4d354","#7b7e6e"]},{"n":"how can you know this is forever","c":["#010000","#d71536","#d98354","#b8cf71","#7a7766","#601e4c","#f6f59b","#ecd68e","#0a0063"]},{"n":"this is for the culture my neet","c":["#060000","#69131f","#736573","#f4af40","#f0e8b1","#d00f14","#c1be93","#d67a4c","#1e1735"]},{"n":"long life of a robot slug in outer space","c":["#010000","#c2c995","#971123","#f5824d","#f6d056","#aa7c6f","#ed1b58","#070060","#ee003b"]},{"n":"tradition of rest","c":["#060737","#e37731","#d52424","#6f887a","#fbfde0","#16244c","#553050","#b2d273","#c2ab72"]},{"n":"is this image real","c":["#dd192d","#0c022f","#192e64","#3d7765","#762745","#92d446","#b18067","#dcbd86","#e4e88d"]},{"n":"bad news for squirrelcore haters: I woke up","c":["#4e737a","#572538","#b17a48","#bd1f27","#0a0012","#f0e9a4","#100c19","#8abc62","#e6bf6b"]},{"n":"storm","c":["#e6c8aa","#0f020b","#965433","#342c3a","#851a18","#d5a661","#a5916a","#d9c49b","#dfc889"]},{"n":"song written backwards broken after night and da","c":["#29261c","#646049","#0b021d","#9e1d22","#dab375","#75865c","#4f283a","#aa644b","#afaf40"]},{"n":"this is a game","c":["#611516","#b37d31","#150000","#596628","#94d43f","#9d1117","#26211c","#c9bd32","#c0ed3e"]},{"n":"landscape with three JohnTravoltas","c":["#020000","#f7edb3","#d71113","#461b2c","#7ce162","#507550","#c6a182","#bd6d50","#03007a"]},{"n":"i feel like we were all eligible in our own spec","c":["#bfc18d","#1f0020","#86172a","#cf7c44","#3b2060","#846e59","#eec75c","#d12446","#d60139"]},{"n":"when the timemania unlocks you'll be able to say","c":["#e7803d","#0b0000","#de2233","#a7cf8f","#837162","#761f45","#231b31","#f6b75c","#f3e47c"]},{"n":"age of unreason","c":["#080003","#efa510","#010000","#02001b","#5c3640","#f3b12a","#f90029","#b6832e","#f1d289"]},{"n":"age of the magical beans","c":["#15001c","#63232e","#82825d","#c1263f","#d4965c","#d7da86","#271e32","#f6fa92","#f4d95d"]},{"n":"only time I'll say this","c":["#f0dbc4","#d30042","#f47901","#03101f","#f68e0d","#504393","#a1dd43","#ca274d","#2e0624"]},{"n":"community guidelines","c":["#05000b","#fbffb5","#e4100f","#e6974f","#871d39","#8b8a60","#201448","#c2e882","#0c0048"]},{"n":"I will never lie to you twice","c":["#11001f","#6f6a63","#d47337","#7b1d48","#2d1f3a","#f0ec9c","#eab04b","#ce0110","#cc2a27"]},{"n":"art of the year","c":["#13001b","#70132e","#74c237","#536845","#dccd7e","#ce132a","#2a2b42","#bc845d","#c55a3d"]},{"n":"KOL nation","c":["#0a0022","#515d4a","#63152c","#d01018","#7ec055","#1a1840","#dbb691","#af553d","#ac805a"]},{"n":"you can tell me what to do: I won't do it","c":["#070000","#3e6a8c","#f20807","#d8ad36","#611a21","#a5734b","#82c05f","#03006d","#dbe156"]},{"n":"everyone I know from landscape art is retired","c":["#fcefbb","#010000","#6c6d5b","#d30a2a","#531728","#03004b","#c9a35b","#cc7048","#bacc76"]},{"n":"fugutive gray drone that my hands held in the ti","c":["#dc0228","#360100","#b99f36","#56b73c","#38442a","#050100","#7a0215","#12032d","#b34c2e"]},{"n":"tell me the story of your life and tag five stra","c":["#fb802d","#b4dbc1","#000000","#fd0354","#750d21","#0100a5","#f9db91","#030000","#030645"]},{"n":"goblincore cathedral","c":["#1a002e","#576e52","#6d1a46","#ba7640","#6bc441","#251e3e","#d4b24c","#c6021d","#e0e877"]},{"n":"my mind the day after I released the cars collec","c":["#160028","#6f1b31","#756d58","#c47543","#251b47","#e0d694","#97bc61","#c4321f","#d9ad6f"]},{"n":"it's so clear we are back","c":["#100029","#686c51","#661f2f","#d0201c","#f0ecbf","#1b1a3d","#c45f37","#92bc79","#bd8b61"]},{"n":"it's so unclear but we are back","c":["#100029","#686c51","#661f2f","#d0201c","#f0ecbf","#1b1a3d","#c45f37","#92bc79","#bd8b61"]},{"n":"stop blaming goblincore","c":["#87142b","#d07c3e","#eeda72","#587165","#270019","#91ce4d","#e30118","#da2922","#343147"]},{"n":"the meaning of goblincore","c":["#84162d","#d07c42","#dc181d","#23001a","#5b7262","#8fcd54","#f1f486","#ebc266","#363248"]},{"n":"territory of goblinade drinkers","c":["#696534","#d7cd56","#be1238","#5d183e","#bd7e4c","#160d16","#ffff7f","#0e021a","#22242a"]},{"n":"if everything's computer: nothing's computer","c":["#5e1825","#150019","#626a56","#b1764a","#a61d25","#bdbe8a","#241c38","#ecefaa","#79b759"]},{"n":"the fish of peace","c":["#a00418","#02010c","#bf8077","#e6029a","#656544","#dfd6bf","#e5f4e3","#3a1936","#9fc864"]},{"n":"the end of the culture","c":["#070000","#e60e0b","#6b7e4a","#2ce898","#cd863c","#77193b","#b8c13c","#b0e834","#070071"]},{"n":"save my words thank me later","c":["#9b0101","#2fdc1f","#130a42","#4a6635","#880c06","#b5c592","#fb114f","#99653b","#d01242"]},{"n":"smiling at each other saying nothing","c":["#081f0b","#01961b","#fb042c","#640659","#0a351f","#c13c0f","#7d371d","#900c2d","#12a346"]},{"n":"are you here?","c":["#010000","#676b49","#c80d1b","#ebd8c0","#530f2b","#04006a","#ba8563","#fdfde6","#a2c863"]},{"n":"ghiblincore","c":["#000000","#1d1016","#d5d692","#a05319","#8d0534","#afa151","#40341c","#060502","#04000a"]},{"n":"burnout","c":["#e38a23","#050000","#6de798","#fa0a04","#857b5c","#0c006c","#7f1d3b","#d5b963","#d0e950"]},{"n":"map to the upcoming weeks in cryptoart","c":["#020000","#ab8b83","#e40e2a","#2b8654","#47d254","#d8d6c9","#60214c","#eaf5d5","#0a1c2a"]},{"n":"an ordinary scene in every day life","c":["#611a30","#16010c","#40616a","#bd1b56","#b66548","#dc9c48","#799466","#88be6d","#1b253a"]},{"n":"goodbye ghiblify wars week","c":["#b8812e","#010000","#b11323","#13009d","#e3c789","#f4eb94","#4d1b43","#b6b77a","#7d7f41"]},{"n":"shame for the culture","c":["#070015","#501c2b","#ac7b3e","#337843","#f2e688","#7ad077","#14236a","#d62619","#c6081b"]},{"n":"robot cloud","c":["#080209","#44704b","#602737","#ad7d4f","#cd2027","#7fc577","#e7b949","#f0ec87","#140a8b"]},{"n":"state of things everywhere","c":["#000000","#df8616","#fcf7d8","#f40302","#0029b6","#fffff2","#1d1528","#ddd467","#537682"]},{"n":"entering a cave","c":["#000000","#e50000","#f5d2a8","#bf3c23","#5b2a1e","#d27c56","#e90900","#000500","#4f0611"]},{"n":"story with u and me","c":["#a2cba1","#07010f","#497f7f","#5e1b31","#152234","#eff83a","#bc915f","#ab3d3f","#970e37"]},{"n":"I used to feel love","c":["#e3ce8f","#6e685c","#090108","#97281a","#bb662a","#532b2d","#c2af5b","#1a1218","#2d2f3f"]},{"n":"life after they prohibited goblincore","c":["#791d32","#cb1d25","#e8c1ad","#7a7b58","#d3895d","#190024","#eee7ca","#240b22","#35313a"]},{"n":"asleep dragon taking sandwich by pipes in its mi","c":["#390000","#acdf55","#dd381f","#6a0011","#b5934e","#160000","#e50019","#f700bd","#622019"]},{"n":"this is politics","c":["#22090e","#334434","#c40257","#ad886d","#d0bc3c","#0bcdb1","#b3374f","#1a8a82","#5eca47"]},{"n":"ninja","c":["#1b000d","#d27f36","#ca0310","#7f8685","#f1e2bc","#351e59","#9c433a","#e3c899","#95d44c"]},{"n":"art for the right puppies","c":["#08001f","#a91818","#586974","#af7844","#152b75","#75c88d","#531b4e","#d9ca75","#efee7c"]},{"n":"several caves aligned","c":["#8c191b","#a0b07a","#e5110d","#190237","#6e6768","#bb7355","#daaa4e","#1e1270","#e4dd54"]},{"n":"unready for the marina wars again","c":["#413530","#20061e","#887c41","#c58457","#c7bc69","#a0194a","#9f4c46","#acb53f","#f2e966"]},{"n":"unjustifiable behavior","c":["#050000","#770f32","#87bb78","#3c5f62","#d0643c","#e30f5e","#efef42","#ebaf50","#13182c"]},{"n":"happy berry biolence day","c":["#ccc0b2","#880000","#ecebc0","#e6b554","#c6bab0","#d2c9b3","#cac0b7","#ccbfae","#9f552a"]},{"n":"the wrong answer: the right time, newly driven t","c":["#7a1d17","#1e2e69","#1ec2b8","#9c3828","#506135","#b7633e","#c1894f","#380c22","#c7b94c"]},{"n":"survival","c":["#d6c6a5","#818194","#d2576d","#de8180","#4f4384","#9eac93","#eac6bb","#eeaf8d","#edd4a8"]},{"n":"winter feeling","c":["#010213","#033e23","#c7041e","#b0caa5","#c28155","#adf2b7","#65e571","#648e71","#8b5c54"]},{"n":"look in front of you and look in the back where ","c":["#020100","#060348","#ff0100","#ff9b01","#60566b","#fffd02","#e5540a","#93d14e","#8f0325"]},{"n":"goblin tribute to the robin hood","c":["#1e021c","#657874","#c87946","#843f49","#372f50","#d24133","#d2b270","#a90f45","#78b873"]},{"n":"Fri\u0435nd, \u0443\u043eu h\u0430v\u0435 an inter\u0435sting \u0440\u043est. I \u0430ls\u043e \u0440ub","c":["#dac698","#533425","#06020c","#cc8d4b","#8d5231","#212719","#827543","#f3fd60","#8b2e21"]},{"n":"vision I had while wishing I was resting","c":["#080203","#e2d5b5","#9e0219","#4a4a2b","#928034","#93b530","#100445","#58023c","#df0215"]},{"n":"only final art is possible","c":["#c60225","#130033","#9fd33b","#808153","#eae9a1","#af3b35","#d78d4c","#3e3c4a","#eac27d"]},{"n":"goblinvoid","c":["#c6c583","#040000","#eb0b07","#6e6863","#d88348","#0c007f","#671238","#eac255","#141030"]},{"n":"this isn't forever again","c":["#f0b002","#dd0e09","#1a0e27","#797072","#cac989","#7e254f","#352a47","#ce8358","#1d013a"]},{"n":"no one can see this","c":["#010000","#f7cc7a","#e00a13","#6d6f54","#fbf93c","#48153c","#df8b56","#0f0034","#0c1437"]},{"n":"unreal words","c":["#631420","#170317","#385c32","#a55f52","#1c1d1d","#54ae49","#c29b6e","#921427","#d2e082"]},{"n":"news report from the joelmacore headquarters","c":["#687552","#27010b","#9f041d","#ede9cd","#b57a5e","#83333c","#3f242a","#bc3645","#e1c990"]},{"n":"wake up a silver dog standing in the frame of th","c":["#090509","#f60763","#de612a","#595958","#880839","#f8bb0e","#93c848","#f9fa35","#080057"]},{"n":"hand piece 1","c":["#730000","#e9e0cc","#cb0014","#0f1033","#f7c23d","#be7c6f","#cba949","#a4e265","#290087"]},{"n":"hand piece 2","c":["#000000","#e7ebce","#4400f8","#c5e420","#eb0022","#c6b381","#8f9f00","#a3683c","#f9ff30"]}];
+const $=id=>document.getElementById(id),V=id=>+$(id).value;
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+const hex2rgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+
+// ================= VOLUME GENERATOR (CPU, seeded) =================
+// Each voxel stores: material id (palette colour) + motif id. Motifs are tiny 3D patterns
+// (stripes, checker, brick, dots, dither) so every cut face shows goblinfield-like texture.
+function buildVolume(seed,N,o){
+  const rng=mulberry32(seed),ri=(a,b)=>a+Math.floor(rng()*(b-a+1)),rf=(a,b)=>a+rng()*(b-a),pick=a=>a[Math.floor(rng()*a.length)];
+  const palIdx=o.pal>=0?o.pal:Math.floor(rng()*PALS.length),P=PALS[palIdx].c,K=P.length;
+  const lum=P.map(c=>{const[r,g,b]=hex2rgb(c);return .3*r+.59*g+.11*b;}),order=[...P.keys()].sort((a,b)=>lum[a]-lum[b]);
+  const dark=order[0],light=order[K-1],mid=order.slice(1,K-1);
+  const col=()=>pick(mid.length?mid:order);
+  const mat=new Uint8Array(N*N*N*2); // [colourA, motif<<4 | colourB]
+  const I=(x,y,z)=>((z*N+y)*N+x)*2;
+  const setV=(x,y,z,a,b,m)=>{if(x<0||y<0||z<0||x>=N||y>=N||z>=N)return;const i=I(x,y,z);mat[i]=a;mat[i+1]=(m<<4)|b;};
+  const S=N/96;
+  // value noise for terrain + strata
+  const G=8,grid=new Float32Array((G+1)**3);for(let i=0;i<grid.length;i++)grid[i]=rng();
+  const sm=t=>t*t*(3-2*t);
+  const noise=(x,y,z)=>{x*=G;y*=G;z*=G;const x0=Math.min(G-1,x|0),y0=Math.min(G-1,y|0),z0=Math.min(G-1,z|0),fx=sm(x-x0),fy=sm(y-y0),fz=sm(z-z0);
+    const g=(a,b,c)=>grid[(c*(G+1)+b)*(G+1)+a];let v=0;
+    for(let c=0;c<2;c++)for(let b=0;b<2;b++)for(let a=0;a<2;a++)v+=g(x0+a,y0+b,z0+c)*(a?fx:1-fx)*(b?fy:1-fy)*(c?fz:1-fz);return v;};
+  // 1) strata: horizontal bands of "dirt" types, warped by noise — the minecraft cross-section feel
+  const nb=ri(5,9),bands=[];let acc=0;for(let i=0;i<nb;i++){const t=rf(.6,1.6);bands.push({t,a:col(),b:pick(order),m:ri(0,7),cs:Math.max(3,ri(5,16)*S),ox:ri(0,50),oy:ri(0,50),oz:ri(0,50)});acc+=t;}
+  let c0=0;for(const b of bands){b.lo=c0/acc;c0+=b.t;b.hi=c0/acc;}
+  const surf=(x,z)=>.78+(noise(x,.5,z)-.5)*.35; // terrain height (0..1, y up)
+  for(let z=0;z<N;z++)for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const u=x/N,v=y/N,w=z/N,h=surf(u,w);
+    if(v>h){mat[I(x,y,z)]=255;continue;} // air
+    const d=(v+(noise(u*1.7,v*1.7,w*1.7)-.5)*.22)/h;
+    let bi=bands.length-1;for(let k=0;k<bands.length;k++)if(d<bands[k].hi){bi=k;break;}const b=bands[bi];
+    const top=v>h-2.5/N; // grass/skin on top
+    // patchwork: each band is broken into 3D cells, each with its own motif + colours (the patch field, in depth)
+    const cs=b.cs,cx_=(x+b.ox)/cs|0,cy_=(y+b.oy)/(cs*.6)|0,cz_=(z+b.oz)/cs|0,hsh=((cx_*73856093)^(cy_*19349663)^(cz_*83492791)^(bi*2654435761))>>>0;
+    const pc=hsh%7;
+    if(top)setV(x,y,z,light,dark,3);
+    else if(pc<3)setV(x,y,z,b.a,b.b,b.m);
+    else setV(x,y,z,order[(hsh>>>3)%K],order[(hsh>>>9)%K],(hsh>>>15)%8);
+  }
+  // 2) rocks & boxes: blobs and boxes with their own motif
+  const nR=Math.round(o.rocks*rf(3,6)*S*S);
+  for(let i=0;i<nR;i++){const cx=ri(0,N),cy=ri(0,N),cz=ri(0,N),a=col(),b=pick(order),m=ri(0,7);
+    if(rng()<.45){const sx=ri(3,14)*S|0,sy=ri(3,12)*S|0,sz=ri(3,14)*S|0;for(let z=cz;z<cz+sz;z++)for(let y=cy;y<cy+sy;y++)for(let x=cx;x<cx+sx;x++)if(mat[I(Math.min(N-1,x),Math.min(N-1,y),Math.min(N-1,z))]!==255)setV(x,y,z,a,b,m);}
+    else{const r=rf(2.5,9)*S,r2=r*r;for(let z=-r;z<=r;z++)for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const q=(x*x+y*y*rf(.8,1.3)+z*z)/r2+(rng()-.5)*.25;if(q<1){const X=cx+x|0,Y=cy+y|0,Z=cz+z|0;if(X>=0&&Y>=0&&Z>=0&&X<N&&Y<N&&Z<N&&mat[I(X,Y,Z)]!==255)setV(X,Y,Z,a,b,m);}}}}
+  // 3) stains / veins: thin random-walk ore veins
+  for(let i=0;i<Math.round(o.stains*rf(4,8)*S);i++){let x=rf(0,N),y=rf(0,N*.8),z=rf(0,N);const a=pick(order),b=pick(order);let dx=rf(-1,1),dy=rf(-.4,.4),dz=rf(-1,1);
+    for(let s=0;s<ri(30,140)*S;s++){dx+=rf(-.4,.4);dy+=rf(-.2,.2);dz+=rf(-.4,.4);const L=Math.hypot(dx,dy,dz)||1;x+=dx/L;y+=dy/L;z+=dz/L;
+      for(let k=0;k<3;k++){const X=x+rf(-1,1)|0,Y=y+rf(-1,1)|0,Z=z+rf(-1,1)|0;if(X>=0&&Y>=0&&Z>=0&&X<N&&Y<N&&Z<N&&mat[I(X,Y,Z)]!==255)setV(X,Y,Z,a,b,6);}}}
+  // 4) worms: thick 3D tubes. half are filled (goblin worms with dotted skin), half are hollow tunnels
+  for(let i=0;i<Math.round(o.worms*rf(1.6,2.6)*S);i++){
+    let x=rf(0,N),y=rf(N*.1,N*.75),z=rf(0,N),dx=rf(-1,1),dy=rf(-.3,.3),dz=rf(-1,1);
+    const r=rf(2.4,6.5)*S,tunnel=rng()<.4,a=rng()<.5?light:dark,b=a===light?dark:light;
+    const steps=ri(60,240)*S;
+    for(let s=0;s<steps;s++){dx+=rf(-.35,.35);dy+=rf(-.18,.18);dz+=rf(-.35,.35);const L=Math.hypot(dx,dy,dz)||1;x+=dx/L*.9;y+=dy/L*.9;z+=dz/L*.9;
+      const R=Math.ceil(r);for(let zz=-R;zz<=R;zz++)for(let yy=-R;yy<=R;yy++)for(let xx=-R;xx<=R;xx++){const q=xx*xx+yy*yy+zz*zz;if(q>r*r)continue;
+        const X=x+xx|0,Y=y+yy|0,Z=z+zz|0;if(X<0||Y<0||Z<0||X>=N||Y>=N||Z>=N)continue;
+        if(tunnel){if(mat[I(X,Y,Z)]!==255)mat[I(X,Y,Z)]=254;} // 254 = cave air, filled by water later
+        else{const shell=q>(r-1.2)*(r-1.2);setV(X,Y,Z,shell?a:pick(order),shell?b:a,shell?4:ri(0,7));}}}}
+  // 5) water: caves and low air below the water line fill with water
+  const wl=o.water/10*.8, water=order[Math.max(0,Math.floor(K*.35))];
+  const waterCol=(()=>{let best=0,bs=-1;P.forEach((c,i)=>{const[r,g,b]=hex2rgb(c);const s=b-(r+g)/2;if(s>bs){bs=s;best=i;}});return best;})();
+  for(let z=0;z<N;z++)for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=I(x,y,z);
+    if(mat[i]===254){if(y/N<wl+.25)setV(x,y,z,waterCol,waterCol,15);else mat[i]=255;}
+    else if(mat[i]===255&&y/N<wl)setV(x,y,z,waterCol,waterCol,15);}
+  return {mat,N,P,palIdx,waterCol};
+}
+
+// ================= WEBGL2 RAYMARCHER =================
+const cv=$('gl'),gl=cv.getContext('webgl2',{preserveDrawingBuffer:true});
+if(!gl){$('err').style.display='flex';throw new Error('no webgl2');}
+const vs=`#version 300 es
+in vec2 p;out vec2 uv;void main(){uv=p;gl_Position=vec4(p,0,1);}`;
+const fs=`#version 300 es
+precision highp float;precision highp usampler3D;
+in vec2 uv;out vec4 o;
+uniform usampler3D vol;uniform sampler2D pal;uniform float N;uniform mat3 rot;uniform float zoom,aspect,cut,keepBelow,bite,time;uniform int axis;
+bool removed(vec3 q){ // q in 0..1
+  float c=axis==0?q.x:(axis==1?q.y:q.z);
+  if(keepBelow>.5?c>cut:c<cut)return true;
+  if(bite>0.&&q.x>1.-bite&&q.z>1.-bite)return true; // notch: a vertical quarter cut out, showing two inner walls
+  return false;}
+uvec2 fetch(ivec3 v){return texelFetch(vol,v,0).rg;}
+vec3 palc(uint i){return texelFetch(pal,ivec2(int(i),0),0).rgb;}
+float motif(uint m,ivec3 v,vec3 n){ // 0/1 pattern on the visible face
+  ivec2 f=abs(n.x)>.5?v.zy:(abs(n.y)>.5?v.xz:v.xy);
+  int x=f.x,y=f.y;
+  if(m==0u)return float((x/2)%2);                  // stripes
+  if(m==1u)return float(((x/2)+(y/2))%2);          // checker
+  if(m==2u){int r=y/3;int xx=(x+(r%2)*3)%6;return float(y%3==2||xx==0);} // brick
+  if(m==3u)return float((x%4==1&&y%4==1)||(x%4==3&&y%4==3)); // dots
+  if(m==4u)return float(((x+y)%5)<2);              // dotted worm skin
+  if(m==5u){int b[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);return float(b[(y%4)*4+(x%4)]<6);} // dither
+  if(m==6u)return float((x*7+y*13)%5<2);           // vein speckle
+  if(m==7u)return float(abs(x%6-y%6)<1);           // zigzag
+  return 0.;}
+void main(){
+  vec3 ro=rot*vec3(0,0,2.25/zoom),rd=normalize(rot*vec3(uv.x*aspect,uv.y,-1.6));
+  vec3 bmin=vec3(-.5),bmax=vec3(.5);
+  vec3 t0=(bmin-ro)/rd,t1=(bmax-ro)/rd,tmin=min(t0,t1),tmax=max(t0,t1);
+  float tn=max(max(tmin.x,tmin.y),tmin.z),tf=min(min(tmax.x,tmax.y),tmax.z);
+  vec3 bg=mix(vec3(.04,.035,.03),vec3(.09,.08,.07),uv.y*.5+.5);
+  if(tn>tf||tf<0.){o=vec4(bg,1);return;}
+  tn=max(tn,0.);
+  vec3 p=(ro+rd*(tn+1e-4)+.5)*N; ivec3 v=ivec3(floor(p)); v=clamp(v,ivec3(0),ivec3(int(N)-1));
+  ivec3 st=ivec3(sign(rd)); vec3 dd=abs(1./rd); vec3 sd=(sign(rd)*(vec3(v)-p)+sign(rd)*.5+.5)*dd;
+  vec3 n=-vec3(st)*vec3(equal(tmin,vec3(tn))); if(dot(n,n)<.5)n=-vec3(st);
+  vec3 acc=vec3(0);float trans=1.;
+  for(int i=0;i<600;i++){
+    if(any(lessThan(v,ivec3(0)))||any(greaterThanEqual(v,ivec3(int(N)))))break;
+    vec3 q=(vec3(v)+.5)/N;
+    if(!removed(q)){
+      uvec2 m=fetch(v);
+      if(m.r!=255u){
+        uint mo=m.g>>4u,cb=m.g&15u;
+        vec3 c=mo==15u?palc(m.r):mix(palc(m.r),palc(cb),motif(mo,v,n));
+        float sh=.55+.45*max(dot(n,normalize(vec3(.4,.9,.3))),0.)+.12*abs(n.z);
+        if(mo==15u){ // water: translucent, keep going
+          acc+=trans*.55*c*(.8+.2*sin(time*1.5+q.x*30.+q.z*20.));trans*=.45;
+          if(trans<.08){o=vec4(acc+trans*bg,1);return;}
+        }else{acc+=trans*c*sh;o=vec4(acc,1);return;}
+      }
+    }
+    bvec3 mk=lessThanEqual(sd.xyz,min(sd.yzx,sd.zxy));
+    sd+=vec3(mk)*dd;v+=ivec3(mk)*st;n=-vec3(mk)*vec3(st);
+  }
+  o=vec4(acc+trans*bg,1);}`;
+function sh(t,s){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x;}
+const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);
+if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));
+gl.useProgram(pr);
+const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+const U=n=>gl.getUniformLocation(pr,n);
+const tVol=gl.createTexture(),tPal=gl.createTexture();
+let VOL=null,seed=0,yaw=.7,pitch=.45,zoom=1,axis=1,keepBelow=1,spin=true,t0=performance.now();
+function upload(){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_3D,tVol);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+  gl.texImage3D(gl.TEXTURE_3D,0,gl.RG8UI,VOL.N,VOL.N,VOL.N,0,gl.RG_INTEGER,gl.UNSIGNED_BYTE,VOL.mat);
+  ['MIN','MAG'].forEach(k=>gl.texParameteri(gl.TEXTURE_3D,gl['TEXTURE_'+k+'_FILTER'],gl.NEAREST));
+  const pd=new Uint8Array(16*4);VOL.P.forEach((c,i)=>{const[r,g,b]=hex2rgb(c);pd.set([r,g,b,255],i*4);});
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tPal);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,16,1,0,gl.RGBA,gl.UNSIGNED_BYTE,pd);
+  ['MIN','MAG'].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,gl['TEXTURE_'+k+'_FILTER'],gl.NEAREST));
+  gl.uniform1i(U('vol'),0);gl.uniform1i(U('pal'),1);}
+function rotM(){ // camera basis, column-major: right, up, back (camera sits at back*dist, looking at the centre)
+  const cp=Math.cos(pitch),sp=Math.sin(pitch),cy=Math.cos(yaw),sy=Math.sin(yaw);
+  const back=[cp*sy,sp,cp*cy],f=back.map(c=>-c);
+  let r=[f[1]*0-f[2]*1,f[2]*0-f[0]*0,f[0]*1-f[1]*0];const rl=Math.hypot(...r)||1;r=r.map(c=>c/rl);
+  const u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];
+  return [...r,...u,...back];}
+function draw(){const dpr=Math.min(2,devicePixelRatio||1),w=cv.clientWidth*dpr|0,h=cv.clientHeight*dpr|0;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
+  gl.viewport(0,0,w,h);gl.uniformMatrix3fv(U('rot'),false,rotM());gl.uniform1f(U('N'),VOL.N);gl.uniform1f(U('zoom'),zoom);gl.uniform1f(U('aspect'),w/h);
+  gl.uniform1f(U('cut'),V('cut'));gl.uniform1f(U('keepBelow'),keepBelow);gl.uniform1f(U('bite'),V('bite')*.6);gl.uniform1i(U('axis'),axis);gl.uniform1f(U('time'),(performance.now()-t0)/1000);
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+function loop(){if(spin&&!drag)yaw+=.0035;if(VOL)draw();requestAnimationFrame(loop);}
+function regen(s){seed=s>>>0;const o={pal:+$('palSel').value,worms:V('worms'),rocks:V('rocks'),water:V('water'),stains:V('stains')};
+  VOL=buildVolume(seed,V('res'),o);upload();
+  $('palsw').innerHTML=VOL.P.map(c=>`<div style="background:${c}"></div>`).join('');$('palname').textContent='colours from: '+PALS[VOL.palIdx].n;
+  $('hud').textContent=`seed ${seed} · ${VOL.N}³ voxels`;
+  $('legend').innerHTML=`<span style="color:${VOL.P[VOL.waterCol]}">■</span> water`;}
+// ui
+$('palSel').innerHTML='<option value="-1">random — from your works</option>'+PALS.map((p,i)=>`<option value="${i}">${p.n}</option>`).join('');
+[['cut','vCut'],['bite','vBite'],['worms','vWorms'],['rocks','vRocks'],['water','vWater'],['stains','vStains'],['res','vRes']].forEach(([i,v])=>{const f=()=>$(v).textContent=(+$(i).value).toFixed(i==='cut'||i==='bite'?2:0);f();$(i).addEventListener('input',f);});
+['worms','rocks','water','stains','res'].forEach(i=>$(i).addEventListener('change',()=>regen(seed)));
+$('palSel').onchange=()=>regen(seed);
+['X','Y','Z'].forEach((a,k)=>$('ax'+a).onclick=()=>{axis=k;['X','Y','Z'].forEach((b,j)=>$('ax'+b).classList.toggle('on',j===k));});
+$('bKeep').onclick=()=>{keepBelow=1-keepBelow;$('bKeep').textContent='keep: '+(keepBelow?'below':'above');};
+$('bSpin').onclick=()=>{spin=!spin;$('bSpin').classList.toggle('on',spin);};
+$('bNew').onclick=()=>regen((Math.random()*4294967296)>>>0);
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='INPUT'&&e.target.tagName!=='SELECT'){e.preventDefault();regen((Math.random()*4294967296)>>>0);}});
+$('bSave').onclick=()=>{draw();cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`goblincube_${seed}.png`;a.click();});};
+let drag=null,moved=0;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};moved=0;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);yaw-=dx*.008;pitch=Math.max(-1.4,Math.min(1.4,pitch+dy*.008));drag={x:e.clientX,y:e.clientY};});
+cv.addEventListener('pointerup',e=>{cv.style.cursor='grab';const wasClick=moved<4;drag=null;if(wasClick)clickCut(e);});
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.5,Math.min(4,zoom*Math.exp(-e.deltaY*.001)));},{passive:false});
+// click: find the hit point on the cube (CPU ray vs current cut) and move the cut there
+function clickCut(e){const r=cv.getBoundingClientRect(),x=((e.clientX-r.left)/r.width)*2-1,y=1-((e.clientY-r.top)/r.height)*2,asp=r.width/r.height;
+  const m=rotM(),mul=v=>[m[0]*v[0]+m[3]*v[1]+m[6]*v[2],m[1]*v[0]+m[4]*v[1]+m[7]*v[2],m[2]*v[0]+m[5]*v[1]+m[8]*v[2]];
+  const ro=mul([0,0,2.25/zoom]),rdr=mul([x*asp,y,-1.6]),L=Math.hypot(...rdr),rd=rdr.map(c=>c/L);
+  let tn=-1e9,tf=1e9;for(let k=0;k<3;k++){const a=(-.5-ro[k])/rd[k],b=(.5-ro[k])/rd[k];tn=Math.max(tn,Math.min(a,b));tf=Math.min(tf,Math.max(a,b));}
+  if(tn>tf)return;const N=VOL.N;
+  for(let t=Math.max(0,tn);t<tf;t+=.5/N){const q=[0,1,2].map(k=>ro[k]+rd[k]*t+.5);const c=q[axis];
+    if(keepBelow?c>V('cut'):c<V('cut'))continue;const bt=V('bite')*.6;if(bt>0&&q[0]>1-bt&&q[2]>1-bt)continue;const X=q[0]*N|0,Y=q[1]*N|0,Z=q[2]*N|0;
+    if(X<0||Y<0||Z<0||X>=N||Y>=N||Z>=N)continue;const mm=VOL.mat[((Z*N+Y)*N+X)*2];
+    if(mm!==255){const nc=Math.max(0,Math.min(1,keepBelow?c-1.5/N:c+1.5/N));$('cut').value=nc;$('vCut').textContent=nc.toFixed(2);return;}}}
+const q=new URLSearchParams(location.search);
+if(q.get('yaw'))yaw=+q.get('yaw');['cut','bite','water','worms'].forEach(k=>{if(q.get(k)!==null){$(k).value=q.get(k);$(k).dispatchEvent(new Event('input'));}});if(q.get('axis')){axis=+q.get('axis');['X','Y','Z'].forEach((c,j)=>$('ax'+c).classList.toggle('on',j===axis));}if(q.get('spin')==='0'){spin=false;$('bSpin').classList.remove('on');}
+regen(q.get('seed')?+q.get('seed'):(Math.random()*4294967296)>>>0);loop();
+</script></body></html>

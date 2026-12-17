@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>mirror</title>
+<style>
+  :root{--paper:#f4ecd8;--ink:#111}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#e7dcc1;font:600 14px/1 system-ui,sans-serif;color:var(--ink);overflow:hidden;touch-action:none}
+  #wrap{position:fixed;left:0;right:0;top:56px;bottom:0;overflow:hidden}
+  .pop{top:auto}
+  #stage{position:absolute;border:3px solid var(--ink);border-radius:6px;overflow:hidden;background:var(--paper)}
+  #stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+  #c{cursor:crosshair}
+  body.fill #c{cursor:cell} body.hand #c,body.panning #c{cursor:grab}
+  #zoomlbl{min-width:44px;text-align:center;flex:none}
+  #liveN,#liveM{pointer-events:none}
+  #liveM{mix-blend-mode:multiply}
+  #bar{position:fixed;top:0;left:0;right:0;min-height:56px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:#fff;border-bottom:3px solid var(--ink);overflow-x:auto;z-index:3}
+  .sw{width:26px;height:26px;border-radius:50%;border:3px solid var(--ink);flex:none;cursor:pointer}
+  .sw.on{outline:3px solid var(--ink);outline-offset:2px}
+  #cur{width:38px;height:38px;border-radius:10px;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);padding:6px}
+  #cur i{display:block;width:100%;height:100%;border-radius:50%;border:2px solid var(--ink);background:#111}
+  button{font:inherit;border:3px solid var(--ink);background:#fff;border-radius:999px;padding:6px 10px;cursor:pointer;flex:none;color:var(--ink)}
+  button.on{background:var(--ink);color:#fff}
+  #who{margin-left:auto;flex:none;white-space:nowrap}
+  #who b{display:inline-block;width:10px;height:10px;border-radius:50%;background:#3bb273;border:2px solid var(--ink);margin-right:5px;vertical-align:-1px}
+  input[type=range]{width:90px;flex:none}
+  .pop{position:fixed;top:66px;background:#fff;border:3px solid var(--ink);border-radius:12px;padding:12px;z-index:5;display:none}
+  #picker{left:10px;width:262px}
+  #sv{width:232px;height:232px;border:2px solid var(--ink);border-radius:6px;display:block;cursor:crosshair;touch-action:none}
+  #hue{width:232px;height:22px;margin-top:10px;border:2px solid var(--ink);border-radius:6px;display:block;cursor:ew-resize;touch-action:none}
+  #pickrow{display:flex;gap:8px;margin-top:10px;align-items:center}
+  #hex{flex:1;min-width:0;font:600 14px ui-monospace,monospace;padding:7px;border:2px solid var(--ink);border-radius:8px}
+  #prev{width:34px;height:34px;border-radius:50%;border:3px solid var(--ink);flex:none}
+  #sharebox{left:10px;right:10px;max-width:640px;gap:8px;align-items:center}
+  #lnk{flex:1;min-width:0;font:600 14px system-ui;padding:8px;border:2px solid var(--ink);border-radius:8px}
+  #pend{position:absolute;outline:3px dashed var(--ink);cursor:move;touch-action:none;display:none;user-select:none;-webkit-user-drag:none}
+  #placebar{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 10px;display:none;gap:8px;align-items:center;z-index:5}
+  #toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;opacity:0;transition:.2s;pointer-events:none;z-index:6;white-space:nowrap}
+</style></head><body>
+<div id="bar">
+  <button id="share">🔗 share link</button>
+  <input id="me" placeholder="your name" maxlength="24" title="your name goes in the credits" style="font:inherit;width:110px;flex:none;padding:7px 10px;border:3px solid var(--ink);border-radius:999px">
+  <div id="cur" class="sw" title="any colour"><i></i></div>
+  <span id="pal" style="display:flex;gap:6px"></span>
+  <input id="size" type="range" min="2" max="80" value="10" title="brush size">
+  <button id="mult" title="colours darken where they overlap, like ink or watercolour">multiply</button>
+  <button id="eraser">eraser</button>
+  <button id="fill" title="bucket fill: click an area to fill it">🪣 fill</button>
+  <button id="hand" title="move around (or hold space and drag)">✋</button>
+  <button id="zout" title="zoom out">−</button><span id="zoomlbl">100%</span><button id="zin" title="zoom in (or mouse wheel)">+</button><button id="zfit" title="fit to screen">fit</button>
+  <button id="paste" title="or press Ctrl+V">📋 paste</button>
+  <button id="save" title="download the drawing as a 4096×4096 PNG">💾 save art</button>
+  <button id="clear">clear all</button>
+  <span id="who"><b></b><span id="n">1</span> here</span>
+</div>
+<div id="wrap"><div id="stage">
+  <canvas id="c" width="1024" height="1024"></canvas>
+  <canvas id="liveN" width="1024" height="1024"></canvas>
+  <canvas id="liveM" width="1024" height="1024"></canvas>
+  <img id="pend" alt="">
+</div></div>
+<div id="picker" class="pop">
+  <canvas id="sv" width="232" height="232"></canvas>
+  <canvas id="hue" width="232" height="22"></canvas>
+  <div id="pickrow"><div id="prev"></div><input id="hex" spellcheck="false" maxlength="7"><button id="pickok">ok</button></div>
+</div>
+<div id="sharebox" class="pop"><input id="lnk" readonly><button id="cp">copy</button><button id="join" style="display:none">join</button><button id="shx">✕</button></div>
+<div id="credbox" class="pop" style="left:10px;right:10px;max-width:640px"><div style="margin-bottom:8px">Credits for the mint (paste into the description):</div><textarea id="cred" readonly rows="3" style="width:100%;font:600 14px system-ui;padding:8px;border:2px solid #111;border-radius:8px;resize:none"></textarea><div style="display:flex;gap:8px;margin-top:8px"><button id="credcp">copy credits</button><button id="credx">✕</button></div></div>
+<div id="placebar"><span>drag it · size</span><input id="psize" type="range" min="5" max="150" value="50"><button id="pok" class="on">place ✓</button><button id="pno">✕</button></div>
+<div id="toast"></div>
+<script>
+// ---------- room seed in the URL
+// Downloaded copy (opened from disk) talks to the online room server.
+const ONLINE = 'https://creators.manifold.xyz/preview/6nHerGxrswqGdvzDsA7GYw/';
+const BASE = location.protocol === 'file:' ? ONLINE : '';
+const q = new URLSearchParams(location.search);
+let ROOM = q.get('room');
+if (!ROOM || !/^[a-z0-9-]{3,40}$/.test(ROOM)) {
+  const w = ['goblin','pill','field','knee','seam','box','moon','tooth','cloth','star','hand','ear'];
+  const pick = () => w[Math.random()*w.length|0];
+  ROOM = pick()+'-'+pick()+'-'+Math.random().toString(36).slice(2,7);
+  q.set('room', ROOM);
+  try { history.replaceState(null, '', location.pathname + '?' + q); } catch {}
+}
+const $ = id => document.getElementById(id);
+const PAPER = '#f4ecd8';
+const COLORS = ['#111111','#ffffff','#e63b2e','#f2a516','#ffd93b','#3bb273','#2f6fdf','#8e4fd6','#ff7eb6','#7a4a2b'];
+const cv = $('c'), cx = cv.getContext('2d');
+const lN = $('liveN').getContext('2d'), lM = $('liveM').getContext('2d');
+const stage = $('stage');
+// view: Z = zoom (1 = fits the screen), OX/OY = stage top-left inside the drawing area
+let Z = 1, OX = 0, OY = 0;
+const wrapEl = $('wrap');
+const baseSize = () => Math.min(wrapEl.clientWidth-24, wrapEl.clientHeight-24);
+function view(){ const s = baseSize()*Z; Object.assign(stage.style, {width: s+'px', height: s+'px', left: OX+'px', top: OY+'px'});
+  $('zoomlbl').textContent = Math.round(Z*100)+'%'; try { if (pending) layoutPend(); } catch {} }
+function placeWrap(){ const h = $('bar').offsetHeight; wrapEl.style.top = h+'px'; document.querySelectorAll('.pop').forEach(p => p.style.top = (h+10)+'px'); }
+function fit(){ placeWrap(); Z = 1; const s = baseSize(); OX = (wrapEl.clientWidth-s)/2; OY = (wrapEl.clientHeight-s)/2; view(); }
+function zoomAt(z2, cxp, cyp){ z2 = Math.max(.25, Math.min(16, z2)); const r = wrapEl.getBoundingClientRect(); const px = cxp-r.left, py = cyp-r.top;
+  OX = px - (px-OX)*z2/Z; OY = py - (py-OY)*z2/Z; Z = z2; view(); }
+const zoomMid = f => { const r = wrapEl.getBoundingClientRect(); zoomAt(Z*f, r.left+r.width/2, r.top+r.height/2); };
+addEventListener('resize', fit); fit();
+function wipe(){ cx.globalCompositeOperation='source-over'; cx.fillStyle = PAPER; cx.fillRect(0,0,1024,1024); }
+wipe();
+const toast = t => { const el = $('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(()=>el.style.opacity=0, 2200); };
+
+// ---------- tools state
+let color = COLORS[0], erase = false, multiply = false, tool = 'brush'; // brush | fill | hand
+const pal = $('pal');
+function setColor(c, el){ color = c; erase = false; $('eraser').classList.remove('on'); if (tool === 'hand') setTool('brush'); $('cur').firstElementChild.style.background = c;
+  document.querySelectorAll('#bar .sw').forEach(x => x.classList.toggle('on', x===el)); }
+COLORS.forEach(c => { const d = document.createElement('div'); d.className = 'sw'; d.style.background = c; d.onclick = () => setColor(c, d); pal.appendChild(d); });
+setColor(COLORS[0], pal.firstChild);
+function setTool(t){ tool = t; $('fill').classList.toggle('on', t==='fill'); $('hand').classList.toggle('on', t==='hand');
+  document.body.classList.toggle('fill', t==='fill'); document.body.classList.toggle('hand', t==='hand');
+  if (t !== 'brush') { erase = false; $('eraser').classList.remove('on'); } }
+$('eraser').onclick = () => { setTool('brush'); erase = !erase; $('eraser').classList.toggle('on', erase); };
+$('fill').onclick = () => setTool(tool === 'fill' ? 'brush' : 'fill');
+$('hand').onclick = () => setTool(tool === 'hand' ? 'brush' : 'hand');
+$('zin').onclick = () => zoomMid(1.5); $('zout').onclick = () => zoomMid(1/1.5); $('zfit').onclick = fit;
+wrapEl.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Z*Math.exp(-e.deltaY*(e.deltaMode ? 0.05 : 0.0015)), e.clientX, e.clientY); }, {passive:false});
+// panning: hand tool, space+drag, middle or right button
+let space = false, panFrom = null;
+addEventListener('keydown', e => { if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { space = true; document.body.classList.add('panning'); e.preventDefault(); } });
+addEventListener('keyup', e => { if (e.code === 'Space') { space = false; document.body.classList.remove('panning'); } });
+wrapEl.addEventListener('contextmenu', e => e.preventDefault());
+wrapEl.addEventListener('pointerdown', e => { if (!(tool === 'hand' || space || e.button === 1 || e.button === 2)) return;
+  e.stopPropagation(); e.preventDefault(); try { wrapEl.setPointerCapture(e.pointerId); } catch {} panFrom = [e.clientX-OX, e.clientY-OY]; }, true);
+wrapEl.addEventListener('pointermove', e => { if (!panFrom) return; OX = e.clientX-panFrom[0]; OY = e.clientY-panFrom[1]; view(); });
+wrapEl.addEventListener('pointerup', () => panFrom = null); wrapEl.addEventListener('pointercancel', () => panFrom = null);
+// two-finger pinch on touch screens
+const touches = new Map(); let pinch = null;
+wrapEl.addEventListener('touchstart', e => { if (e.touches.length === 2) { cur = null; const [a,b] = e.touches;
+  pinch = {d: Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY), z: Z, mx: (a.clientX+b.clientX)/2, my: (a.clientY+b.clientY)/2}; } }, {passive:true});
+wrapEl.addEventListener('touchmove', e => { if (!pinch || e.touches.length !== 2) return; const [a,b] = e.touches;
+  const mx = (a.clientX+b.clientX)/2, my = (a.clientY+b.clientY)/2; OX += mx-pinch.mx; OY += my-pinch.my; pinch.mx = mx; pinch.my = my;
+  zoomAt(pinch.z*Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY)/pinch.d, mx, my); }, {passive:true});
+wrapEl.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; });
+$('mult').onclick = () => { multiply = !multiply; $('mult').classList.toggle('on', multiply); toast(multiply ? 'multiply on: colours darken where they overlap' : 'multiply off'); };
+const size = $('size');
+
+// ---------- full-gamut colour picker (hue strip + saturation/brightness square)
+let H = 0, S = 0, V = .07;
+const svc = $('sv').getContext('2d'), huec = $('hue').getContext('2d');
+const hsv2hex = (h,s,v) => { const f = n => { const k = (n + h/60) % 6; return v - v*s*Math.max(0, Math.min(k, 4-k, 1)); };
+  return '#' + [f(5),f(3),f(1)].map(x => Math.round(x*255).toString(16).padStart(2,'0')).join(''); };
+function hex2hsv(hex){ const n = parseInt(hex.slice(1),16), r=(n>>16&255)/255, g=(n>>8&255)/255, b=(n&255)/255;
+  const mx=Math.max(r,g,b), mn=Math.min(r,g,b), d=mx-mn; let h=0;
+  if (d) h = mx===r ? ((g-b)/d)%6 : mx===g ? (b-r)/d+2 : (r-g)/d+4;
+  return [(h*60+360)%360, mx ? d/mx : 0, mx]; }
+function drawPicker(){
+  svc.fillStyle = hsv2hex(H,1,1); svc.fillRect(0,0,232,232);
+  let g = svc.createLinearGradient(0,0,232,0); g.addColorStop(0,'#fff'); g.addColorStop(1,'rgba(255,255,255,0)'); svc.fillStyle=g; svc.fillRect(0,0,232,232);
+  g = svc.createLinearGradient(0,0,0,232); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'#000'); svc.fillStyle=g; svc.fillRect(0,0,232,232);
+  svc.lineWidth=3; svc.strokeStyle = V>.5 ? '#111' : '#fff'; svc.beginPath(); svc.arc(S*232,(1-V)*232,8,0,7); svc.stroke();
+  g = huec.createLinearGradient(0,0,232,0); for (let i=0;i<=6;i++) g.addColorStop(i/6, hsv2hex(i*60,1,1)); huec.fillStyle=g; huec.fillRect(0,0,232,22);
+  huec.fillStyle='#fff'; huec.strokeStyle='#111'; huec.lineWidth=2; huec.fillRect(H/360*226,1,6,20); huec.strokeRect(H/360*226,1,6,20);
+  const hx = hsv2hex(H,S,V); $('prev').style.background = hx; if (document.activeElement !== $('hex')) $('hex').value = hx;
+  setColor(hx, $('cur'));
+}
+function drag(el, fn){ el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); fn(e); const mv = ev => fn(ev);
+  el.addEventListener('pointermove', mv); el.addEventListener('pointerup', () => el.removeEventListener('pointermove', mv), {once:true}); }); }
+const rel = (e, el) => { const r = el.getBoundingClientRect(); return [Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)), Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]; };
+drag($('sv'), e => { const [x,y] = rel(e,$('sv')); S = x; V = 1-y; drawPicker(); });
+drag($('hue'), e => { H = rel(e,$('hue'))[0]*359.9; drawPicker(); });
+$('hex').oninput = () => { const v = $('hex').value.trim(); if (/^#[0-9a-f]{6}$/i.test(v)) { [H,S,V] = hex2hsv(v); drawPicker(); } };
+$('cur').onclick = () => { const p = $('picker'); const open = p.style.display !== 'block';
+  p.style.display = open ? 'block' : 'none'; if (open) { [H,S,V] = hex2hsv(color.length===7?color:'#111111'); drawPicker(); } };
+$('pickok').onclick = () => $('picker').style.display = 'none';
+
+// ---------- rendering. Events are applied strictly in order (images load async).
+// Strokes in progress live on overlay canvases (multiply overlay blends via CSS),
+// and are committed to the main canvas in one go when they end — so multiply never
+// "beads" where chunks overlap.
+const live = new Map(); // id -> {c,w,e,m,pts}
+function path(g, s){ const p = s.pts; if (p.length < 2) return;
+  g.strokeStyle = s.e ? PAPER : s.c; g.lineWidth = s.w; g.lineCap = g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(p[0],p[1]);
+  if (p.length === 2) g.lineTo(p[0]+.01,p[1]); else for (let i=2;i<p.length;i+=2) g.lineTo(p[i],p[i+1]);
+  g.stroke(); }
+let dirty = false;
+function redrawLive(){ dirty = false; lN.clearRect(0,0,1024,1024); lM.clearRect(0,0,1024,1024);
+  for (const s of live.values()) path(s.m && !s.e ? lM : lN, s); }
+const schedule = () => { if (!dirty) { dirty = true; requestAnimationFrame(redrawLive); } };
+const log = [], credits = new Map(); // name -> marks made
+const credit = ev => { const k = (ev.n || '').trim() || 'anonymous'; credits.set(k, (credits.get(k) || 0) + 1); };
+function commit(s, g = cx, keep = true){ if (keep) { log.push({type:'stroke', ...s}); credit(s); } g.globalCompositeOperation = s.m && !s.e ? 'multiply' : 'source-over'; path(g, s); g.globalCompositeOperation = 'source-over'; }
+function floodFill(g, X, Y, hex, mult){
+  const W = g.canvas.width, H = g.canvas.height; X = Math.floor(X); Y = Math.floor(Y); if (X<0||Y<0||X>=W||Y>=H) return;
+  const d = g.getImageData(0,0,W,H).data, i0 = (Y*W+X)*4, r0=d[i0], g0=d[i0+1], b0=d[i0+2], TOL = 48;
+  const same = i => Math.abs(d[i]-r0)+Math.abs(d[i+1]-g0)+Math.abs(d[i+2]-b0) <= TOL;
+  const mask = new Uint8Array(W*H), stack = [X, Y];
+  while (stack.length) { let y = stack.pop(), x = stack.pop(), p = y*W+x;
+    while (x >= 0 && !mask[p] && same(p*4)) { x--; p--; } x++; p++;
+    let up = false, dn = false;
+    while (x < W && !mask[p] && same(p*4)) { mask[p] = 1;
+      if (y > 0) { const q = p-W; if (!mask[q] && same(q*4)) { if (!up) { stack.push(x, y-1); up = true; } } else up = false; }
+      if (y < H-1) { const q = p+W; if (!mask[q] && same(q*4)) { if (!dn) { stack.push(x, y+1); dn = true; } } else dn = false; }
+      x++; p++; } }
+  // grow 1px so it tucks under soft line edges (no paper-coloured halo)
+  const grow = Math.max(1, Math.round(W/1024)), m2 = mask.slice();
+  for (let k = 0; k < grow; k++) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = y*W+x; if (mask[p]) continue;
+    if ((x && mask[p-1]) || (x<W-1 && mask[p+1]) || (y && mask[p-W]) || (y<H-1 && mask[p+W])) m2[p] = 1; }
+  const n = parseInt(hex.slice(1),16), out = g.createImageData(W,H), o = out.data;
+  for (let p = 0; p < W*H; p++) if (m2[p]) { o[p*4] = n>>16&255; o[p*4+1] = n>>8&255; o[p*4+2] = n&255; o[p*4+3] = 255; }
+  const t = document.createElement('canvas'); t.width = W; t.height = H; t.getContext('2d').putImageData(out,0,0);
+  g.save(); g.setTransform(1,0,0,1,0,0); g.globalCompositeOperation = mult ? 'multiply' : 'source-over'; g.drawImage(t,0,0); g.restore();
+}
+const loadImg = src => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
+let chain = Promise.resolve();
+function apply(ev){ chain = chain.then(async () => {
+  if (ev.type === 'clear') { wipe(); live.clear(); log.length = 0; credits.clear(); schedule(); return; }
+  if (ev.type === 'img') { const im = await loadImg(ev.src); if (im) { log.push({...ev, im}); credit(ev); cx.globalCompositeOperation = ev.m ? 'multiply' : 'source-over'; cx.drawImage(im, ev.x, ev.y, ev.w, ev.h); cx.globalCompositeOperation = 'source-over'; } return; }
+  if (ev.type === 'fill') { log.push(ev); credit(ev); floodFill(cx, ev.x, ev.y, ev.c, ev.m); return; }
+  if (!ev.id) { commit(ev); return; } // strokes from the first version
+  let s = live.get(ev.id);
+  if (!s) { s = {n:ev.n, c:ev.c, w:ev.w, e:ev.e, m:ev.m, pts:[]}; live.set(ev.id, s); }
+  s.pts.push(...(s.pts.length ? ev.pts.slice(2) : ev.pts));
+  if (ev.end) { live.delete(ev.id); commit(s); }
+  schedule();
+}); }
+
+// ---------- my strokes
+const me = Math.random().toString(36).slice(2,8);
+function post(body){ return fetch(BASE+'stroke?room='+ROOM, {method:'POST', body: JSON.stringify({...body, by: me, n: myName()}), keepalive: JSON.stringify(body).length < 6e4})
+  .then(r => { if (!r.ok) throw r.status; }); }
+let cur = null, sent = 0, sid = 0;
+const meIn = $('me'); try { meIn.value = localStorage.getItem('mirror-name') || ''; } catch {}
+meIn.oninput = () => { try { localStorage.setItem('mirror-name', meIn.value.trim()); } catch {} };
+const myName = () => meIn.value.trim();
+function pt(e){ const r = cv.getBoundingClientRect(); return [ (e.clientX-r.left)*1024/r.width, (e.clientY-r.top)*1024/r.height ]; }
+function flush(end){
+  if (!cur) return;
+  const from = Math.max(0, sent-2), chunk = cur.pts.slice(from);
+  if (!end && chunk.length < 4) return;
+  post({type:'stroke', id:cur.id, c:cur.c, w:cur.w, e:cur.e, m:cur.m, end, pts: chunk}).catch(()=>{});
+  sent = cur.pts.length;
+}
+cv.addEventListener('pointerdown', e => { if (pending || pinch) return; $('picker').style.display='none';
+  if (tool === 'fill') { const [x,y] = pt(e); const ev = {type:'fill', n: myName(), x: Math.round(x), y: Math.round(y), c: color, m: multiply}; apply(ev); post(ev).catch(()=>{}); return; }
+  try { cv.setPointerCapture(e.pointerId); } catch {}
+  const [x,y] = pt(e); cur = {id: me+'-'+(++sid), n: myName(), c: color, w: +size.value, e: erase, m: multiply, pts:[x,y]}; sent = 0;
+  live.set(cur.id, cur); schedule(); });
+cv.addEventListener('pointermove', e => { if (!cur) return;
+  const co = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+  for (const ev of (co.length ? co : [e])) { const [x,y] = pt(ev); cur.pts.push(x,y); }
+  schedule(); });
+const up = () => { if (!cur) return; if (cur.pts.length === 2) cur.pts.push(cur.pts[0]+.01, cur.pts[1]);
+  flush(true); const s = cur; cur = null;
+  chain = chain.then(() => { live.delete(s.id); commit(s); schedule(); }); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+setInterval(() => flush(false), 60);
+
+// ---------- everyone's events (history first, then live); my own echoes skipped
+let lastSeq = 0;
+function connect(){
+  const es = new EventSource(BASE+'events?room='+ROOM+'&since='+lastSeq);
+  es.onmessage = m => { const ev = JSON.parse(m.data); lastSeq = ev.seq; if (ev.type === 'clear' || ev.by !== me) apply(ev); };
+  es.addEventListener('presence', m => $('n').textContent = m.data);
+  es.onerror = () => { es.close(); setTimeout(connect, 800); };
+}
+connect();
+$('clear').onclick = () => { if (confirm('Clear the drawing for everyone in this room?')) fetch(BASE+'clear?room='+ROOM, {method:'POST'}); };
+
+// ---------- paste from clipboard: place it, then it goes to everyone
+let pending = null; // {src, ar, x, y, w}
+const pend = $('pend');
+function layoutPend(){ const k = stage.clientWidth/1024, w = pending.w, h = w/pending.ar;
+  Object.assign(pend.style, {left: pending.x*k+'px', top: pending.y*k+'px', width: w*k+'px', height: h*k+'px',
+    mixBlendMode: multiply ? 'multiply' : 'normal'}); }
+async function startPlace(blob){
+  if (!blob || !/^image\//.test(blob.type)) return toast('no image in the clipboard');
+  const im = await loadImg(URL.createObjectURL(blob)); if (!im) return toast("couldn't read that image");
+  // shrink so it travels fast: max 1024px side, JPEG unless it has transparency (PNG)
+  const sc = Math.min(1, 1024/Math.max(im.width, im.height)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(im.width*sc)); c.height = Math.max(1, Math.round(im.height*sc));
+  c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  let src = blob.type === 'image/png' ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', .9);
+  if (src.length > 3.5e6) src = c.toDataURL('image/jpeg', .85);
+  const ar = c.width/c.height, w = 512*Math.min(1, ar >= 1 ? 1 : ar*1);
+  pending = {src, ar, w: Math.min(512, 512*ar), x: 0, y: 0};
+  pending.x = (1024-pending.w)/2; pending.y = (1024-pending.w/ar)/2;
+  $('psize').value = Math.round(pending.w/1024*100);
+  pend.src = src; pend.style.display = 'block'; $('placebar').style.display = 'flex'; layoutPend();
+}
+let dragOff = null;
+pend.addEventListener('pointerdown', e => { e.preventDefault(); pend.setPointerCapture(e.pointerId); const [x,y] = pt(e); dragOff = [x-pending.x, y-pending.y]; });
+pend.addEventListener('pointermove', e => { if (!dragOff) return; const [x,y] = pt(e); pending.x = x-dragOff[0]; pending.y = y-dragOff[1]; layoutPend(); });
+pend.addEventListener('pointerup', () => dragOff = null);
+$('psize').oninput = () => { const cxm = pending.x + pending.w/2, cym = pending.y + pending.w/pending.ar/2;
+  pending.w = $('psize').value/100*1024; pending.x = cxm - pending.w/2; pending.y = cym - pending.w/pending.ar/2; layoutPend(); };
+function endPlace(){ pending = null; pend.style.display = 'none'; $('placebar').style.display = 'none'; }
+$('pno').onclick = endPlace;
+$('pok').onclick = () => { const p = pending, ev = {n: myName(), type:'img', src:p.src, x:p.x, y:p.y, w:p.w, h:p.w/p.ar, m: multiply};
+  endPlace(); apply(ev); toast('sending image…');
+  post(ev).then(() => toast('image placed for everyone'), () => toast('image too big to send — try a smaller one')); };
+addEventListener('paste', e => { const it = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+  if (it) { e.preventDefault(); startPlace(it.getAsFile()); } });
+$('paste').onclick = async () => {
+  try {
+    if (!navigator.clipboard?.read) throw 0;
+    for (const item of await navigator.clipboard.read()) { const t = item.types.find(t => t.startsWith('image/')); if (t) return startPlace(await item.getType(t)); }
+    toast('no image in the clipboard');
+  } catch { toast('press Ctrl+V to paste'); }
+};
+addEventListener('keydown', e => { if (!pending) return; if (e.key === 'Enter') $('pok').click(); if (e.key === 'Escape') endPlace(); });
+
+// ---------- save artwork: replay the whole room at 4096×4096
+$('save').onclick = () => chain.then(() => {
+  const S = 4, c = document.createElement('canvas'); c.width = c.height = 1024*S; const g = c.getContext('2d');
+  g.fillStyle = PAPER; g.fillRect(0,0,c.width,c.height); g.scale(S,S);
+  for (const ev of log) {
+    if (ev.type === 'img') { g.globalCompositeOperation = ev.m ? 'multiply' : 'source-over'; g.drawImage(ev.im, ev.x, ev.y, ev.w, ev.h); g.globalCompositeOperation = 'source-over'; }
+    else if (ev.type === 'fill') floodFill(g, ev.x*S, ev.y*S, ev.c, ev.m);
+    else commit(ev, g, false);
+  }
+  c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b);
+    a.download = 'mirror-' + ROOM + '.png'; document.body.appendChild(a); a.click(); a.remove(); toast('saved mirror-' + ROOM + '.png'); }, 'image/png');
+  const names = [...credits.entries()].sort((a,b) => b[1]-a[1]).map(e => e[0]);
+  $('cred').value = names.length ? 'mirror, a collab by ' + (names.length > 1 ? names.slice(0,-1).join(', ') + ' and ' + names.at(-1) : names[0]) + '.\nDrawn together in room ' + ROOM + '.' : 'Nothing drawn yet.';
+  $('credbox').style.display = 'block';
+});
+
+$('credcp').onclick = () => { const t = $('cred'); t.focus(); t.select(); try { document.execCommand('copy'); } catch {} navigator.clipboard?.writeText(t.value).catch(()=>{}); toast('credits copied'); };
+$('credx').onclick = () => $('credbox').style.display = 'none';
+
+// ---------- share link
+const lnk = $('lnk');
+function copyLink(){ lnk.focus(); lnk.select(); lnk.setSelectionRange(0, 9999);
+  let ok = false; try { ok = document.execCommand('copy'); } catch {}
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(lnk.value).then(() => toast('link copied — send it to someone'), () => { if (!ok) toast('select the link and copy it'); });
+  else toast(ok ? 'link copied — send it to someone' : 'select the link and copy it'); }
+const roomLink = () => (BASE ? ONLINE : location.origin + location.pathname) + '?room=' + ROOM;
+$('share').onclick = () => { lnk.value = roomLink(); lnk.readOnly = !BASE; $('sharebox').style.display = 'flex'; copyLink(); };
+$('cp').onclick = copyLink;
+// in the downloaded copy: paste a friend's room link into the box and press join
+if (BASE) { $('join').style.display = ''; $('join').onclick = () => { const m = lnk.value.match(/room=([a-z0-9-]{3,40})/); if (m) location.search = '?room=' + m[1]; else toast('paste a mirror room link first'); }; } $('shx').onclick = () => $('sharebox').style.display = 'none';
+</script>
+</body></html>

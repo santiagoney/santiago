@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>fieldgen</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #111;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: monospace;
+    gap: 12px;
+  }
+  #canvas {
+    image-rendering: pixelated;
+    cursor: crosshair;
+  }
+  .controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 900px;
+  }
+  button {
+    background: #1a1a1a;
+    color: #eee;
+    border: 1px solid #333;
+    padding: 6px 14px;
+    font-family: monospace;
+    font-size: 12px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: background 0.1s;
+  }
+  button:hover { background: #2a2a2a; border-color: #555; }
+  button.active { background: #333; border-color: #888; }
+  .seed-display {
+    color: #444;
+    font-size: 10px;
+    font-family: monospace;
+    letter-spacing: 0.1em;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="canvas" width="900" height="900"></canvas>
+
+<div class="controls">
+  <button id="btn-gen" class="active">GENERATE</button>
+  <button id="btn-palette">PALETTE</button>
+  <button id="btn-density">DENSITY</button>
+  <button id="btn-strokes">STROKES</button>
+  <button id="btn-save">SAVE PNG</button>
+</div>
+<div class="seed-display" id="seed-display">seed: —</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const W = 900, H = 900;
+
+// ── RNG ──────────────────────────────────────────────────────────────────────
+let seed = Date.now();
+function setSeed(s) { seed = s; }
+function rng() {
+  seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5;
+  return (seed >>> 0) / 4294967296;
+}
+function ri(a, b) { return Math.floor(rng() * (b - a + 1)) + a; }
+function rf(a, b) { return rng() * (b - a) + a; }
+function pick(arr) { return arr[Math.floor(rng() * arr.length)]; }
+
+// ── PALETTES ─────────────────────────────────────────────────────────────────
+const PALETTES = [
+  // chaotic rainbow (image 1)
+  ['#e8221a','#f5a623','#f8e71c','#7ed321','#00c853','#1565c0','#6a1b9a','#ad1457','#00838f','#ff6d00','#fff','#111'],
+  // purple/red/yellow (image 2)
+  ['#7b1fa2','#c62828','#f9a825','#fff176','#880e4f','#bf360c','#e8eaf6','#111','#ff8a65','#ce93d8'],
+  // orange/teal/dark (image 3)
+  ['#e65100','#ff8f00','#00897b','#80cbc4','#1a237e','#283593','#fff8e1','#111','#26c6da','#bf360c'],
+  // orange/red/violet (image 4)
+  ['#e65100','#b71c1c','#9c27b0','#7b1fa2','#455a64','#fff','#111','#ff6d00','#d32f2f'],
+  // pink/green/multicolor (image 5)
+  ['#e91e63','#ce93d8','#00bcd4','#8bc34a','#ff5722','#9c27b0','#fff','#795548','#111','#f9a825'],
+  // deep jungle
+  ['#1b5e20','#f57f17','#b71c1c','#880e4f','#212121','#fff','#ff6f00','#4a148c','#006064'],
+  // cold acid
+  ['#00e5ff','#69f0ae','#f50057','#651fff','#111','#fff','#ff6d00','#212121','#b2ff59'],
+];
+
+let currentPalette = null;
+let currentDensity = 'normal'; // low / normal / high
+let currentStrokes = 'normal';
+
+// ── PATTERN DRAW FUNCTIONS ───────────────────────────────────────────────────
+function hatch(x0, y0, x1, y1, spacing, angle, color, lw) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lw;
+  ctx.beginPath();
+  ctx.rect(x0, y0, x1 - x0, y1 - y0);
+  ctx.clip();
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const diag = Math.hypot(x1 - x0, y1 - y0) * 0.7 + 40;
+  ctx.translate(cx, cy);
+  ctx.rotate(angle);
+  for (let i = -diag; i < diag; i += spacing) {
+    ctx.moveTo(i, -diag);
+    ctx.lineTo(i, diag);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function dots(x0, y0, x1, y1, spacing, color, r) {
+  ctx.fillStyle = color;
+  for (let x = x0 + spacing / 2; x < x1; x += spacing)
+    for (let y = y0 + spacing / 2; y < y1; y += spacing) {
+      if (rng() < 0.7) {
+        ctx.beginPath();
+        ctx.arc(x + rf(-spacing * 0.2, spacing * 0.2), y + rf(-spacing * 0.2, spacing * 0.2), r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+}
+
+function checkers(x0, y0, x1, y1, sz, c1, c2) {
+  for (let x = x0; x < x1; x += sz)
+    for (let y = y0; y < y1; y += sz) {
+      ctx.fillStyle = ((Math.floor((x - x0) / sz) + Math.floor((y - y0) / sz)) % 2 === 0) ? c1 : c2;
+      ctx.fillRect(x, y, Math.min(sz, x1 - x), Math.min(sz, y1 - y));
+    }
+}
+
+function waveLines(x0, y0, x1, y1, spacing, amp, freq, color, lw) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lw;
+  ctx.beginPath();
+  ctx.rect(x0, y0, x1 - x0, y1 - y0);
+  ctx.clip();
+  for (let y = y0; y < y1 + spacing; y += spacing) {
+    ctx.beginPath();
+    for (let x = x0; x <= x1; x += 2) {
+      const wy = y + Math.sin((x * freq) + rng() * 0.1) * amp;
+      x === x0 ? ctx.moveTo(x, wy) : ctx.lineTo(x, wy);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function zigzag(x0, y0, x1, y1, spacing, amp, color, lw) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lw;
+  ctx.beginPath();
+  ctx.rect(x0, y0, x1 - x0, y1 - y0);
+  ctx.clip();
+  for (let y = y0; y < y1 + spacing; y += spacing) {
+    ctx.beginPath();
+    let up = true;
+    for (let x = x0; x <= x1; x += amp) {
+      const zy = up ? y - amp / 2 : y + amp / 2;
+      x === x0 ? ctx.moveTo(x, zy) : ctx.lineTo(x, zy);
+      up = !up;
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function crosshatch(x0, y0, x1, y1, spacing, color, lw) {
+  hatch(x0, y0, x1, y1, spacing, 0, color, lw);
+  hatch(x0, y0, x1, y1, spacing, Math.PI / 2, color, lw);
+}
+
+function brickPattern(x0, y0, x1, y1, bw, bh, c1, c2, lw) {
+  for (let y = y0, row = 0; y < y1; y += bh, row++) {
+    const offset = (row % 2) * bw / 2;
+    for (let x = x0 - offset; x < x1; x += bw) {
+      ctx.fillStyle = (Math.floor(rng() * 3) === 0) ? c2 : c1;
+      ctx.fillRect(Math.max(x0, x), y, Math.min(bw - 1, x1 - Math.max(x0, x)), bh - 1);
+    }
+  }
+}
+
+function scalePattern(x0, y0, x1, y1, sz, c1, c2) {
+  for (let y = y0, row = 0; y < y1; y += sz * 0.7, row++) {
+    const offset = (row % 2) * sz / 2;
+    for (let x = x0 - offset; x < x1; x += sz) {
+      ctx.beginPath();
+      ctx.arc(x + sz / 2, y, sz / 2, Math.PI, 0);
+      ctx.fillStyle = rng() < 0.6 ? c1 : c2;
+      ctx.fill();
+      ctx.strokeStyle = c2;
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+    }
+  }
+}
+
+function squiggleField(x0, y0, x1, y1, n, color, lw) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lw;
+  ctx.beginPath();
+  ctx.rect(x0, y0, x1 - x0, y1 - y0);
+  ctx.clip();
+  for (let i = 0; i < n; i++) {
+    let sx = rf(x0, x1), sy = rf(y0, y1);
+    const len = ri(40, 180);
+    let dir = rf(0, Math.PI * 2);
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    for (let j = 0; j < len; j++) {
+      dir += rf(-0.4, 0.4);
+      sx += Math.cos(dir) * 3;
+      sy += Math.sin(dir) * 3;
+      ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function stripesH(x0, y0, x1, y1, sz, c1, c2) {
+  for (let y = y0, i = 0; y < y1; y += sz, i++) {
+    ctx.fillStyle = (i % 2 === 0) ? c1 : c2;
+    ctx.fillRect(x0, y, x1 - x0, Math.min(sz, y1 - y));
+  }
+}
+function stripesV(x0, y0, x1, y1, sz, c1, c2) {
+  for (let x = x0, i = 0; x < x1; x += sz, i++) {
+    ctx.fillStyle = (i % 2 === 0) ? c1 : c2;
+    ctx.fillRect(x, y0, Math.min(sz, x1 - x), y1 - y0);
+  }
+}
+
+// ── ZONE PATTERN DISPATCHER ──────────────────────────────────────────────────
+const PATTERNS = [
+  'hatch', 'crosshatch', 'wave', 'zigzag', 'dots', 'checkers',
+  'squiggle', 'bricks', 'scales', 'stripesH', 'stripesV',
+  'doubleHatch', 'waveV', 'noiseFill',
+];
+
+function drawPattern(type, x0, y0, x1, y1, pal) {
+  const bg = pick(pal);
+  ctx.fillStyle = bg;
+  ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+
+  const fg = pick(pal.filter(c => c !== bg));
+  const fg2 = pick(pal.filter(c => c !== bg && c !== fg));
+  const lw = rf(0.4, 2.2);
+  const sp = rf(3, 16);
+
+  switch (type) {
+    case 'hatch': hatch(x0, y0, x1, y1, sp, rf(0, Math.PI), fg, lw); break;
+    case 'crosshatch': crosshatch(x0, y0, x1, y1, sp, fg, lw); break;
+    case 'wave': waveLines(x0, y0, x1, y1, sp * 1.5, rf(3, 14), rf(0.03, 0.15), fg, lw); break;
+    case 'waveV': {
+      ctx.save(); ctx.translate((x0+x1)/2,(y0+y1)/2); ctx.rotate(Math.PI/2);
+      ctx.translate(-(x0+x1)/2,-(y0+y1)/2);
+      waveLines(x0, y0, x1, y1, sp * 1.5, rf(3, 14), rf(0.03, 0.15), fg, lw);
+      ctx.restore(); break;
+    }
+    case 'zigzag': zigzag(x0, y0, x1, y1, sp * 2, rf(5, 20), fg, lw); break;
+    case 'dots': dots(x0, y0, x1, y1, sp * 1.5, fg, rf(0.8, sp * 0.5)); break;
+    case 'checkers': checkers(x0, y0, x1, y1, ri(5, 22), fg, bg); break;
+    case 'squiggle': squiggleField(x0, y0, x1, y1, ri(8, 30), fg, lw + 0.5); break;
+    case 'bricks': brickPattern(x0, y0, x1, y1, ri(18, 45), ri(8, 20), fg, bg, lw); break;
+    case 'scales': scalePattern(x0, y0, x1, y1, ri(10, 28), fg, bg); break;
+    case 'stripesH': stripesH(x0, y0, x1, y1, ri(3, 12), fg, bg); break;
+    case 'stripesV': stripesV(x0, y0, x1, y1, ri(3, 12), fg, bg); break;
+    case 'doubleHatch':
+      hatch(x0, y0, x1, y1, sp, rf(0, Math.PI), fg, lw);
+      hatch(x0, y0, x1, y1, sp * 1.5, rf(0, Math.PI), fg2, lw * 0.7);
+      break;
+    case 'noiseFill': {
+      // pixelated noise
+      const bsz = ri(3, 8);
+      for (let x = x0; x < x1; x += bsz)
+        for (let y = y0; y < y1; y += bsz) {
+          ctx.fillStyle = rng() < 0.5 ? fg : (rng() < 0.4 ? fg2 : bg);
+          ctx.fillRect(x, y, bsz, bsz);
+        }
+      break;
+    }
+  }
+}
+
+// ── GESTURAL STROKES ─────────────────────────────────────────────────────────
+function drawStroke(pal, style) {
+  const color = pick(pal);
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+
+  if (style === 'branch') {
+    // organic branching
+    function branch(x, y, dir, len, lw, depth) {
+      if (depth < 0 || len < 5) return;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      const nx = x + Math.cos(dir) * len;
+      const ny = y + Math.sin(dir) * len;
+      ctx.lineTo(nx, ny);
+      ctx.stroke();
+      if (rng() < 0.7) branch(nx, ny, dir + rf(0.2, 0.8), len * rf(0.5, 0.8), lw * 0.65, depth - 1);
+      if (rng() < 0.5) branch(nx, ny, dir - rf(0.2, 0.8), len * rf(0.4, 0.7), lw * 0.55, depth - 1);
+    }
+    branch(rf(0, W), rf(H * 0.3, H), rf(-Math.PI * 0.9, -Math.PI * 0.6), rf(80, 200), rf(3, 9), ri(5, 8));
+
+  } else if (style === 'bigcurve') {
+    // fat flowing curve across canvas
+    ctx.lineWidth = rf(6, 28);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    const pts = [];
+    let x = rf(-50, W * 0.3), y = rf(0, H);
+    for (let i = 0; i < ri(6, 14); i++) {
+      x += rf(40, 120);
+      y += rf(-150, 150);
+      pts.push([x, y]);
+    }
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length - 1; i++) {
+      const mx = (pts[i][0] + pts[i + 1][0]) / 2;
+      const my = (pts[i][1] + pts[i + 1][1]) / 2;
+      ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+    }
+    ctx.stroke();
+
+  } else if (style === 'loopy') {
+    // looping tangled gesture
+    ctx.lineWidth = rf(2, 10);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    let x = rf(100, W - 100), y = rf(100, H - 100);
+    let dir = rf(0, Math.PI * 2);
+    ctx.moveTo(x, y);
+    const steps = ri(60, 200);
+    for (let i = 0; i < steps; i++) {
+      dir += rf(-0.3, 0.3) + Math.sin(i * 0.1) * 0.4;
+      const speed = rf(4, 18);
+      x += Math.cos(dir) * speed;
+      y += Math.sin(dir) * speed;
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+  } else if (style === 'zigstroke') {
+    ctx.lineWidth = rf(2, 8);
+    ctx.beginPath();
+    let x = rf(0, W * 0.3), y = rf(0, H);
+    ctx.moveTo(x, y);
+    const n = ri(10, 30);
+    for (let i = 0; i < n; i++) {
+      x += rf(20, 80);
+      y += (i % 2 === 0 ? 1 : -1) * rf(20, 80);
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+  } else if (style === 'river') {
+    // slow flowing river-like path
+    ctx.lineWidth = rf(8, 35);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    let x = rng() < 0.5 ? rf(0, W) : (rng() < 0.5 ? 0 : W);
+    let y = rng() < 0.5 ? rf(0, H) : (rng() < 0.5 ? 0 : H);
+    let dir = rf(0, Math.PI * 2);
+    ctx.moveTo(x, y);
+    for (let i = 0; i < ri(80, 220); i++) {
+      dir += rf(-0.12, 0.12);
+      x += Math.cos(dir) * rf(5, 12);
+      y += Math.sin(dir) * rf(5, 12);
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+  } else if (style === 'doodleloop') {
+    // repeated loop/letter-like marks
+    const n = ri(3, 8);
+    ctx.lineWidth = rf(2, 6);
+    for (let i = 0; i < n; i++) {
+      const cx = rf(50, W - 50), cy = rf(50, H - 50);
+      const r = rf(15, 60);
+      ctx.beginPath();
+      // wobbly circle
+      for (let a = 0; a <= Math.PI * 2; a += 0.15) {
+        const r2 = r + rf(-8, 8);
+        const px = cx + Math.cos(a) * r2;
+        const py = cy + Math.sin(a) * r2;
+        a === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      if (rng() < 0.3) ctx.fill(); else ctx.stroke();
+    }
+  }
+}
+
+// ── ZONE SUBDIVISION ─────────────────────────────────────────────────────────
+function subdivide(x0, y0, x1, y1, depth, minSz, density) {
+  const w = x1 - x0, h = y1 - y0;
+  const stopProb = density === 'low' ? 0.35 : density === 'high' ? 0.12 : 0.22;
+  if (depth <= 0 || (w < minSz && h < minSz) || (w < minSz * 2 && h < minSz * 2 && rng() < stopProb)) {
+    return [[x0, y0, x1, y1]];
+  }
+  const zones = [];
+  if (w >= h && w > minSz * 1.5) {
+    // split vertically
+    const split = x0 + Math.floor(w * rf(0.25, 0.75));
+    zones.push(...subdivide(x0, y0, split, y1, depth - 1, minSz, density));
+    zones.push(...subdivide(split, y0, x1, y1, depth - 1, minSz, density));
+  } else if (h > minSz * 1.5) {
+    const split = y0 + Math.floor(h * rf(0.25, 0.75));
+    zones.push(...subdivide(x0, y0, x1, split, depth - 1, minSz, density));
+    zones.push(...subdivide(x0, split, x1, y1, depth - 1, minSz, density));
+  } else {
+    return [[x0, y0, x1, y1]];
+  }
+  return zones;
+}
+
+// ── MAIN GENERATE ─────────────────────────────────────────────────────────────
+function generate() {
+  const s = Date.now() ^ (Math.random() * 0xffffffff | 0);
+  setSeed(s);
+  document.getElementById('seed-display').textContent = 'seed: ' + s;
+
+  ctx.clearRect(0, 0, W, H);
+
+  const pal = currentPalette || pick(PALETTES);
+
+  // background fill
+  ctx.fillStyle = pick(pal);
+  ctx.fillRect(0, 0, W, H);
+
+  // subdivide into zones
+  const minSz = currentDensity === 'low' ? 60 : currentDensity === 'high' ? 20 : 35;
+  const depth = currentDensity === 'low' ? 5 : currentDensity === 'high' ? 8 : 6;
+  const zones = subdivide(0, 0, W, H, depth, minSz, currentDensity);
+
+  // draw each zone
+  for (const [x0, y0, x1, y1] of zones) {
+    const type = pick(PATTERNS);
+    drawPattern(type, x0, y0, x1, y1, pal);
+  }
+
+  // sometimes add a second texture pass (overlay zones)
+  if (rng() < 0.4) {
+    const extraZones = subdivide(0, 0, W, H, ri(3, 5), ri(80, 200), 'normal');
+    ctx.globalAlpha = rf(0.2, 0.5);
+    for (const [x0, y0, x1, y1] of extraZones) {
+      if (rng() < 0.4) drawPattern(pick(PATTERNS), x0, y0, x1, y1, pal);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // gestural strokes on top
+  const strokeCount = currentStrokes === 'low' ? ri(3, 8) : currentStrokes === 'high' ? ri(15, 35) : ri(7, 18);
+  const strokeTypes = ['branch', 'bigcurve', 'loopy', 'zigstroke', 'river', 'doodleloop'];
+  ctx.globalCompositeOperation = 'source-over';
+  for (let i = 0; i < strokeCount; i++) {
+    ctx.globalAlpha = rf(0.5, 1.0);
+    drawStroke(pal, pick(strokeTypes));
+  }
+  ctx.globalAlpha = 1;
+
+  // thin dividing lines between some zones (simulate grid seams)
+  if (rng() < 0.6) {
+    ctx.strokeStyle = pick(pal);
+    ctx.lineWidth = rng() < 0.5 ? rf(0.5, 1.5) : rf(2, 5);
+    ctx.globalAlpha = rf(0.3, 0.8);
+    const gridLines = ri(4, 12);
+    for (let i = 0; i < gridLines; i++) {
+      ctx.beginPath();
+      if (rng() < 0.5) {
+        const x = rf(0, W);
+        ctx.moveTo(x, 0); ctx.lineTo(x, H);
+      } else {
+        const y = rf(0, H);
+        ctx.moveTo(0, y); ctx.lineTo(W, y);
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+// ── CONTROLS ─────────────────────────────────────────────────────────────────
+document.getElementById('btn-gen').addEventListener('click', () => {
+  currentPalette = null;
+  generate();
+});
+
+document.getElementById('btn-palette').addEventListener('click', () => {
+  currentPalette = pick(PALETTES);
+  generate();
+});
+
+let di = 0;
+const densities = ['normal', 'low', 'high'];
+document.getElementById('btn-density').addEventListener('click', () => {
+  di = (di + 1) % densities.length;
+  currentDensity = densities[di];
+  document.getElementById('btn-density').textContent = 'DENSITY: ' + currentDensity.toUpperCase();
+  generate();
+});
+
+let si = 0;
+const strokeOpts = ['normal', 'low', 'high'];
+document.getElementById('btn-strokes').addEventListener('click', () => {
+  si = (si + 1) % strokeOpts.length;
+  currentStrokes = strokeOpts[si];
+  document.getElementById('btn-strokes').textContent = 'STROKES: ' + currentStrokes.toUpperCase();
+  generate();
+});
+
+document.getElementById('btn-save').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.download = 'field_' + Date.now() + '.png';
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+});
+
+// initial
+generate();
+</script>
+</body>
+</html>
